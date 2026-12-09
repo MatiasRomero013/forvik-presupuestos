@@ -311,7 +311,7 @@ button{ font-family:'Poppins',sans-serif; }
 <div id="sheetModal" class="modal" onclick="if(event.target===this)closeModal('sheetModal')">
   <div class="pm-box sheet-box">
     <h3>📊 Importar materiales de Google Sheet</h3>
-    <p>Usá siempre la misma plantilla: columnas <b>Material | Cantidad | Precio unitario</b>. Si ponés una fila <b>"Mano de obra"</b>, se carga sola en el precio de mano de obra.</p>
+    <p>Usá siempre la misma plantilla: columnas <b>Material | Cantidad | Precio unitario</b>. Si ponés una fila <b>"Mano de obra"</b>, se carga sola. Los <b>datos del presupuesto</b> (N°, cliente, teléfono, trabajo, fecha) también se completan solos.</p>
     <div class="tabs">
       <button id="impTabLink" class="on" onclick="impTab('link')">🔗 Desde el link</button>
       <button id="impTabPaste" onclick="impTab('paste')">📋 Pegar filas</button>
@@ -390,6 +390,8 @@ button{ font-family:'Poppins',sans-serif; }
   <h3>Cliente</h3>
   <label>Nombre del trabajo / Descripción</label>
   <input id="eNombreTrabajo" type="text" placeholder="Ej: Portón corredizo con puerta de escape" oninput="update()">
+  <label>N° de presupuesto (opcional)</label>
+  <input id="eNumero" type="text" autocomplete="off" placeholder="Ej: F-2026-014" oninput="update()">
   <label>Cliente</label>
   <input id="eCliente" type="text" autocomplete="off" oninput="update()">
   <label>Teléfono</label>
@@ -697,10 +699,11 @@ function sheetHeader(titleBold, titleLight, pag){
     <div class="brand-sub"><div class="brand-line"><hr><span>${esc(brand.rubro.toUpperCase())}</span><hr></div></div>
     <div class="doc-title"><span class="bold">${titleBold}</span><span class="light"> ${titleLight}</span>${pag ? `<span class="pag">${pag}</span>` : ''}</div>
     ${trabajo ? `<div class="trabajo-title">${esc(trabajo)}</div>` : ''}
-    <div class="client-bar">
+    <div class="client-bar" style="grid-template-columns:${$('eNumero').value ? '1.4fr 1fr 1fr .8fr' : '1fr 1fr 1fr'}">
       <div class="client-cell"><div class="lbl">Cliente:</div><div class="val">${esc($('eCliente').value)}</div></div>
       <div class="client-cell"><div class="lbl">Teléfono:</div><div class="val">${esc($('eTelefono').value)}</div></div>
       <div class="client-cell"><div class="lbl">Fecha:</div><div class="val">${esc(fechaFmt($('eFecha').value))}</div></div>
+      ${$('eNumero').value ? `<div class="client-cell"><div class="lbl">N° presupuesto:</div><div class="val">${esc($('eNumero').value)}</div></div>` : ''}
     </div>`;
 }
 function sheetFooter(pageTxt){
@@ -853,13 +856,13 @@ function buildData(){
   const cliente = $('eCliente').value || 'Sin nombre';
   const trabajo = $('eNombreTrabajo').value;
   return {
-    nombreTrabajo: trabajo, cliente, telefono: $('eTelefono').value, fecha: $('eFecha').value,
+    nombreTrabajo: trabajo, cliente, telefono: $('eTelefono').value, fecha: $('eFecha').value, numero: $('eNumero').value,
     mats: mats.map(m => ({nombre:m.nombre, cantidad:m.cantidad, precioUnit:parseNum(m.precioUnit)})),
     manoObra: $('eManoObra').value,
     finCheck: $('eFinCheck').checked, finOpts: JSON.parse(JSON.stringify(finOpts)),
     caract: [...caract], nota: $('eNota').value, validez: $('eValidez').value,
     sketch: sketchDataUrl,
-    _label: [cliente, trabajo, fechaFmt($('eFecha').value)].filter(Boolean).join(' – '),
+    _label: [$('eNumero').value, cliente, trabajo, fechaFmt($('eFecha').value)].filter(Boolean).join(' – '),
   };
 }
 
@@ -867,6 +870,7 @@ function applyData(d){
   $('eNombreTrabajo').value = d.nombreTrabajo || '';
   $('eCliente').value = d.cliente && d.cliente !== 'Sin nombre' ? d.cliente : '';
   $('eTelefono').value = d.telefono || '';
+  $('eNumero').value = d.numero || '';
   $('eFecha').value = d.fecha || '';
   $('eManoObra').value = d.manoObra || 0;
   $('eNota').value = d.nota ?? '';
@@ -910,7 +914,7 @@ async function loadPresupuesto(id, asCopy){
   if (error || !row){ alert('No se pudo cargar'); return; }
   const d = row.data;
   if (asCopy){
-    d.cliente=''; d.telefono=''; d.fecha=new Date().toISOString().slice(0,10);
+    d.cliente=''; d.telefono=''; d.numero=''; d.fecha=new Date().toISOString().slice(0,10);
     applyData(d); setCurrent(null);
     toast('Copia lista: cambiá cliente y medidas');
   } else {
@@ -1017,8 +1021,33 @@ function parseCSV(text, sep){
   return out;
 }
 
+let impInfo = {};
+// Lee el bloque "Datos del presupuesto" de la planilla (etiqueta en una celda, valor en la de al lado)
+function readInfo(table){
+  impInfo = {};
+  const map = [[/^n(°|º|ro|umero)?\.? ?(de )?presupuesto|^id/, 'numero'], [/^fecha/, 'fecha'], [/^cliente/, 'cliente'],
+               [/^tel(efono)?/, 'telefono'], [/^(trabajo|nombre del trabajo|descripcion)/, 'trabajo'], [/^(direccion|ubicacion)/, 'direccion']];
+  for (const row of table){
+    for (let j = 0; j < row.length - 1; j++){
+      const raw = String(row[j]||'').trim();
+      if (j < 4 && !raw.endsWith(':')) continue;   // solo el bloque de datos (columna F en adelante) o etiquetas con ":"
+      const lab = normName(raw).replace(/:$/,'');
+      if (!lab || lab.length > 30) continue;
+      for (const [re, key] of map){
+        if (re.test(lab) && !impInfo[key] && String(row[j+1]||'').trim()){ impInfo[key] = String(row[j+1]).trim(); break; }
+      }
+    }
+  }
+  if (impInfo.fecha){
+    const m = impInfo.fecha.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+    if (m){ const y = m[3].length===2 ? '20'+m[3] : m[3]; impInfo.fecha = `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+    else if (!/^\d{4}-\d{2}-\d{2}$/.test(impInfo.fecha)) delete impInfo.fecha;
+  }
+}
+
 function rowsToMats(table){
   impRows=[]; impMano=null;
+  readInfo(table);
   if (!table.length) return;
   // detectar columnas por encabezado
   let iN=0, iC=1, iP=2, iT=-1, startRow=0;
@@ -1048,7 +1077,9 @@ function showImpPreview(){
   if (!impRows.length){ msg.className='imp-msg'; msg.textContent='No encontré materiales. Revisá que estén las columnas Material, Cantidad y Precio unitario.'; $('impPrev').innerHTML=''; $('impActions').style.display='none'; return; }
   const tot = impRows.reduce((s,m)=>s+m.cantidad*m.precioUnit,0);
   msg.className='imp-msg ok';
-  msg.textContent = `✔ ${impRows.length} materiales · Total ${fmt(tot)}` + (impMano!=null ? ` · Mano de obra ${fmt(impMano)}` : '');
+  msg.textContent = `✔ ${impRows.length} materiales · Total ${fmt(tot)}` + (impMano!=null ? ` · Mano de obra ${fmt(impMano)}` : '')
+    + (impInfo.cliente || impInfo.numero ? `\n👤 ${[impInfo.numero, impInfo.cliente, impInfo.trabajo, impInfo.fecha && fechaFmt(impInfo.fecha)].filter(Boolean).join(' · ')}` : '');
+  msg.style.whiteSpace = 'pre-wrap';
   $('impPrev').innerHTML = '<table>' + impRows.map(m => `<tr><td>${esc(m.nombre)}</td><td class="n">${esc(m.cantidad)}</td><td class="n">${fmt(m.precioUnit)}</td></tr>`).join('') + '</table>';
   $('impActions').style.display='flex';
 }
@@ -1101,6 +1132,11 @@ function impApply(replace){
   const nuevos = impRows.map(m => ({...m}));
   mats = replace ? nuevos : mats.filter(m => (m.nombre||'').trim() || matTotal(m)).concat(nuevos);
   if (impMano != null) $('eManoObra').value = impMano;
+  if (impInfo.numero) $('eNumero').value = impInfo.numero;
+  if (impInfo.cliente) $('eCliente').value = impInfo.cliente;
+  if (impInfo.telefono) $('eTelefono').value = impInfo.telefono;
+  if (impInfo.trabajo) $('eNombreTrabajo').value = impInfo.trabajo;
+  if (impInfo.fecha) $('eFecha').value = impInfo.fecha;
   renderMatRows();
   closeModal('sheetModal');
   toast(`${nuevos.length} materiales cargados`);
