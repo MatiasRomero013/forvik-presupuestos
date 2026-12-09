@@ -519,7 +519,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <div class="money">
       <div><label class="l">Presupuestado $</label><input id="fMontoP" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
       <div><label class="l">Costo materiales $</label><input id="fCosto" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
-      <div><label class="l">Cobrado $</label><input id="fCobrado" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
+      <div><label class="l">Precio final cobrado $</label><input id="fCobrado" inputmode="decimal" placeholder="Solo si cambió el precio" oninput="fichaDirty();calcGan()"></div>
     </div>
     <div class="kpi-mini"><span>Ganancia estimada</span><b id="fGan">—</b></div>
     <div id="fPerdidoBox" class="hidden"><label class="l">Motivo por el que se perdió</label><input id="fMotivo" oninput="fichaDirty()" placeholder="Precio, eligió otro, no respondió..."></div>
