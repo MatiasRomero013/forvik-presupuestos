@@ -320,3 +320,13 @@ on conflict (clave) do nothing;
 -- El bot también pide días y horarios para la visita cuando el cliente acepta
 update ajustes set valor = jsonb_set(valor, '{reglas}', (valor->'reglas') || '["Si el cliente acepta el presupuesto, pedirle qué días y en qué horario podemos pasar a hacer el relevamiento (medición) y avisar que lo confirmamos.", "Si pide cómo pagar, pasarle los datos de pago configurados."]'::jsonb)
 where clave = 'bot' and not (valor->'reglas')::text like '%relevamiento (medición)%';
+-- ════════════════════════════════════════════════════════════════
+-- FORVIK · WhatsApp (pegar en Supabase → SQL Editor → Run)
+-- Se puede correr más de una vez sin romper nada.
+-- ════════════════════════════════════════════════════════════════
+alter table canales    add column if not exists waba_id text;
+alter table plantillas add column if not exists idioma  text default 'es_AR';
+create index if not exists clientes_tel_idx on clientes(telefono);
+
+-- Estados de los mensajes en vivo (tildes de enviado / leído)
+alter table mensajes replica identity full;

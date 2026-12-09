@@ -1,0 +1,154 @@
+// Cerebro del bot secretario de WhatsApp — Forvik
+const L = require('./_lib');
+
+const TOOLS = [
+  {
+    name: 'guardar_datos',
+    description: 'Guarda en la ficha del cliente lo que se averiguó. Llamala cada vez que el cliente da un dato nuevo.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        nombre: { type: 'string' },
+        tipo_trabajo: { type: 'string', enum: ['Techo', 'Portón', 'Reja', 'Frente de reja', 'Puerta', 'Otro'] },
+        medidas: { type: 'string', description: 'Medidas aproximadas tal como las dio, ej "6 x 4 m" o "3,50 ancho x 2 alto"' },
+        diseno: { type: 'string', description: 'Diseño pedido: descripción, o "como la foto de referencia"' },
+        direccion: { type: 'string', description: 'Dirección escrita (calle, número, departamento)' },
+        descripcion: { type: 'string', description: 'Resumen corto de lo que pide' },
+        disponibilidad: { type: 'string', description: 'Días y horarios que el cliente puede para la visita' },
+        ultima_foto_es: { type: 'string', enum: ['lugar', 'diseno', 'otro'], description: 'Qué muestra la última foto que mandó' }
+      }
+    }
+  },
+  {
+    name: 'marcar_completo',
+    description: 'Usar SOLO cuando ya están todos los datos mínimos. Pausa el bot para este cliente y avisa al equipo.',
+    input_schema: { type: 'object', properties: { resumen: { type: 'string', description: 'Resumen del pedido para el equipo' } }, required: ['resumen'] }
+  },
+  {
+    name: 'derivar_humano',
+    description: 'Usar si el cliente pide hablar con una persona, está molesto, pregunta algo que el bot no puede resolver (precios, plazos) o es un tema que no es un presupuesto nuevo.',
+    input_schema: { type: 'object', properties: { motivo: { type: 'string' } }, required: ['motivo'] }
+  }
+];
+
+function sistema(cfg, cli, fotos, primera) {
+  const hoy = new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/San_Juan', weekday: 'long', day: 'numeric', month: 'long' });
+  return `Sos el ${cfg.nombre_asistente || 'asistente de Forvik'}, por WhatsApp, de Forvik Metalúrgica (San Juan, Argentina). Hoy es ${hoy}.
+Trabajos que hacemos: ${cfg.trabajos || 'techos, portones, rejas, frentes y puertas'}.
+Tu objetivo: juntar la información para que el equipo arme un PRESUPUESTO ESTIMATIVO. No das precios ni plazos.
+
+Datos a pedir (de a uno o dos por mensaje, en orden natural según la charla):
+${(cfg.pedir || []).map(p => '- ' + p).join('\n')}
+
+La información está completa cuando: ${cfg.completo_cuando || 'hay foto del lugar, dirección, medidas y diseño.'}
+Qué explicar sobre el presupuesto (una vez, cuando venga al caso): ${cfg.explicar || ''}
+
+Reglas:
+${(cfg.reglas || []).map(r => '- ' + r).join('\n')}
+- Entendé como una persona: "como la de la foto", "igual a la segunda" o un audio con la descripción alcanzan como diseño.
+- Si ya te dio un dato, no lo vuelvas a pedir. Si el dato es dudoso, confirmalo en una frase.
+- Usá guardar_datos cada vez que aprendas algo nuevo. Cuando esté todo, llamá marcar_completo y respondé EXACTAMENTE con el mensaje final.
+- Respuestas cortas, cálidas, sin listas largas, con algún emoji como mucho. Español rioplatense (vos).
+${primera ? `- Es el PRIMER mensaje: arrancá con este saludo (adaptalo si el cliente ya dijo qué quiere): "${cfg.saludo || ''}"` : '- No vuelvas a saludar.'}
+
+Mensaje final (cuando esté todo): "${cfg.mensaje_final || '¡Perfecto, ya tenemos toda la información! En cuanto podamos te enviamos el presupuesto.'}"
+
+Lo que ya sabemos de este cliente:
+- Nombre: ${cli.nombre || '—'}
+- Trabajo: ${cli.tipo_trabajo || '—'} · Medidas: ${cli.medidas || '—'}
+- Diseño: ${cli.diseno || '—'}
+- Dirección: ${cli.direccion || (cli.lat != null ? 'mandó la ubicación de WhatsApp' : '—')}
+- Fotos recibidas: lugar ${fotos.lugar}, diseño ${fotos.diseno}, otras ${fotos.otro}
+- Pedido: ${cli.descripcion || '—'}
+${cli.campana ? '- Vino por el anuncio: ' + cli.campana : ''}`;
+}
+
+async function historial(cli) {
+  const msgs = (await L.dbGet(`mensajes?cliente_id=eq.${cli.id}&order=created_at.desc&limit=40`)).reverse();
+  const imgIds = msgs.filter(m => m.sentido === 'in' && m.tipo === 'image' && m.media_path).slice(-3).map(m => m.id);
+  const turns = [];
+  for (const m of msgs) {
+    const role = m.sentido === 'in' ? 'user' : 'assistant';
+    let parts = [];
+    if (m.tipo === 'image') {
+      parts.push({ type: 'text', text: `[Mandó una foto${m.texto ? ': ' + m.texto : ''}]` });
+      if (role === 'user' && imgIds.includes(m.id)) {
+        const buf = await L.bajarArchivo(m.media_path);
+        if (buf) parts.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
+      }
+    } else if (m.tipo === 'location') parts.push({ type: 'text', text: `[Compartió su ubicación${m.texto ? ': ' + m.texto : ''}]` });
+    else if (m.tipo === 'audio') parts.push({ type: 'text', text: m.texto ? `[Audio] ${m.texto}` : '[Mandó un audio que no se pudo escuchar: pedile que lo escriba]' });
+    else if (m.tipo === 'template') parts.push({ type: 'text', text: m.texto || '[plantilla]' });
+    else parts.push({ type: 'text', text: m.texto || `[${m.tipo}]` });
+    if (role === 'assistant') parts = [{ type: 'text', text: parts.map(p => p.text).filter(Boolean).join(' ') }];
+    const last = turns[turns.length - 1];
+    if (last && last.role === role) last.content.push(...parts); else turns.push({ role, content: parts });
+  }
+  if (turns[0]?.role === 'assistant') turns.unshift({ role: 'user', content: [{ type: 'text', text: '(el cliente todavía no escribió)' }] });
+  return turns;
+}
+
+async function aplicar(cli, tool, input, canal) {
+  if (tool === 'guardar_datos') {
+    const patch = {};
+    for (const k of ['nombre', 'tipo_trabajo', 'medidas', 'diseno', 'direccion', 'descripcion']) if (input[k]) patch[k] = input[k];
+    if (input.disponibilidad) patch.notas = ((cli.notas ? cli.notas + '\n' : '') + '📅 Disponibilidad para la visita: ' + input.disponibilidad).slice(0, 2000);
+    if (input.ultima_foto_es && (cli.fotos || []).length) {
+      const fotos = [...cli.fotos]; fotos[fotos.length - 1] = { ...fotos[fotos.length - 1], tipo: input.ultima_foto_es }; patch.fotos = fotos;
+    }
+    if (patch.direccion && patch.direccion !== cli.direccion) { patch.km = null; }
+    if (cli.estado === 'nuevo') patch.estado = 'datos';
+    if (Object.keys(patch).length) { await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch); }
+    return 'ok';
+  }
+  if (tool === 'marcar_completo') {
+    const patch = { estado: 'listo', datos_completos: true, bot_activo: false, descripcion: cli.descripcion || input.resumen,
+      notas: ((cli.notas ? cli.notas + '\n' : '') + '🤖 Resumen del bot: ' + input.resumen).slice(0, 2000) };
+    await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch);
+    return 'ok, el cliente quedó listo para presupuestar y el bot pausado. Respondé con el mensaje final.';
+  }
+  if (tool === 'derivar_humano') {
+    const patch = { bot_activo: false, notas: ((cli.notas ? cli.notas + '\n' : '') + '🙋 Pidió hablar con una persona: ' + input.motivo).slice(0, 2000) };
+    await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch);
+    return 'ok, avisale que en breve le escribe alguien del equipo.';
+  }
+  return 'herramienta desconocida';
+}
+
+async function correrBot(clienteId, canal) {
+  const cfg = await L.ajuste('bot');
+  if (!cfg.activo || !process.env.ANTHROPIC_API_KEY) return { skip: 'bot apagado' };
+  const cli = await L.dbOne(`clientes?id=eq.${clienteId}`);
+  if (!cli || !cli.bot_activo || !['nuevo', 'datos'].includes(cli.estado)) return { skip: 'cliente sin bot' };
+  const turns = await historial(cli);
+  if (!turns.length || turns[turns.length - 1].role !== 'user') return { skip: 'nada que responder' };
+  const primera = !turns.some(t => t.role === 'assistant');
+  const f = { lugar: 0, diseno: 0, otro: 0 }; (cli.fotos || []).forEach(x => { f[x.tipo] = (f[x.tipo] || 0) + 1; });
+
+  let messages = turns, texto = '';
+  for (let vuelta = 0; vuelta < 4; vuelta++) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 1200, system: sistema(cfg, cli, f, primera), tools: TOOLS, messages })
+    });
+    const j = await r.json();
+    if (!r.ok) return { error: j?.error?.message || 'error IA' };
+    const usos = (j.content || []).filter(c => c.type === 'tool_use');
+    const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+    if (t) texto = t;
+    if (!usos.length || j.stop_reason !== 'tool_use') break;
+    const resultados = [];
+    for (const u of usos) resultados.push({ type: 'tool_result', tool_use_id: u.id, content: await aplicar(cli, u.name, u.input || {}, canal) });
+    messages = [...messages, { role: 'assistant', content: j.content }, { role: 'user', content: resultados }];
+  }
+  if (!texto) return { skip: 'sin texto' };
+
+  const row = await L.dbInsert('mensajes', { cliente_id: cli.id, canal_id: canal?.id || cli.canal_id, sentido: 'out', autor: 'bot', tipo: 'text', texto, estado: 'pendiente' });
+  const env = await L.enviarWA({ from: canal?.telefono, to: cli.telefono, texto, externalId: row?.id });
+  if (row) await L.dbUpdate('mensajes', `id=eq.${row.id}`, env.ok ? { estado: 'enviado', wa_id: env.wamid || null } : { estado: 'error', texto: texto + '\n⚠ ' + env.error });
+  await L.dbUpdate('clientes', `id=eq.${cli.id}`, { ultimo_msg: new Date().toISOString() });
+  return { ok: env.ok, texto };
+}
+
+module.exports = { correrBot, TOOLS, sistema };

@@ -248,7 +248,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <a href="#finanzas" data-v="finanzas" class="soloAdmin">💰 Finanzas</a>
       <a href="#ajustes" data-v="ajustes">⚙ Bot y ajustes</a>
     </nav>
-    <div class="user"><span class="email" id="uEmail"></span><button class="btn sm" onclick="logout()">Salir</button></div>
+    <div class="user"><button class="btn sm hidden" id="btnAvisos" onclick="pedirAvisos()">🔔 Activar avisos</button><span class="email" id="uEmail"></span><button class="btn sm" onclick="logout()">Salir</button></div>
   </div>
   <div id="setupWarn" class="setup-warn hidden"></div>
   <main id="main">
@@ -413,7 +413,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <div class="panel">
           <h3>🤖 Cerebro del bot de WhatsApp</h3>
           <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
-          <p class="mut" style="font-size:11px;margin-top:4px">Se puede prender cuando conectemos el número de WhatsApp.</p>
+          <p class="mut" style="font-size:11px;margin-top:4px">Prendido: responde solo a clientes nuevos y a los que están "juntando datos". Se pausa solo cuando tiene todo, cuando alguien del equipo escribe, o si lo apagás en el chat de ese cliente.</p>
           <label class="l">Cómo se presenta</label><input id="botNombre">
           <label class="l">Saludo inicial</label><textarea id="botSaludo"></textarea>
           <label class="l">Trabajos que hacemos</label><textarea id="botTrabajos" style="min-height:50px"></textarea>
@@ -429,7 +429,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <h3>📨 Plantillas (para escribir después de 24 h)</h3>
             <p class="mut" style="font-size:11px;margin-bottom:8px">{{1}} se reemplaza por el nombre del cliente. Meta las tiene que aprobar antes de usarlas (lo hacemos al conectar WhatsApp).</p>
             <div id="tplList"></div>
-            <button class="btn" style="width:100%" onclick="addTpl()">＋ Nueva plantilla</button>
+            <div class="row"><button class="btn" onclick="addTpl()">＋ Nueva plantilla</button><button class="btn" onclick="syncTpl()">🔄 Ver si Meta las aprobó</button></div>
           </div>
           <div class="panel">
             <h3>💳 Datos de pago (seña)</h3>
@@ -690,6 +690,7 @@ async function logout(){ await sb.auth.signOut(); location.hash = ''; }
 async function startApp(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('uEmail').textContent = user?.email || '';
+  if ('Notification' in window && Notification.permission === 'default') $('btnAvisos').classList.remove('hidden');
   $('fEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
   $('lEstado').innerHTML += ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
   $('fiMes').value = new Date().toISOString().slice(0,7);
@@ -734,16 +735,40 @@ function subscribe(){
     rtChan = sb.channel('crm')
       .on('postgres_changes', { event:'*', schema:'public', table:'clientes' }, p => {
         if (p.eventType === 'DELETE'){ clientes = clientes.filter(x => x.id !== p.old.id); }
-        else { const i = clientes.findIndex(x => x.id === p.new.id); if (i >= 0) clientes[i] = p.new; else clientes.unshift(p.new); }
+        else {
+          const i = clientes.findIndex(x => x.id === p.new.id), antes = i >= 0 ? clientes[i] : null;
+          if (i >= 0) clientes[i] = p.new; else clientes.unshift(p.new);
+          if (p.new.estado === 'listo' && antes && antes.estado !== 'listo') avisar('✅ Listo para presupuestar', (p.new.nombre || p.new.telefono || '') + ' · ' + [p.new.tipo_trabajo, p.new.medidas].filter(Boolean).join(' '), p.new.id);
+          if (fc && fc.id === p.new.id && !dirty) Object.assign(fc, p.new);
+        }
         refreshView(); updateBadges();
       })
       .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes' }, p => {
-        if (chatId === p.new.cliente_id){ chatMsgs.push(p.new); renderMsgs(); }
+        if (chatId === p.new.cliente_id && !chatMsgs.find(m => m.id === p.new.id)){ chatMsgs.push(p.new); renderMsgs(); }
+        if (p.new.sentido === 'in'){ const c = clientes.find(x => x.id === p.new.cliente_id); avisar('💬 ' + (c?.nombre || c?.telefono || 'Nuevo mensaje'), p.new.texto || ({image:'📷 Foto', audio:'🎤 Audio', location:'📍 Ubicación'}[p.new.tipo] || 'Mensaje nuevo'), p.new.cliente_id); }
+      })
+      .on('postgres_changes', { event:'UPDATE', schema:'public', table:'mensajes' }, p => {
+        const m = chatMsgs.find(x => x.id === p.new.id); if (m){ Object.assign(m, p.new); renderMsgs(); }
       })
       .subscribe();
   } catch(e){ console.warn('realtime', e); }
 }
 
+function avisar(titulo, cuerpo, clienteId){
+  toast(titulo + ' — ' + cuerpo, 5000);
+  try {
+    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible'){
+      const n = new Notification(titulo, { body: cuerpo, icon: '/assets/icon-192.png', tag: 'forvik-' + clienteId });
+      n.onclick = () => { window.focus(); location.hash = '#chats/' + clienteId; };
+    }
+  } catch(e){}
+}
+async function pedirAvisos(){
+  if (!('Notification' in window)){ toast('Este navegador no permite avisos'); return; }
+  const p = await Notification.requestPermission();
+  $('btnAvisos').classList.toggle('hidden', p !== 'default');
+  toast(p === 'granted' ? '🔔 Avisos activados: te avisa con mensajes nuevos y clientes listos' : 'No se activaron los avisos');
+}
 function updateBadges(){
   const n = clientes.reduce((s, c) => s + (c.no_leidos || 0), 0);
   ['bChats','bChatsM'].forEach(id => { $(id).textContent = n; $(id).classList.toggle('hidden', !n); });
@@ -1119,7 +1144,8 @@ async function sendMsg(clienteId, texto, tpl, silent){
     if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || 'no conectado');
     return true;
   } catch(e){
-    if (!silent) toast('El mensaje quedó guardado, pero WhatsApp todavía no está conectado a la app.', 4500);
+    if (!silent) toast('⚠ No se envió: ' + e.message, 6000);
+    const mm = chatMsgs.find(m => m.id === data.id); if (mm){ mm.estado = 'error'; if (chatId === clienteId) renderMsgs(); }
     return false;
   }
 }
@@ -1452,8 +1478,22 @@ async function saveTaller(){
 }
 function renderTpls(){
   $('tplList').innerHTML = plantillas.map(p => `<div class="tpl">
-    <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span><button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
+    <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':p.estado_meta==='rechazada'?'bad':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span>${['borrador','rechazada',null,undefined,''].includes(p.estado_meta) ? `<button class="btn sm pri" style="flex:0" onclick="enviarTpl(${p.id})">Enviar a Meta</button>` : ''}<button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
     <textarea style="margin-top:6px;min-height:64px" onchange="updTpl(${p.id}, 'texto', this.value)">${esc(p.texto)}</textarea></div>`).join('');
+}
+async function apiWA(path, body){
+  const { data: s } = await sb.auth.getSession();
+  const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error'); return j;
+}
+async function enviarTpl(id){
+  if (!confirm('¿Mandar esta plantilla a Meta para que la aprueben? Después no se puede editar el texto (habría que crear otra).')) return;
+  try { await apiWA('/api/wa-plantillas', { accion:'enviar', id }); const p = plantillas.find(x => x.id === id); p.estado_meta = 'en revisión'; renderTpls(); toast('Enviada ✔ Meta suele aprobarlas en minutos u horas', 5000); }
+  catch(e){ toast('No se pudo: ' + e.message, 6000); }
+}
+async function syncTpl(){
+  try { const j = await apiWA('/api/wa-plantillas', { accion:'sync' }); const { data } = await sb.from('plantillas').select('*').order('id'); plantillas = data || plantillas; renderTpls(); toast(`Estados actualizados (${j.actualizadas})`); }
+  catch(e){ toast('No se pudo: ' + e.message, 6000); }
 }
 async function updTpl(id, k, v){ const p = plantillas.find(x => x.id === id); p[k] = v; const { error } = await sb.from('plantillas').update({ [k]: v }).eq('id', id); toast(error ? 'Error: ' + error.message : 'Plantilla guardada'); }
 async function addTpl(){

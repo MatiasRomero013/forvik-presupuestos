@@ -1,0 +1,76 @@
+// Funciones compartidas por las funciones de WhatsApp (los archivos que empiezan con _ no son endpoints)
+const SB_URL = 'https://jgnuriuppcejiwpgdpib.supabase.co';
+const SB_PUB = 'sb_publishable_VCYV5tMANEI7JUm-grFRzA_Qnd12EH_';
+const YC = 'https://api.ycloud.com/v2';
+
+const H = () => ({ apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' });
+
+// ── Supabase (con la clave secreta, solo en el servidor) ──
+async function db(path, opt = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { ...opt, headers: { ...H(), Prefer: 'return=representation', ...(opt.headers || {}) } });
+  const txt = await r.text();
+  let data = null; try { data = txt ? JSON.parse(txt) : null; } catch { data = txt; }
+  return { ok: r.ok, status: r.status, data };
+}
+const dbGet = async path => { const r = await db(path); return r.ok ? r.data : []; };
+const dbOne = async path => (await dbGet(path + (path.includes('?') ? '&' : '?') + 'limit=1'))[0] || null;
+const dbInsert = async (table, row) => { const r = await db(table, { method: 'POST', body: JSON.stringify(row) }); return r.ok ? (Array.isArray(r.data) ? r.data[0] : r.data) : null; };
+const dbUpdate = (table, filter, patch) => db(`${table}?${filter}`, { method: 'PATCH', body: JSON.stringify(patch) });
+const ajuste = async clave => (await dbOne(`ajustes?clave=eq.${clave}&select=valor`))?.valor || {};
+
+async function subirArchivo(path, buffer, contentType) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/fotos/${path}`, { method: 'POST', headers: { apikey: process.env.SUPABASE_SECRET_KEY, 'Content-Type': contentType, 'x-upsert': 'true' }, body: buffer });
+  return r.ok;
+}
+async function bajarArchivo(path) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/fotos/${path}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY } });
+  return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+}
+
+// ── Usuario logueado de la app ──
+async function usuario(req) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_PUB, Authorization: `Bearer ${token}` } });
+  return r.ok ? r.json() : null;
+}
+
+// ── YCloud ──
+const telNorm = t => { const d = String(t || '').replace(/\D/g, ''); return d ? '+' + d : null; };
+async function ycloud(path, body, method = 'POST') {
+  const r = await fetch(`${YC}${path}`, { method, headers: { 'X-API-Key': process.env.YCLOUD_API_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data: j };
+}
+async function bajarMedia(link) {
+  const r = await fetch(link, { headers: { 'X-API-Key': process.env.YCLOUD_API_KEY } });
+  if (!r.ok) return null;
+  return { buffer: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'application/octet-stream' };
+}
+// Envía texto o plantilla. Devuelve { ok, wamid, error }
+async function enviarWA({ from, to, texto, plantilla, idioma = 'es_AR', params = [], externalId }) {
+  const base = { from: telNorm(from), to: telNorm(to), externalId: externalId ? String(externalId) : undefined };
+  const body = plantilla
+    ? { ...base, type: 'template', template: { name: plantilla, language: { code: idioma }, components: params.length ? [{ type: 'body', parameters: params.map(t => ({ type: 'text', text: String(t || '-') })) }] : undefined } }
+    : { ...base, type: 'text', text: { body: texto, preview_url: false } };
+  const r = await ycloud('/whatsapp/messages/sendDirectly', body);
+  if (!r.ok || r.data?.status === 'failed') return { ok: false, error: r.data?.whatsappApiError?.message || r.data?.errorMessage || r.data?.error?.message || `Error ${r.status}` };
+  return { ok: true, wamid: r.data?.wamid || r.data?.id };
+}
+
+// ── Transcribir audios (opcional: OPENAI_API_KEY) ──
+async function transcribir(buffer, type) {
+  if (!process.env.OPENAI_API_KEY || !buffer) return null;
+  try {
+    const fd = new FormData();
+    fd.append('file', new Blob([buffer], { type }), 'audio.' + (/ogg/.test(type) ? 'ogg' : /mpeg|mp3/.test(type) ? 'mp3' : /mp4|m4a/.test(type) ? 'm4a' : 'ogg'));
+    fd.append('model', process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe');
+    fd.append('language', 'es');
+    const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, body: fd });
+    const j = await r.json(); return j.text || null;
+  } catch { return null; }
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+module.exports = { SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };
