@@ -16,7 +16,9 @@ Reglas:
 - "Mano de obra" no es un material: si aparece, ponela en manoObra.
 - Si algo es ambiguo (ej. espesor que no se entiende), incluilo igual con tu mejor interpretación y explicalo en observaciones.
 - caracteristicas: 4 a 9 frases cortas que describan el trabajo para el cliente (tipo, diseño, estructura, terminación), deducidas de los materiales. Sin precios.
-- nombreTrabajo: título corto del trabajo si se puede deducir (ej. "Portón corredizo 3,50 x 2,00 m").`;
+- nombreTrabajo: título corto del trabajo si se puede deducir (ej. "Portón corredizo 3,50 x 2,00 m").
+
+Respondé SIEMPRE llamando a la herramienta cargar_materiales, sin texto adicional.`;
 
 const TOOL = {
   name: 'cargar_materiales',
@@ -81,15 +83,19 @@ module.exports = async (req, res) => {
         max_tokens: 4000,
         system: SYSTEM,
         tools: [TOOL],
-        tool_choice: { type: 'tool', name: 'cargar_materiales' },
+        tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content }]
       })
     });
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error: j?.error?.message || 'Error de la IA' });
     const out = (j.content || []).find(c => c.type === 'tool_use');
-    if (!out) return res.status(502).json({ error: 'La IA no devolvió materiales' });
-    return res.status(200).json(out.input);
+    if (out) return res.status(200).json(out.input);
+    // Si respondió en texto, buscar el JSON adentro
+    const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n');
+    const m = txt.match(/\{[\s\S]*\}/);
+    if (m) { try { const o = JSON.parse(m[0]); if (Array.isArray(o.materiales)) return res.status(200).json(o); } catch {} }
+    return res.status(502).json({ error: 'La IA no devolvió materiales. Probá de nuevo.' });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }
