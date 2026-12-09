@@ -3,7 +3,23 @@
   "headers": [
     {
       "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
-  ]
+  ],
+  "crons": [
+    {
+      "path": "/api/precios-alumetal",
+      "schedule": "0 9 * * *"
+    }
+  ],
+  "functions": {
+    "api/precios-alumetal.js": {
+      "maxDuration": 60
+    }
+  }
 }

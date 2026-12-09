@@ -295,7 +295,9 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <p class="mut" style="font-size:11px;margin-bottom:6px">Copiá de la planilla o del cotizador: <b>Material · Precio</b> (una fila por material). Si el material ya existe, se actualiza el precio.</p>
           <textarea id="prImp" placeholder="Caño 60x40x1.2&#9;42261,91&#10;Caño 80x40x1.6&#9;49648,85"></textarea>
           <div class="row" style="margin-top:6px"><input id="prProv" value="Alumetal" placeholder="Proveedor"><button class="btn pri" style="flex:0" onclick="importarPrecios()">Importar</button></div>
-          <p class="mut" style="font-size:11px;margin-top:8px">🔌 Conexión automática con el cotizador de Alumetal: pendiente (pasame el link del cotizador).</p>
+          <div class="kpi-mini" style="text-align:left;margin-top:10px"><span>🔌 Alumetal (alumetalsa.com.ar/presupuestador)</span>
+            <div style="font-size:11px;color:#bbb;margin:4px 0 6px">Se actualiza solo todos los días a las 6 h. Si cambiás el nombre de un material acá, se respeta: solo se actualiza el precio.</div>
+            <button class="btn pri" id="btnAlu" onclick="traerAlumetal()" style="width:100%">🔄 Traer precios de Alumetal ahora</button></div>
         </div>
       </div>
       <table class="tbl"><thead><tr><th>Material</th><th class="hm">Proveedor</th><th class="n">Precio proveedor</th><th class="n">Precio venta</th><th class="hm">Actualizado</th><th></th></tr></thead><tbody id="prList"></tbody></table>
@@ -432,9 +434,10 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <div class="panel">
             <h3>💳 Datos de pago (seña)</h3>
             <div class="grid2">
-              <div><label class="l">Alias de Mercado Pago</label><input id="pgAlias" placeholder="forvik.mp"></div>
-              <div><label class="l">Titular</label><input id="pgTitular"></div>
-              <div><label class="l">CBU/CVU (opcional)</label><input id="pgCbu"></div>
+              <div><label class="l">Titular (nombre de la cuenta)</label><input id="pgTitular" placeholder="Matías Romero"></div>
+              <div><label class="l">Banco / cuenta</label><input id="pgBanco" placeholder="Mercado Pago"></div>
+              <div><label class="l">CBU / CVU</label><input id="pgCbu" inputmode="numeric"></div>
+              <div><label class="l">Alias</label><input id="pgAlias" placeholder="forvik.mp"></div>
               <div><label class="l">Seña %</label><input id="pgPct" inputmode="numeric"></div>
             </div>
             <label class="l">Mensaje (se completa solo)</label><textarea id="pgTexto"></textarea>
@@ -1121,11 +1124,12 @@ async function sendMsg(clienteId, texto, tpl, silent){
 }
 function insertarPago(){
   const c = clientes.find(x => x.id === chatId); const pg = ajustes.pagos || {};
-  if (!pg.alias_mp){ toast('Cargá tu alias en Bot y ajustes → Datos de pago'); return; }
+  if (!pg.alias_mp && !pg.cbu){ toast('Cargá tus datos en Bot y ajustes → Datos de pago'); return; }
   const total = parseNum(c?.monto_presupuesto); const pct = parseNum(pg.sena_pct) || 50;
   const sena = total ? Math.ceil(total * pct / 100 / 1000) * 1000 : 0;
   $('cText').value = (pg.texto || '').replace(/\{\{sena_pct\}\}/g, pct).replace(/\{\{sena\}\}/g, sena ? fmt0(sena) : 'a confirmar')
-    .replace(/\{\{alias\}\}/g, pg.alias_mp).replace(/\{\{titular\}\}/g, pg.titular || '').replace(/\{\{cbu\}\}/g, pg.cbu || '') + (pg.cbu ? `\nCBU/CVU: ${pg.cbu}` : '');
+    .replace(/\{\{alias\}\}/g, pg.alias_mp || '').replace(/\{\{titular\}\}/g, pg.titular || '').replace(/\{\{cbu\}\}/g, pg.cbu || '').replace(/\{\{banco\}\}/g, pg.banco || '')
+    .split('\n').filter(l => !/:\s*$/.test(l)).join('\n');
   $('cText').focus();
 }
 
@@ -1261,15 +1265,26 @@ function renderPrecios(){
   $('prMargen').value = c.margen; $('prRed').value = c.redondeo; $('prDias').value = c.dias_aviso;
   $('prEj').textContent = `Proveedor $11.765 → + ${fmt0(c.margen)} → redondeado a ${fmt0(c.redondeo)} → ${fmt0(precioVenta(11765))}`;
   const q = norm($('prQ').value), lim = Date.now() - (parseNum(c.dias_aviso) || 15) * 86400000;
-  const list = precios.filter(p => !q || norm(p.nombre + ' ' + (p.proveedor || '')).includes(q));
+  const list = precios.filter(p => !q || norm(p.nombre + ' ' + (p.nombre_proveedor || '') + ' ' + (p.proveedor || '') + ' ' + (p.categoria || '')).includes(q)).slice(0, 300);
   $('prList').innerHTML = list.map(p => { const viejo = new Date(p.actualizado_at) < lim;
-    return `<tr><td><input value="${esc(p.nombre)}" onchange="updPrecio(${p.id}, 'nombre', this.value)" style="padding:6px 8px"></td>
+    return `<tr><td><input value="${esc(p.nombre)}" onchange="updPrecio(${p.id}, 'nombre', this.value)" style="padding:6px 8px">${p.nombre_proveedor && p.nombre_proveedor !== p.nombre ? `<div class="mut" style="font-size:10px">En ${esc(p.proveedor)}: ${esc(p.nombre_proveedor)}</div>` : ''}</td>
       <td class="hm">${esc(p.proveedor || '')}</td>
       <td class="n"><input value="${p.precio_base}" inputmode="decimal" onchange="updPrecio(${p.id}, 'precio_base', parseNum(this.value))" style="padding:6px 8px;max-width:120px;text-align:right"></td>
       <td class="n"><b class="pos">${fmt0(precioVenta(p.precio_base))}</b></td>
       <td class="hm"><span class="chip ${viejo ? 'warn' : 'ok'}">${viejo ? '⚠ ' : ''}${fecha(p.actualizado_at)}</span></td>
       <td style="width:30px"><button class="btn sm" onclick="delPrecio(${p.id})">✕</button></td></tr>`; }).join('')
     || '<tr><td colspan="6" class="empty">Todavía no hay materiales. Cargalos de a uno o pegá la lista entera en “Cargar o actualizar muchos”.</td></tr>';
+}
+async function traerAlumetal(){
+  const b = $('btnAlu'); b.disabled = true; b.textContent = 'Leyendo Alumetal (puede tardar 30 s)...';
+  try {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch('/api/precios-alumetal', { method:'POST', headers:{ Authorization:'Bearer ' + (s.session?.access_token || '') } });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error');
+    const { data } = await sb.from('precios').select('*').order('nombre').limit(5000); precios = data || precios;
+    renderPrecios(); toast(`✔ ${j.total} productos de Alumetal · ${j.nuevos} nuevos · ${j.cambiaron} cambiaron de precio`, 6000);
+  } catch(e){ toast('No se pudo: ' + e.message, 5000); }
+  b.disabled = false; b.textContent = '🔄 Traer precios de Alumetal ahora';
 }
 async function savePrCfg(){
   ajustes.precios = { ...prCfg(), margen: parseNum($('prMargen').value), redondeo: parseNum($('prRed').value) || 1, dias_aviso: parseNum($('prDias').value) || 15 };
@@ -1302,7 +1317,7 @@ async function importarPrecios(){
 
 // ═══════════════ AJUSTES: pagos y seguimiento ═══════════════
 async function savePagos(){
-  ajustes.pagos = { alias_mp: $('pgAlias').value.trim(), titular: $('pgTitular').value.trim(), cbu: $('pgCbu').value.trim(), sena_pct: parseNum($('pgPct').value) || 50, texto: $('pgTexto').value.trim() };
+  ajustes.pagos = { alias_mp: $('pgAlias').value.trim(), titular: $('pgTitular').value.trim(), cbu: $('pgCbu').value.trim(), banco: $('pgBanco').value.trim(), sena_pct: parseNum($('pgPct').value) || 50, texto: $('pgTexto').value.trim() };
   const { error } = await sb.from('ajustes').upsert({ clave:'pagos', valor: ajustes.pagos }); toast(error ? 'Error: ' + error.message : 'Datos de pago guardados ✔');
 }
 async function saveSeg(){
@@ -1402,7 +1417,7 @@ function renderAjustes(){
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
   const t = ajustes.taller || {};
   $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
-  const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgTexto').value = pg.texto || '';
+  const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgTexto').value = pg.texto || '';
   const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 2; $('sgAuto').checked = !!sg.automatico;
   renderTpls(); renderCanales();
   if (rol === 'admin') renderEquipo();
