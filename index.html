@@ -1459,8 +1459,45 @@ function desvincularCliente(silent){
   clienteCRM = null; $('crmBox').style.display = 'none'; saveDraftDebounced();
   if (silent !== true) toast('Presupuesto desvinculado del cliente');
 }
+// Teléfono argentino en formato WhatsApp: 2644123456 → +5492644123456
+function telWA(t){
+  let d = String(t || '').replace(/\D/g, '');
+  if (!d) return null;
+  d = d.replace(/^0+/, '');
+  if (d.startsWith('54')) d = d.slice(2);
+  d = d.replace(/^9/, '');
+  if (d.length === 12 && /^\d{3,4}15/.test(d)) d = d.replace(/^(\d{3,4})15/, '$1');   // 264 15 4123456
+  return d.length >= 10 ? '+549' + d.slice(-10) : '+' + d;
+}
+// Si el presupuesto no viene del CRM: buscar el cliente por teléfono (o nombre) y, si no existe, crearlo
+async function asegurarClienteCRM(){
+  if (clienteCRM) return true;
+  const c = sb(); if (!c) return false;
+  const { data: ses } = await c.auth.getSession(); if (!ses.session) return false;
+  const nombre = $('eCliente').value.trim(), tel = telWA($('eTelefono').value);
+  if (!nombre && !tel) return false;
+  let cli = null;
+  if (tel){ const { data } = await c.from('clientes').select('*').like('telefono', '%' + tel.slice(-10)).order('created_at', { ascending:false }).limit(1); cli = data?.[0] || null; }
+  if (!cli && nombre && !tel){ const { data } = await c.from('clientes').select('*').ilike('nombre', nombre).neq('estado', 'perdido').order('created_at', { ascending:false }).limit(1); cli = data?.[0] || null; }
+  if (!cli){
+    const { data: can } = await c.from('canales').select('id').order('id').limit(1);
+    const trabajo = $('eNombreTrabajo').value.trim();
+    const tipo = (['Techo','Portón','Reja','Puerta'].find(t => normName(trabajo).includes(normName(t))) || (/porton/i.test(normName(trabajo)) ? 'Portón' : null));
+    const { data, error } = await c.from('clientes').insert({ nombre: nombre || null, telefono: tel, estado:'listo', bot_activo:false, datos_completos:true,
+      descripcion: trabajo || null, tipo_trabajo: tipo, origen:'Presupuesto directo', canal_id: can?.[0]?.id || null }).select().single();
+    if (error){ console.warn(error); return false; }
+    cli = data; toast('Cliente creado en el CRM ✔');
+  } else {
+    const patch = {};
+    if (!cli.nombre && nombre) patch.nombre = nombre;
+    if (!cli.telefono && tel) patch.telefono = tel;
+    if (Object.keys(patch).length){ await c.from('clientes').update(patch).eq('id', cli.id); Object.assign(cli, patch); }
+  }
+  await cargarClienteCRM(cli.id, false);
+  return true;
+}
 async function vincularPresupuesto(presId){
-  if (!clienteCRM) return;
+  if (!clienteCRM && !(await asegurarClienteCRM())) return;
   const t = totales();
   const patch = { presupuesto_id: presId, updated_at: new Date().toISOString() };
   if (t.precioFinal > 0){ patch.monto_presupuesto = t.precioFinal; patch.costo_materiales = Math.round(t.totalMat); }
