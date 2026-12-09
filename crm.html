@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/assets/logo.png">
+<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<title>Forvik – CRM</title>
+<link rel="preload" href="/assets/fonts/Poppins-Light.woff2" as="font" type="font/woff2" crossorigin>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@font-face { font-family:'Poppins'; font-weight:900; font-display:swap; src:url('/assets/fonts/Poppins-Black.woff2') format('woff2'); }
+@font-face { font-family:'Poppins'; font-weight:600; font-display:swap; src:url('/assets/fonts/Poppins-SemiBold.woff2') format('woff2'); }
+@font-face { font-family:'Poppins'; font-weight:300; font-display:swap; src:url('/assets/fonts/Poppins-Light.woff2') format('woff2'); }
+:root{
+  --bg:#141414; --panel:#1c1c1c; --card:#242424; --line:#333; --txt:#eee; --mut:#8d8d8d;
+  --ok:#4caf50; --okbg:#1f3a2a; --warn:#e6a23c; --bad:#e74c3c; --acc:#a8d5b5; --blue:#4a9eff;
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+html,body{ height:100%; }
+body{ font-family:'Poppins',system-ui,sans-serif; font-weight:300; background:var(--bg); color:var(--txt); font-size:13px; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; font-size:13px; font-weight:300; width:100%; padding:9px 10px; background:#2a2a2a; border:1px solid #444; border-radius:7px; color:var(--txt); }
+input:focus,textarea:focus,select:focus{ outline:none; border-color:#888; }
+textarea{ resize:vertical; min-height:70px; }
+a{ color:var(--blue); }
+.hidden{ display:none !important; }
+.mut{ color:var(--mut); }
+.btn{ background:#333; border:1px solid #555; color:#ddd; border-radius:7px; padding:8px 12px; font-size:12px; white-space:nowrap; }
+.btn:hover{ background:#444; color:#fff; }
+.btn.pri{ background:#2b5a3c; border-color:#2b5a3c; color:#fff; font-weight:600; }
+.btn.pri:hover{ background:#347048; }
+.btn.red{ background:#5a2222; border-color:#5a2222; color:#fff; }
+.btn.sm{ padding:5px 9px; font-size:11px; }
+.btn[disabled]{ opacity:.5; cursor:default; }
+label.l{ display:block; font-size:11px; color:var(--mut); margin:8px 0 3px; }
+.row{ display:flex; gap:8px; align-items:center; }
+.row > *{ flex:1; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+.chip{ display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px; background:#333; color:#ccc; margin-right:3px; white-space:nowrap; }
+.chip.ok{ background:var(--okbg); color:var(--acc); } .chip.warn{ background:#3d2f14; color:var(--warn); } .chip.bad{ background:#3d1a1a; color:#f08a7e; } .chip.blue{ background:#16304d; color:#8cc4ff; }
+#toast{ position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:#000; color:#fff; padding:10px 16px; border-radius:8px; font-size:12px; z-index:10000; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90vw; text-align:center; border:1px solid #333; }
+#toast.on{ opacity:1; }
+
+/* ── Login ── */
+#login{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.login-box{ width:100%; max-width:340px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:26px; text-align:center; }
+.login-box img{ width:70px; }
+.login-box h1{ font-weight:900; letter-spacing:5px; font-size:20px; margin:4px 0 2px; }
+.login-box p{ font-size:11px; color:var(--mut); margin-bottom:14px; }
+.login-box input{ margin-bottom:8px; }
+.login-box .btn{ width:100%; padding:11px; }
+#loginMsg{ font-size:11px; color:var(--warn); margin-top:8px; min-height:14px; }
+
+/* ── Layout ── */
+#app{ display:flex; flex-direction:column; height:100vh; }
+.top{ display:flex; align-items:center; gap:14px; padding:10px 16px; background:#0e0e0e; border-bottom:1px solid var(--line); flex-shrink:0; }
+.brand{ display:flex; align-items:center; gap:8px; font-weight:900; letter-spacing:3px; font-size:14px; color:#fff; text-decoration:none; }
+.brand img{ width:28px; }
+nav.tabs{ display:flex; gap:4px; flex:1; overflow-x:auto; }
+nav.tabs a{ color:#aaa; text-decoration:none; padding:7px 11px; border-radius:7px; font-size:12px; font-weight:600; white-space:nowrap; position:relative; }
+nav.tabs a:hover{ background:#222; color:#fff; }
+nav.tabs a.on{ background:#2a2a2a; color:#fff; }
+.badge{ display:inline-block; min-width:16px; padding:0 4px; height:16px; line-height:16px; border-radius:8px; background:var(--bad); color:#fff; font-size:9px; text-align:center; margin-left:4px; vertical-align:middle; }
+.user{ font-size:11px; color:var(--mut); display:flex; gap:8px; align-items:center; white-space:nowrap; }
+main{ flex:1; overflow:auto; position:relative; }
+.view{ padding:16px; }
+.view-h{ display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+.view-h h2{ font-size:16px; font-weight:900; letter-spacing:.5px; margin-right:auto; }
+.view-h input, .view-h select{ width:auto; min-width:180px; }
+.setup-warn{ background:#3d2f14; color:#f3d19c; border:1px solid #6b5220; padding:12px 14px; border-radius:10px; margin:16px; font-size:12px; line-height:1.6; }
+
+/* ── Embudo ── */
+.board{ display:flex; gap:10px; overflow-x:auto; padding-bottom:10px; align-items:flex-start; min-height:calc(100vh - 140px); }
+.col{ flex:0 0 260px; background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; max-height:calc(100vh - 150px); }
+.col-h{ padding:10px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.col-h b{ font-size:12px; font-weight:600; }
+.col-h .sum{ font-size:10px; color:var(--mut); text-align:right; }
+.col-b{ padding:8px; overflow-y:auto; flex:1; min-height:60px; }
+.col.drop .col-b{ background:#20262a; }
+.card{ background:var(--card); border:1px solid #333; border-radius:10px; padding:10px; margin-bottom:8px; cursor:pointer; }
+.card:hover{ border-color:#555; }
+.card .n{ font-weight:600; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+.card .d{ font-size:11px; color:#bbb; margin:3px 0 6px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.card .m{ display:flex; flex-wrap:wrap; gap:3px; align-items:center; }
+.card .t{ font-size:10px; color:var(--mut); margin-left:auto; }
+.card.dragging{ opacity:.4; }
+.dot{ width:8px; height:8px; border-radius:50%; display:inline-block; background:var(--mut); }
+
+/* ── Lista clientes ── */
+table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border-radius:10px; overflow:hidden; }
+.tbl th{ text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); padding:9px 10px; border-bottom:1px solid var(--line); font-weight:600; }
+.tbl td{ padding:9px 10px; border-bottom:1px solid #262626; font-size:12px; }
+.tbl tr:hover td{ background:#222; cursor:pointer; }
+.tbl td.n{ text-align:right; white-space:nowrap; }
+
+/* ── Ficha (panel lateral) ── */
+#ficha{ position:fixed; top:0; right:0; bottom:0; width:min(560px,100vw); background:var(--panel); border-left:1px solid var(--line); z-index:600; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .2s; }
+#ficha.on{ transform:none; }
+#fichaBg{ position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:599; display:none; }
+#fichaBg.on{ display:block; }
+.f-h{ padding:14px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+.f-h h3{ font-size:15px; font-weight:900; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.f-b{ flex:1; overflow-y:auto; padding:6px 16px 16px; }
+.f-f{ padding:10px 16px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); display:flex; gap:6px; flex-wrap:wrap; }
+.f-f .btn{ flex:1; }
+.sec{ font-size:11px; font-weight:600; color:#bbb; text-transform:uppercase; letter-spacing:.5px; margin:16px 0 4px; padding-top:10px; border-top:1px solid var(--line); }
+.fotos{ display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; margin-top:6px; }
+.foto{ position:relative; border-radius:8px; overflow:hidden; background:#111; aspect-ratio:1; border:1px solid #333; }
+.foto img{ width:100%; height:100%; object-fit:cover; cursor:zoom-in; }
+.foto .ft{ position:absolute; left:4px; bottom:4px; }
+.foto .fx{ position:absolute; right:3px; top:3px; background:rgba(0,0,0,.65); border:none; color:#fff; border-radius:50%; width:22px; height:22px; font-size:12px; }
+.add-foto{ border:1px dashed #555; border-radius:8px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; color:#888; font-size:11px; text-align:center; cursor:pointer; padding:6px; }
+.toggle{ display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; margin-top:8px; }
+.toggle input{ width:auto; }
+.money{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.kpi-mini{ background:#222; border:1px solid #333; border-radius:8px; padding:8px; text-align:center; margin-top:8px; }
+.kpi-mini span{ display:block; font-size:9px; color:var(--mut); text-transform:uppercase; }
+.kpi-mini b{ font-size:14px; }
+#lightbox{ position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:9000; display:none; align-items:center; justify-content:center; }
+#lightbox.on{ display:flex; }
+#lightbox img{ max-width:96vw; max-height:92vh; }
+
+/* ── Chats ── */
+.chats{ display:grid; grid-template-columns:320px 1fr; height:calc(100vh - 53px); }
+.c-list{ border-right:1px solid var(--line); overflow-y:auto; background:var(--panel); }
+.c-list .search{ padding:10px; position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); z-index:1; }
+.c-item{ padding:10px 12px; border-bottom:1px solid #262626; cursor:pointer; display:flex; gap:10px; align-items:center; }
+.c-item:hover{ background:#222; } .c-item.on{ background:#2a2a2a; }
+.avatar{ width:38px; height:38px; border-radius:50%; background:#333; display:flex; align-items:center; justify-content:center; font-weight:600; flex-shrink:0; color:#ddd; }
+.c-item .ci{ flex:1; min-width:0; }
+.c-item .cn{ font-weight:600; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+.c-item .cn small{ font-weight:300; font-size:10px; color:var(--mut); }
+.c-item .cl{ font-size:11px; color:#aaa; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; justify-content:space-between; gap:6px; }
+.conv{ display:flex; flex-direction:column; min-height:0; background:#0f0f0f; }
+.conv-h{ padding:10px 14px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; background:var(--panel); flex-wrap:wrap; }
+.conv-h .who{ flex:1; min-width:140px; }
+.conv-h .who b{ font-size:14px; } .conv-h .who div{ font-size:11px; color:var(--mut); }
+.msgs{ flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:6px; }
+.msg{ max-width:75%; padding:8px 10px; border-radius:10px; font-size:13px; line-height:1.4; white-space:pre-wrap; word-wrap:break-word; position:relative; }
+.msg.in{ background:#262626; align-self:flex-start; border-top-left-radius:2px; }
+.msg.out{ background:#1f3a2a; align-self:flex-end; border-top-right-radius:2px; }
+.msg.out.bot{ background:#1b2c3d; }
+.msg .meta{ font-size:9px; color:#999; margin-top:3px; text-align:right; }
+.msg img{ max-width:240px; max-height:240px; border-radius:6px; display:block; cursor:zoom-in; }
+.day{ align-self:center; font-size:10px; color:#888; background:#1e1e1e; padding:3px 10px; border-radius:10px; margin:6px 0; }
+.win{ font-size:11px; padding:6px 14px; background:#1d1d1d; border-top:1px solid var(--line); }
+.win.closed{ color:var(--warn); }
+.composer{ display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); background:var(--panel); padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+.composer textarea{ min-height:42px; max-height:140px; flex:1; }
+.empty{ text-align:center; color:var(--mut); padding:40px 20px; font-size:12px; }
+
+/* ── Stats ── */
+.kpis{ display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-bottom:16px; }
+.kpi{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.kpi span{ font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); }
+.kpi b{ display:block; font-size:20px; font-weight:900; margin-top:4px; }
+.kpi small{ font-size:10px; color:var(--mut); }
+.panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; }
+.panel h3{ font-size:13px; font-weight:600; margin-bottom:10px; }
+.fbar{ display:grid; grid-template-columns:150px 1fr 60px; gap:10px; align-items:center; margin-bottom:6px; font-size:12px; }
+.fbar .bar{ height:20px; background:#2a2a2a; border-radius:5px; overflow:hidden; }
+.fbar .bar i{ display:block; height:100%; background:#2b5a3c; }
+.fbar .v{ text-align:right; font-weight:600; }
+
+/* ── Ajustes ── */
+.set-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+.tpl{ background:#222; border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:8px; }
+
+/* ── Mobile ── */
+#mnav{ display:none; }
+@media (max-width:820px){
+  body{ font-size:14px; }
+  input,textarea,select{ font-size:16px; }
+  nav.tabs, .user .email{ display:none; }
+  .top{ padding:10px 12px; }
+  main{ padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
+  #mnav{ display:flex; position:fixed; bottom:0; left:0; right:0; height:calc(62px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); background:#0e0e0e; border-top:1px solid var(--line); z-index:500; }
+  #mnav a{ flex:1; color:#777; text-decoration:none; font-size:9px; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-transform:uppercase; position:relative; }
+  #mnav a .mi{ font-size:19px; }
+  #mnav a.on{ color:#fff; }
+  #mnav .badge{ position:absolute; top:6px; left:55%; }
+  .view{ padding:12px; }
+  .col{ flex-basis:82vw; max-height:none; }
+  .board{ scroll-snap-type:x mandatory; min-height:0; }
+  .col{ scroll-snap-align:start; }
+  .chats{ grid-template-columns:1fr; height:calc(100vh - 53px - 62px); }
+  .chats.open .c-list{ display:none; } .chats:not(.open) .conv{ display:none; }
+  .msg{ max-width:88%; }
+  .set-grid{ grid-template-columns:1fr; }
+  .grid2{ grid-template-columns:1fr; }
+  .tbl .hm{ display:none; }
+  .fbar{ grid-template-columns:110px 1fr 44px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═════════ LOGIN ═════════ -->
+<div id="login" class="hidden">
+  <form class="login-box" onsubmit="doLogin(event)">
+    <img src="/assets/logo.png" alt="">
+    <h1>FORVIK</h1>
+    <p>CRM · Entrá con tu usuario</p>
+    <input id="lEmail" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn pri" id="lBtn">Entrar</button>
+    <div id="loginMsg"></div>
+  </form>
+</div>
+
+<!-- ═════════ APP ═════════ -->
+<div id="app" class="hidden">
+  <div class="top">
+    <a class="brand" href="/"><img src="/assets/logo.png" alt="">FORVIK</a>
+    <nav class="tabs" id="tabs">
+      <a href="/">📄 Presupuestos</a>
+      <a href="#embudo" data-v="embudo">🧲 Embudo</a>
+      <a href="#clientes" data-v="clientes">👥 Clientes</a>
+      <a href="#chats" data-v="chats">💬 Chats<span class="badge hidden" id="bChats"></span></a>
+      <a href="#stats" data-v="stats">📊 Estadísticas</a>
+      <a href="#ajustes" data-v="ajustes">⚙ Bot y ajustes</a>
+    </nav>
+    <div class="user"><span class="email" id="uEmail"></span><button class="btn sm" onclick="logout()">Salir</button></div>
+  </div>
+  <div id="setupWarn" class="setup-warn hidden"></div>
+  <main id="main">
+    <!-- EMBUDO -->
+    <section class="view hidden" id="v-embudo">
+      <div class="view-h">
+        <h2>Embudo de clientes</h2>
+        <input type="search" id="bSearch" placeholder="🔎 Buscar..." oninput="renderBoard()">
+        <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
+      </div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section class="view hidden" id="v-clientes">
+      <div class="view-h">
+        <h2>Clientes</h2>
+        <select id="lEstado" onchange="renderList()"><option value="">Todos los estados</option></select>
+        <input type="search" id="lSearch" placeholder="🔎 Nombre, teléfono, trabajo..." oninput="renderList()">
+        <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
+      </div>
+      <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="hm">Estado</th><th class="hm">Km</th><th class="hm">Presupuesto</th><th class="hm">Alta</th></tr></thead><tbody id="lBody"></tbody></table>
+    </section>
+
+    <!-- CHATS -->
+    <section class="hidden" id="v-chats">
+      <div class="chats" id="chatsWrap">
+        <div class="c-list">
+          <div class="search"><input type="search" id="cSearch" placeholder="🔎 Buscar chat..." oninput="renderChatList()"></div>
+          <div id="cList"></div>
+        </div>
+        <div class="conv" id="conv">
+          <div class="empty">Elegí un chat de la izquierda</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="view hidden" id="v-stats">
+      <div class="view-h">
+        <h2>Estadísticas</h2>
+        <select id="sPeriodo" onchange="renderStats()">
+          <option value="mes">Este mes</option><option value="mesant">Mes pasado</option>
+          <option value="90">Últimos 90 días</option><option value="anio">Este año</option><option value="todo">Todo</option>
+        </select>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="panel"><h3>Embudo del período</h3><div id="funnel"></div></div>
+      <div class="panel">
+        <h3>Trabajos cerrados</h3>
+        <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="n">Cobrado</th><th class="n hm">Materiales</th><th class="n">Ganancia</th></tr></thead><tbody id="sCerrados"></tbody></table>
+      </div>
+      <div class="panel">
+        <h3>Inversión en publicidad</h3>
+        <p class="mut" style="font-size:11px;margin-bottom:8px">Por ahora se carga a mano (lo que ves en el Administrador de anuncios de Meta). Después la conectamos directo con tu cuenta de Meta.</p>
+        <div class="row" style="flex-wrap:wrap">
+          <input type="date" id="gFecha" style="max-width:160px">
+          <input type="text" id="gMonto" inputmode="decimal" placeholder="Monto $" style="max-width:140px">
+          <input type="text" id="gCamp" placeholder="Campaña (ej. Techos diciembre)">
+          <button class="btn pri" style="flex:0" onclick="addGasto()">Agregar</button>
+        </div>
+        <table class="tbl" style="margin-top:10px"><tbody id="gList"></tbody></table>
+      </div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="view hidden" id="v-ajustes">
+      <div class="view-h"><h2>Bot y ajustes</h2></div>
+      <div class="set-grid">
+        <div class="panel">
+          <h3>🤖 Cerebro del bot de WhatsApp</h3>
+          <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
+          <p class="mut" style="font-size:11px;margin-top:4px">Se puede prender cuando conectemos el número de WhatsApp.</p>
+          <label class="l">Cómo se presenta</label><input id="botNombre">
+          <label class="l">Saludo inicial</label><textarea id="botSaludo"></textarea>
+          <label class="l">Trabajos que hacemos</label><textarea id="botTrabajos" style="min-height:50px"></textarea>
+          <label class="l">Datos que tiene que pedir (uno por línea)</label><textarea id="botPedir" style="min-height:120px"></textarea>
+          <label class="l">Cuándo la información está completa</label><textarea id="botCompleto"></textarea>
+          <label class="l">Qué explicar del presupuesto</label><textarea id="botExplicar"></textarea>
+          <label class="l">Mensaje final (después se pausa)</label><textarea id="botFinal"></textarea>
+          <label class="l">Reglas (una por línea)</label><textarea id="botReglas" style="min-height:140px"></textarea>
+          <button class="btn pri" style="margin-top:10px;width:100%" onclick="saveBot()">Guardar cerebro del bot</button>
+        </div>
+        <div>
+          <div class="panel">
+            <h3>📨 Plantillas (para escribir después de 24 h)</h3>
+            <p class="mut" style="font-size:11px;margin-bottom:8px">{{1}} se reemplaza por el nombre del cliente. Meta las tiene que aprobar antes de usarlas (lo hacemos al conectar WhatsApp).</p>
+            <div id="tplList"></div>
+            <button class="btn" style="width:100%" onclick="addTpl()">＋ Nueva plantilla</button>
+          </div>
+          <div class="panel">
+            <h3>📍 Taller (para calcular km)</h3>
+            <label class="l">Dirección</label><input id="tallerDir">
+            <div class="row" style="margin-top:8px"><button class="btn" onclick="saveTaller()">Guardar y ubicar</button><span class="mut" id="tallerPos" style="font-size:11px"></span></div>
+          </div>
+          <div class="panel">
+            <h3>📱 Números de WhatsApp</h3>
+            <div id="canList"></div>
+            <div class="row" style="margin-top:8px"><input id="canNombre" placeholder="Nombre (ej. Instalaciones)"><button class="btn" style="flex:0" onclick="addCanal()">Agregar</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <nav id="mnav">
+    <a href="/"><span class="mi">📄</span>Presup.</a>
+    <a href="#embudo" data-v="embudo"><span class="mi">🧲</span>Embudo</a>
+    <a href="#chats" data-v="chats"><span class="mi">💬</span>Chats<span class="badge hidden" id="bChatsM"></span></a>
+    <a href="#stats" data-v="stats"><span class="mi">📊</span>Números</a>
+    <a href="#ajustes" data-v="ajustes"><span class="mi">⚙</span>Ajustes</a>
+  </nav>
+</div>
+
+<!-- ═════════ FICHA ═════════ -->
+<div id="fichaBg" onclick="closeFicha()"></div>
+<aside id="ficha">
+  <div class="f-h">
+    <button class="btn sm" onclick="closeFicha()">✕</button>
+    <h3 id="fTitle">Cliente</h3>
+    <select id="fEstado" style="width:auto" onchange="fichaDirty()"></select>
+  </div>
+  <div class="f-b">
+    <div class="grid2">
+      <div><label class="l">Nombre</label><input id="fNombre" oninput="fichaDirty()"></div>
+      <div><label class="l">Teléfono</label><input id="fTel" type="tel" oninput="fichaDirty()"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="l">Trabajo</label>
+        <select id="fTipo" onchange="fichaDirty()"><option value="">—</option><option>Techo</option><option>Portón</option><option>Reja</option><option>Frente de reja</option><option>Puerta</option><option>Otro</option></select></div>
+      <div><label class="l">Medidas aproximadas</label><input id="fMedidas" placeholder="Ej: 6 x 4 m" oninput="fichaDirty()"></div>
+    </div>
+    <label class="l">Qué pidió</label><textarea id="fDesc" style="min-height:54px" oninput="fichaDirty()"></textarea>
+    <label class="l">Diseño</label><textarea id="fDiseno" style="min-height:44px" placeholder="Ej: como la foto de referencia, barrotes verticales, negro" oninput="fichaDirty()"></textarea>
+
+    <div class="sec">Ubicación</div>
+    <label class="l">Dirección</label>
+    <div class="row"><input id="fDir" placeholder="Calle, número, departamento" oninput="fichaDirty()"><button class="btn" style="flex:0" onclick="calcKm()">📍 Calcular km</button></div>
+    <div class="row" style="margin-top:6px"><span id="fKm" class="mut" style="font-size:12px"></span><a id="fMap" target="_blank" rel="noopener" class="hidden" style="flex:0;white-space:nowrap;font-size:12px">Ver en mapa ↗</a></div>
+
+    <div class="sec">Fotos (lugar y diseño)</div>
+    <div class="fotos" id="fFotos"></div>
+    <input type="file" id="fFotoIn" accept="image/*" multiple class="hidden" onchange="subirFotos(event)">
+
+    <div class="sec">Plata</div>
+    <div class="money">
+      <div><label class="l">Presupuestado $</label><input id="fMontoP" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
+      <div><label class="l">Costo materiales $</label><input id="fCosto" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
+      <div><label class="l">Cobrado $</label><input id="fCobrado" inputmode="decimal" oninput="fichaDirty();calcGan()"></div>
+    </div>
+    <div class="kpi-mini"><span>Ganancia estimada</span><b id="fGan">—</b></div>
+    <div id="fPerdidoBox" class="hidden"><label class="l">Motivo por el que se perdió</label><input id="fMotivo" oninput="fichaDirty()" placeholder="Precio, eligió otro, no respondió..."></div>
+
+    <div class="sec">Otros</div>
+    <div class="grid2">
+      <div><label class="l">Origen</label><input id="fOrigen" placeholder="Anuncio techos, recomendación..." oninput="fichaDirty()"></div>
+      <div><label class="l">Número de WhatsApp</label><select id="fCanal" onchange="fichaDirty()"></select></div>
+    </div>
+    <label class="l">Notas internas</label><textarea id="fNotas" style="min-height:54px" oninput="fichaDirty()"></textarea>
+    <label class="toggle"><input type="checkbox" id="fBot" onchange="fichaDirty()"> 🤖 Bot activo para este cliente</label>
+    <div class="mut" style="font-size:10px;margin-top:10px" id="fMeta"></div>
+  </div>
+  <div class="f-f">
+    <button class="btn pri" id="fSave" onclick="saveFicha()">💾 Guardar</button>
+    <button class="btn" onclick="presupuestar()">📄 Presupuestar</button>
+    <button class="btn" onclick="abrirChat()">💬 Chat</button>
+    <a class="btn" id="fWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">WhatsApp ↗</a>
+    <button class="btn red" style="flex:0" onclick="borrarCliente()" title="Borrar">🗑</button>
+  </div>
+</aside>
+<div id="lightbox" onclick="this.classList.remove('on')"><img id="lbImg" alt=""></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ═══════════════ UTILIDADES ═══════════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt0 = n => '$' + Math.round(n||0).toLocaleString('es-AR');
+function parseNum(v){
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  let s = String(v ?? '').trim().replace(/[$\s]/g,'');
+  if (!s) return 0;
+  const c = s.includes(','), d = s.includes('.');
+  if (c && d){ s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,''); }
+  else if (c) s = s.replace(',','.');
+  else if (d && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,'');
+  const n = parseFloat(s); return isFinite(n) ? n : 0;
+}
+const numOrNull = v => String(v ?? '').trim() === '' ? null : parseNum(v);
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function toast(m, ms=2600){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), ms); }
+function hace(iso){
+  if (!iso) return '';
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'recién'; if (s < 3600) return Math.floor(s/60) + ' min';
+  if (s < 86400) return Math.floor(s/3600) + ' h'; if (s < 86400*30) return Math.floor(s/86400) + ' d';
+  return new Date(iso).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+}
+const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '';
+const hora = iso => new Date(iso).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+function compressImage(file, maxSide=1600, q=0.85){
+  return new Promise((res, rej) => {
+    const r = new FileReader(); r.onerror = rej;
+    r.onload = e => { const img = new Image(); img.onerror = rej; img.onload = () => {
+      const k = Math.min(1, maxSide/Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b => b ? res(b) : rej(new Error('imagen')), 'image/jpeg', q);
+    }; img.src = e.target.result; };
+    r.readAsDataURL(file);
+  });
+}
+
+const ESTADOS = [
+  { id:'nuevo',   t:'Nuevo',                  c:'blue', d:'Llegó la consulta' },
+  { id:'datos',   t:'Juntando datos',         c:'warn', d:'Falta información' },
+  { id:'listo',   t:'Listo para presupuestar',c:'ok',   d:'Tiene todo, hay que presupuestar' },
+  { id:'enviado', t:'Presupuesto enviado',    c:'',     d:'Esperando respuesta' },
+  { id:'cerrado', t:'Cerrado ✔',              c:'ok',   d:'Trabajo vendido' },
+  { id:'perdido', t:'Perdido',                c:'bad',  d:'No se concretó' },
+];
+const estadoT = id => (ESTADOS.find(e => e.id === id) || {t:id}).t;
+const estadoC = id => (ESTADOS.find(e => e.id === id) || {}).c || '';
+
+// ═══════════════ SUPABASE ═══════════════
+let sb, user = null;
+let clientes = [], canales = [], plantillas = [], gastos = [], ajustes = {};
+let schemaOk = true;
+
+function waitLib(){ return new Promise(r => { if (window.supabase) return r(); const h = setInterval(() => { if (window.supabase){ clearInterval(h); r(); } }, 40); }); }
+
+async function boot(){
+  await waitLib();
+  sb = supabase.createClient('https://jgnuriuppcejiwpgdpib.supabase.co', 'sb_publishable_VCYV5tMANEI7JUm-grFRzA_Qnd12EH_');
+  const { data } = await sb.auth.getSession();
+  if (data.session){ user = data.session.user; startApp(); } else showLogin();
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_OUT'){ user = null; showLogin(); } });
+}
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); setTimeout(() => $('lEmail').focus(), 50); }
+async function doLogin(e){
+  e.preventDefault();
+  $('lBtn').disabled = true; $('loginMsg').textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
+  $('lBtn').disabled = false;
+  if (error){ $('loginMsg').textContent = /invalid/i.test(error.message) ? 'Email o contraseña incorrectos' : error.message; return; }
+  user = data.user; startApp();
+}
+async function logout(){ await sb.auth.signOut(); location.hash = ''; }
+
+async function startApp(){
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('uEmail').textContent = user?.email || '';
+  $('fEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
+  $('lEstado').innerHTML += ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
+  $('gFecha').value = new Date().toISOString().slice(0,10);
+  await loadAll();
+  subscribe();
+  route();
+}
+
+async function loadAll(){
+  const [c, ca, p, g, a] = await Promise.all([
+    sb.from('clientes').select('*').order('created_at', { ascending:false }).limit(2000),
+    sb.from('canales').select('*').order('id'),
+    sb.from('plantillas').select('*').order('id'),
+    sb.from('gastos_publicidad').select('*').order('fecha', { ascending:false }).limit(1000),
+    sb.from('ajustes').select('*'),
+  ]);
+  const err = [c, ca, p, g, a].find(r => r.error);
+  if (err){
+    schemaOk = false;
+    $('setupWarn').classList.remove('hidden');
+    $('setupWarn').innerHTML = `⚠ Falta preparar la base de datos del CRM.<br>Hay que correr el archivo <b>supabase/01_crm.sql</b> en Supabase → SQL Editor (te lo guío paso a paso).<br><span class="mut">Detalle: ${esc(err.error.message)}</span>`;
+    return;
+  }
+  clientes = c.data; canales = ca.data; plantillas = p.data; gastos = g.data;
+  ajustes = Object.fromEntries(a.data.map(r => [r.clave, r.valor]));
+  updateBadges();
+}
+
+let rtChan = null;
+function subscribe(){
+  if (!schemaOk || rtChan) return;
+  try {
+    rtChan = sb.channel('crm')
+      .on('postgres_changes', { event:'*', schema:'public', table:'clientes' }, p => {
+        if (p.eventType === 'DELETE'){ clientes = clientes.filter(x => x.id !== p.old.id); }
+        else { const i = clientes.findIndex(x => x.id === p.new.id); if (i >= 0) clientes[i] = p.new; else clientes.unshift(p.new); }
+        refreshView(); updateBadges();
+      })
+      .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes' }, p => {
+        if (chatId === p.new.cliente_id){ chatMsgs.push(p.new); renderMsgs(); }
+      })
+      .subscribe();
+  } catch(e){ console.warn('realtime', e); }
+}
+
+function updateBadges(){
+  const n = clientes.reduce((s, c) => s + (c.no_leidos || 0), 0);
+  ['bChats','bChatsM'].forEach(id => { $(id).textContent = n; $(id).classList.toggle('hidden', !n); });
+}
+
+// ═══════════════ RUTAS ═══════════════
+let view = 'embudo';
+function route(){
+  view = (location.hash || '#embudo').slice(1).split('/')[0] || 'embudo';
+  if (!['embudo','clientes','chats','stats','ajustes'].includes(view)) view = 'embudo';
+  document.querySelectorAll('section[id^="v-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + view));
+  document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view));
+  const sub = location.hash.split('/')[1];
+  refreshView();
+  if (view === 'chats' && sub) openChat(+sub);
+  if (view !== 'chats') $('chatsWrap').classList.remove('open');
+}
+function refreshView(){
+  if (!schemaOk) return;
+  if (view === 'embudo') renderBoard();
+  if (view === 'clientes') renderList();
+  if (view === 'chats') renderChatList();
+  if (view === 'stats') renderStats();
+  if (view === 'ajustes') renderAjustes();
+}
+window.addEventListener('hashchange', route);
+
+// ═══════════════ EMBUDO ═══════════════
+function matchQ(c, q){ if (!q) return true; return norm([c.nombre, c.telefono, c.tipo_trabajo, c.descripcion, c.direccion, c.medidas].join(' ')).includes(q); }
+function cardHtml(c){
+  const fotos = (c.fotos||[]).length;
+  return `<div class="card" draggable="true" data-id="${c.id}">
+    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</div>
+    <div class="d">${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · ') || c.descripcion || '—')}</div>
+    <div class="m">
+      ${c.km != null ? `<span class="chip">📍 ${esc(Math.round(c.km))} km</span>` : ''}
+      ${fotos ? `<span class="chip">📷 ${fotos}</span>` : ''}
+      ${c.monto_cerrado ? `<span class="chip ok">${fmt0(c.monto_cerrado)}</span>` : c.monto_presupuesto ? `<span class="chip">${fmt0(c.monto_presupuesto)}</span>` : ''}
+      ${c.bot_activo && ['nuevo','datos'].includes(c.estado) ? '<span class="chip blue">🤖</span>' : ''}
+      <span class="t">${hace(c.ultimo_msg || c.created_at)}</span>
+    </div></div>`;
+}
+function renderBoard(){
+  const q = norm($('bSearch').value);
+  $('board').innerHTML = ESTADOS.map(e => {
+    const list = clientes.filter(c => c.estado === e.id && matchQ(c, q));
+    const tot = list.reduce((s, c) => s + (parseNum(e.id === 'cerrado' ? c.monto_cerrado : c.monto_presupuesto) || 0), 0);
+    return `<div class="col" data-estado="${e.id}">
+      <div class="col-h"><b><span class="dot" style="background:${e.c==='ok'?'var(--ok)':e.c==='warn'?'var(--warn)':e.c==='bad'?'var(--bad)':e.c==='blue'?'var(--blue)':'#888'}"></span> ${e.t} <span class="mut">(${list.length})</span></b><span class="sum">${tot ? fmt0(tot) : ''}</span></div>
+      <div class="col-b">${list.map(cardHtml).join('') || `<div class="mut" style="font-size:11px;text-align:center;padding:14px 4px">${e.d}</div>`}</div>
+    </div>`;
+  }).join('');
+  bindBoard();
+}
+function bindBoard(){
+  document.querySelectorAll('.card').forEach(el => {
+    el.onclick = () => openFicha(+el.dataset.id);
+    el.ondragstart = ev => { ev.dataTransfer.setData('text/plain', el.dataset.id); el.classList.add('dragging'); };
+    el.ondragend = () => el.classList.remove('dragging');
+  });
+  document.querySelectorAll('.col').forEach(col => {
+    col.ondragover = ev => { ev.preventDefault(); col.classList.add('drop'); };
+    col.ondragleave = () => col.classList.remove('drop');
+    col.ondrop = async ev => { ev.preventDefault(); col.classList.remove('drop'); await moverEstado(+ev.dataTransfer.getData('text/plain'), col.dataset.estado); };
+  });
+}
+async function moverEstado(id, estado){
+  const c = clientes.find(x => x.id === id); if (!c || c.estado === estado) return;
+  const patch = { estado, updated_at: new Date().toISOString() };
+  if (estado === 'cerrado' && !c.cerrado_at) patch.cerrado_at = new Date().toISOString();
+  if (['listo','enviado','cerrado','perdido'].includes(estado)) patch.bot_activo = false;
+  Object.assign(c, patch); refreshView();
+  const { error } = await sb.from('clientes').update(patch).eq('id', id);
+  if (error) toast('Error: ' + error.message); else toast('Movido a ' + estadoT(estado));
+  if (estado === 'cerrado' && !c.monto_cerrado){ openFicha(id); toast('Cargá cuánto se cobró para las estadísticas', 4000); }
+  if (estado === 'perdido'){ openFicha(id); }
+}
+
+// ═══════════════ LISTA ═══════════════
+function renderList(){
+  const q = norm($('lSearch').value), est = $('lEstado').value;
+  const list = clientes.filter(c => (!est || c.estado === est) && matchQ(c, q));
+  $('lBody').innerHTML = list.map(c => `<tr onclick="openFicha(${c.id})">
+    <td><b style="font-weight:600">${esc(c.nombre || 'Sin nombre')}</b><br><span class="mut" style="font-size:11px">${esc(c.telefono || '')}</span></td>
+    <td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td>
+    <td class="hm"><span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></td>
+    <td class="hm">${c.km != null ? Math.round(c.km) + ' km' : ''}</td>
+    <td class="hm">${c.monto_presupuesto ? fmt0(c.monto_presupuesto) : ''}</td>
+    <td class="hm">${fecha(c.created_at)}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">No hay clientes${q||est ? ' con ese filtro' : ' todavía. Van a aparecer solos cuando conectemos WhatsApp, o cargalos con “＋ Cliente”.'}</td></tr>`;
+}
+
+// ═══════════════ FICHA ═══════════════
+let fc = null, dirty = false;
+function fichaDirty(){ dirty = true; $('fSave').textContent = '💾 Guardar *'; $('fPerdidoBox').classList.toggle('hidden', $('fEstado').value !== 'perdido'); }
+async function nuevoCliente(){
+  const { data, error } = await sb.from('clientes').insert({ estado:'nuevo', canal_id: canales[0]?.id || null, bot_activo:false, origen:'Carga manual' }).select().single();
+  if (error){ toast('Error: ' + error.message); return; }
+  clientes.unshift(data); refreshView(); openFicha(data.id); setTimeout(() => $('fNombre').focus(), 250);
+}
+function openFicha(id){
+  fc = clientes.find(c => c.id === id); if (!fc) return;
+  $('fTitle').textContent = fc.nombre || fc.telefono || 'Cliente nuevo';
+  $('fEstado').value = fc.estado;
+  $('fNombre').value = fc.nombre || ''; $('fTel').value = fc.telefono || '';
+  $('fTipo').value = fc.tipo_trabajo || ''; if (fc.tipo_trabajo && $('fTipo').value !== fc.tipo_trabajo){ $('fTipo').insertAdjacentHTML('beforeend', `<option>${esc(fc.tipo_trabajo)}</option>`); $('fTipo').value = fc.tipo_trabajo; }
+  $('fMedidas').value = fc.medidas || ''; $('fDesc').value = fc.descripcion || ''; $('fDiseno').value = fc.diseno || '';
+  $('fDir').value = fc.direccion || '';
+  $('fMontoP').value = fc.monto_presupuesto ?? ''; $('fCosto').value = fc.costo_materiales ?? ''; $('fCobrado').value = fc.monto_cerrado ?? '';
+  $('fMotivo').value = fc.motivo_perdido || ''; $('fOrigen').value = fc.origen || ''; $('fNotas').value = fc.notas || '';
+  $('fBot').checked = !!fc.bot_activo;
+  $('fCanal').innerHTML = canales.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  $('fCanal').value = fc.canal_id || canales[0]?.id || '';
+  $('fPerdidoBox').classList.toggle('hidden', fc.estado !== 'perdido');
+  const tel = String(fc.telefono||'').replace(/\D/g,'');
+  $('fWa').href = tel ? 'https://wa.me/' + tel : '#'; $('fWa').classList.toggle('hidden', !tel);
+  $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
+  showKm(); calcGan(); renderFotos();
+  dirty = false; $('fSave').textContent = '💾 Guardar';
+  $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
+}
+function closeFicha(){
+  if (dirty && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) return;
+  $('ficha').classList.remove('on'); $('fichaBg').classList.remove('on'); fc = null; dirty = false;
+}
+function calcGan(){
+  const cob = parseNum($('fCobrado').value) || parseNum($('fMontoP').value);
+  const cos = parseNum($('fCosto').value);
+  $('fGan').textContent = cob ? fmt0(cob - cos) + (cob ? `  (${Math.round((cob-cos)/cob*100)}%)` : '') : '—';
+}
+function showKm(){
+  $('fKm').textContent = fc.km != null ? `🚗 ${Number(fc.km).toFixed(1).replace('.',',')} km desde el taller` : 'Sin calcular';
+  const q = fc.lat != null ? `${fc.lat},${fc.lng}` : fc.direccion;
+  $('fMap').classList.toggle('hidden', !q);
+  if (q) $('fMap').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+}
+async function saveFicha(){
+  if (!fc) return;
+  const estado = $('fEstado').value;
+  const patch = {
+    estado, nombre: $('fNombre').value.trim() || null, telefono: $('fTel').value.trim() || null,
+    tipo_trabajo: $('fTipo').value || null, medidas: $('fMedidas').value.trim() || null,
+    descripcion: $('fDesc').value.trim() || null, diseno: $('fDiseno').value.trim() || null,
+    direccion: $('fDir').value.trim() || null,
+    monto_presupuesto: numOrNull($('fMontoP').value), costo_materiales: numOrNull($('fCosto').value), monto_cerrado: numOrNull($('fCobrado').value),
+    motivo_perdido: $('fMotivo').value.trim() || null, origen: $('fOrigen').value.trim() || null, notas: $('fNotas').value.trim() || null,
+    canal_id: +$('fCanal').value || null, bot_activo: $('fBot').checked, updated_at: new Date().toISOString(),
+  };
+  if (estado === 'cerrado' && !fc.cerrado_at) patch.cerrado_at = new Date().toISOString();
+  if (patch.direccion !== fc.direccion){ patch.lat = null; patch.lng = null; patch.km = null; }
+  $('fSave').disabled = true;
+  const { data, error } = await sb.from('clientes').update(patch).eq('id', fc.id).select().single();
+  $('fSave').disabled = false;
+  if (error){ toast('Error al guardar: ' + error.message, 4000); return; }
+  Object.assign(fc, data); dirty = false; $('fSave').textContent = '💾 Guardar'; $('fTitle').textContent = fc.nombre || fc.telefono || 'Cliente';
+  showKm(); refreshView(); toast('Guardado ✔');
+  if (patch.direccion && fc.km == null) calcKm();
+}
+async function borrarCliente(){
+  if (!fc || !confirm(`¿Borrar a ${fc.nombre || 'este cliente'} con sus mensajes y fotos? No se puede deshacer.`)) return;
+  const paths = (fc.fotos||[]).map(f => f.path);
+  if (paths.length) await sb.storage.from('fotos').remove(paths);
+  const { error } = await sb.from('clientes').delete().eq('id', fc.id);
+  if (error){ toast('Error: ' + error.message); return; }
+  clientes = clientes.filter(c => c.id !== fc.id); dirty = false; closeFicha(); refreshView(); toast('Cliente borrado');
+}
+function presupuestar(){
+  if (!fc) return;
+  if (dirty) saveFicha().then(() => location.href = '/?cliente=' + fc.id);
+  else location.href = '/?cliente=' + fc.id;
+}
+function abrirChat(){ if (!fc) return; const id = fc.id; dirty = false; closeFicha(); location.hash = '#chats/' + id; }
+
+// ── Fotos ──
+const signed = new Map();
+async function signUrls(paths){
+  const need = paths.filter(p => p && !signed.has(p));
+  if (need.length){
+    const { data } = await sb.storage.from('fotos').createSignedUrls(need, 3600);
+    (data || []).forEach(d => { if (d.signedUrl) signed.set(d.path, d.signedUrl); });
+  }
+}
+async function renderFotos(){
+  const fotos = fc.fotos || [];
+  await signUrls(fotos.map(f => f.path));
+  $('fFotos').innerHTML = fotos.map((f, i) => `<div class="foto">
+      <img src="${esc(signed.get(f.path) || '')}" onclick="lightbox('${esc(f.path)}')" alt="">
+      <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${f.tipo==='diseno'?'🎨 Diseño':f.tipo==='lugar'?'📍 Lugar':'📷 Otra'}</span>
+      <button class="fx" onclick="quitarFoto(${i})" title="Quitar">✕</button></div>`).join('')
+    + `<div class="add-foto" onclick="$('fFotoIn').click()">＋<br>Agregar fotos</div>`;
+}
+function lightbox(path){ $('lbImg').src = signed.get(path) || ''; $('lightbox').classList.add('on'); }
+async function subirFotos(ev){
+  const files = [...ev.target.files]; ev.target.value = '';
+  if (!files.length || !fc) return;
+  toast(`Subiendo ${files.length} foto(s)...`, 10000);
+  const nuevas = [];
+  for (const f of files){
+    try {
+      const blob = await compressImage(f);
+      const path = `clientes/${fc.id}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.jpg`;
+      const { error } = await sb.storage.from('fotos').upload(path, blob, { contentType:'image/jpeg' });
+      if (error) throw error;
+      nuevas.push({ path, tipo: (fc.fotos||[]).length + nuevas.length === 0 ? 'lugar' : 'otro', fecha: new Date().toISOString() });
+    } catch(e){ toast('Error subiendo: ' + e.message, 4000); }
+  }
+  if (!nuevas.length) return;
+  const fotos = [...(fc.fotos||[]), ...nuevas];
+  const { error } = await sb.from('clientes').update({ fotos }).eq('id', fc.id);
+  if (error){ toast('Error: ' + error.message); return; }
+  fc.fotos = fotos; renderFotos(); refreshView(); toast('Fotos guardadas ✔');
+}
+async function tipoFoto(i){
+  const orden = ['lugar','diseno','otro'];
+  const fotos = [...fc.fotos]; fotos[i] = { ...fotos[i], tipo: orden[(orden.indexOf(fotos[i].tipo) + 1) % 3] };
+  fc.fotos = fotos; renderFotos();
+  await sb.from('clientes').update({ fotos }).eq('id', fc.id);
+}
+async function quitarFoto(i){
+  if (!confirm('¿Quitar esta foto?')) return;
+  const f = fc.fotos[i]; const fotos = fc.fotos.filter((_, k) => k !== i);
+  await sb.storage.from('fotos').remove([f.path]);
+  await sb.from('clientes').update({ fotos }).eq('id', fc.id);
+  fc.fotos = fotos; renderFotos(); refreshView();
+}
+
+// ── Km (OpenStreetMap, gratis) ──
+async function geocode(q){
+  const query = /san juan/i.test(q) ? q : q + ', San Juan, Argentina';
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&q=' + encodeURIComponent(query), { headers:{ 'Accept-Language':'es' } });
+  const j = await r.json();
+  if (!j.length) return null;
+  return { lat: +j[0].lat, lng: +j[0].lon };
+}
+async function tallerPos(){
+  const t = ajustes.taller || {};
+  if (t.lat != null) return t;
+  const p = await geocode(t.direccion || 'Pasaje Patria 153, Villa Krause, Rawson, San Juan');
+  if (p){ ajustes.taller = { ...t, ...p }; await sb.from('ajustes').upsert({ clave:'taller', valor: ajustes.taller }); }
+  return ajustes.taller;
+}
+async function rutaKm(a, b){
+  try {
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false`);
+    const j = await r.json();
+    if (j.routes?.length) return j.routes[0].distance / 1000;
+  } catch(e){}
+  // línea recta × 1,3 si el ruteo falla
+  const R = 6371, dLat = (b.lat-a.lat)*Math.PI/180, dLng = (b.lng-a.lng)*Math.PI/180;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h)) * 1.3;
+}
+async function calcKm(){
+  if (!fc) return;
+  const dir = $('fDir').value.trim();
+  let pos = fc.lat != null && dir === (fc.direccion || '') ? { lat: fc.lat, lng: fc.lng } : null;
+  if (!pos && !dir){ toast('Escribí la dirección'); return; }
+  $('fKm').textContent = 'Calculando...';
+  try {
+    if (!pos) pos = await geocode(dir);
+    if (!pos){ $('fKm').textContent = 'No encontré esa dirección. Probá con calle, número y departamento.'; return; }
+    const t = await tallerPos();
+    if (!t || t.lat == null){ $('fKm').textContent = 'No pude ubicar el taller (revisá la dirección en Ajustes)'; return; }
+    const km = Math.round(await rutaKm(t, pos) * 10) / 10;
+    const patch = { lat: pos.lat, lng: pos.lng, km, direccion: dir || fc.direccion };
+    await sb.from('clientes').update(patch).eq('id', fc.id);
+    Object.assign(fc, patch); showKm(); refreshView();
+  } catch(e){ $('fKm').textContent = 'No se pudo calcular: ' + e.message; }
+}
+
+// ═══════════════ CHATS ═══════════════
+let chatId = null, chatMsgs = [];
+function renderChatList(){
+  const q = norm($('cSearch').value);
+  const list = clientes.filter(c => c.telefono || c.ultimo_msg).filter(c => matchQ(c, q))
+    .sort((a, b) => new Date(b.ultimo_msg || b.created_at) - new Date(a.ultimo_msg || a.created_at));
+  $('cList').innerHTML = list.map(c => `<div class="c-item ${c.id===chatId?'on':''}" onclick="location.hash='#chats/${c.id}'">
+      <div class="avatar">${esc((c.nombre || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="ci"><div class="cn"><span>${esc(c.nombre || c.telefono)}</span><small>${hace(c.ultimo_msg || c.created_at)}</small></div>
+      <div class="cl"><span>${esc(estadoT(c.estado))}${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}${c.bot_activo ? '<span>🤖</span>' : ''}</div></div></div>`).join('')
+    || '<div class="empty">Todavía no hay chats.<br>Cuando conectemos tu WhatsApp, las conversaciones van a aparecer acá.</div>';
+}
+async function openChat(id){
+  chatId = id; const c = clientes.find(x => x.id === id);
+  if (!c){ $('conv').innerHTML = '<div class="empty">Chat no encontrado</div>'; return; }
+  $('chatsWrap').classList.add('open'); renderChatList();
+  $('conv').innerHTML = `
+    <div class="conv-h">
+      <button class="btn sm" onclick="location.hash='#chats'">←</button>
+      <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
+      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot</label>
+      <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
+      <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
+    </div>
+    <div class="msgs" id="msgs"><div class="empty">Cargando...</div></div>
+    <div class="win" id="win"></div>
+    <div class="composer">
+      <select id="cTpl" style="max-width:130px" onchange="usarPlantilla()"><option value="">📨 Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
+      <textarea id="cText" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!('ontouchstart' in window)){event.preventDefault();enviar();}"></textarea>
+      <button class="btn pri" style="flex:0" onclick="enviar()">Enviar</button>
+    </div>`;
+  const { data } = await sb.from('mensajes').select('*').eq('cliente_id', id).order('created_at').limit(1000);
+  chatMsgs = data || []; renderMsgs(); renderWin(c);
+  if (c.no_leidos){ c.no_leidos = 0; updateBadges(); renderChatList(); sb.from('clientes').update({ no_leidos:0 }).eq('id', id).then(()=>{}); }
+}
+async function renderMsgs(){
+  const box = $('msgs'); if (!box) return;
+  await signUrls(chatMsgs.filter(m => m.media_path && m.tipo === 'image').map(m => m.media_path));
+  let lastDay = '';
+  box.innerHTML = chatMsgs.map(m => {
+    const d = new Date(m.created_at).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'});
+    const sep = d !== lastDay ? `<div class="day">${d}</div>` : ''; lastDay = d;
+    let body = esc(m.texto || '');
+    if (m.tipo === 'image' && m.media_path) body = `<img src="${esc(signed.get(m.media_path) || '')}" onclick="lightbox('${esc(m.media_path)}')" alt="">` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
+    if (m.tipo === 'location') body = `📍 <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}">Ubicación compartida</a>` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
+    if (m.tipo === 'audio') body = '🎤 Audio' + (m.texto ? ': <i>' + esc(m.texto) + '</i>' : '');
+    const est = m.sentido === 'out' ? ({pendiente:'🕓', enviado:'✓', entregado:'✓✓', 'leído':'✓✓', error:'⚠'}[m.estado] || '') : '';
+    return sep + `<div class="msg ${m.sentido} ${m.autor==='bot'?'bot':''}">${body}<div class="meta">${m.autor==='bot'?'🤖 ':m.sentido==='out'&&m.autor?esc(m.autor)+' · ':''}${hora(m.created_at)} ${est}</div></div>`;
+  }).join('') || '<div class="empty">Sin mensajes todavía</div>';
+  box.scrollTop = box.scrollHeight;
+}
+function renderWin(c){
+  const w = $('win'); if (!w) return;
+  if (!c.ultimo_msg_cliente){ w.className='win closed'; w.textContent = 'El cliente todavía no escribió: para iniciar la conversación usá una plantilla.'; return; }
+  const h = 24 - (Date.now() - new Date(c.ultimo_msg_cliente)) / 3600000;
+  if (h > 0){ const min = Math.floor(h*60); w.className='win'; w.textContent = `🟢 Podés escribir libremente: quedan ${Math.floor(min/60)} h ${min%60} min de la ventana de 24 h.`; }
+  else { w.className='win closed'; w.textContent = '🟠 Pasaron más de 24 h desde el último mensaje del cliente: solo se puede escribir con una plantilla aprobada.'; }
+}
+function usarPlantilla(){
+  const p = plantillas.find(x => x.id === +$('cTpl').value); if (!p) return;
+  const c = clientes.find(x => x.id === chatId);
+  $('cText').value = p.texto.replace(/\{\{1\}\}/g, (c?.nombre || '').split(' ')[0] || '');
+  $('cText').dataset.tpl = p.nombre; $('cText').focus();
+}
+async function toggleBot(id, on){
+  const c = clientes.find(x => x.id === id); c.bot_activo = on;
+  await sb.from('clientes').update({ bot_activo:on }).eq('id', id); toast(on ? 'Bot activado para este cliente' : 'Bot pausado: ahora respondés vos');
+}
+async function enviar(){
+  const t = $('cText'); const texto = t.value.trim(); if (!texto || !chatId) return;
+  const c = clientes.find(x => x.id === chatId);
+  const tpl = t.dataset.tpl || null;
+  const row = { cliente_id: chatId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: tpl ? 'template' : 'text', texto, estado:'pendiente' };
+  t.value = ''; delete t.dataset.tpl; $('cTpl').value = '';
+  const { data, error } = await sb.from('mensajes').insert(row).select().single();
+  if (error){ toast('Error: ' + error.message); t.value = texto; return; }
+  if (!chatMsgs.find(m => m.id === data.id)) chatMsgs.push(data);
+  // Al escribir una persona, el bot se pausa para este cliente
+  const patch = { ultimo_msg: data.created_at, bot_activo:false };
+  Object.assign(c, patch); $('cBot') && ($('cBot').checked = false);
+  await sb.from('clientes').update(patch).eq('id', chatId);
+  renderMsgs();
+  try {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch('/api/wa-send', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify({ mensaje_id: data.id, plantilla: tpl }) });
+    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || 'no conectado');
+  } catch(e){
+    toast('El mensaje quedó guardado, pero WhatsApp todavía no está conectado a la app.', 4500);
+  }
+}
+
+// ═══════════════ ESTADÍSTICAS ═══════════════
+function rango(){
+  const p = $('sPeriodo').value, now = new Date(); let a = new Date(0), b = new Date(8.64e15);
+  if (p === 'mes'){ a = new Date(now.getFullYear(), now.getMonth(), 1); }
+  if (p === 'mesant'){ a = new Date(now.getFullYear(), now.getMonth()-1, 1); b = new Date(now.getFullYear(), now.getMonth(), 1); }
+  if (p === '90'){ a = new Date(Date.now() - 90*86400000); }
+  if (p === 'anio'){ a = new Date(now.getFullYear(), 0, 1); }
+  return [a, b];
+}
+const inR = (iso, [a, b]) => { if (!iso) return false; const d = new Date(iso); return d >= a && d < b; };
+function renderStats(){
+  const R = rango();
+  const nuevos = clientes.filter(c => inR(c.created_at, R));
+  const enviados = nuevos.filter(c => ['enviado','cerrado','perdido'].includes(c.estado) || c.monto_presupuesto);
+  const cerrados = clientes.filter(c => c.estado === 'cerrado' && inR(c.cerrado_at || c.updated_at, R));
+  const facturado = cerrados.reduce((s, c) => s + parseNum(c.monto_cerrado || c.monto_presupuesto), 0);
+  const costoMat = cerrados.reduce((s, c) => s + parseNum(c.costo_materiales), 0);
+  const ganancia = facturado - costoMat;
+  const inversion = gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).reduce((s, g) => s + parseNum(g.monto), 0);
+  const tasa = enviados.length ? cerrados.length / enviados.length * 100 : 0;
+  const k = (t, v, sub='') => `<div class="kpi"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  $('kpis').innerHTML =
+    k('Consultas nuevas', nuevos.length) +
+    k('Presupuestos enviados', enviados.length) +
+    k('Trabajos cerrados', cerrados.length, enviados.length ? `${tasa.toFixed(0)}% de cierre` : '') +
+    k('Facturado', fmt0(facturado), cerrados.length ? `Promedio ${fmt0(facturado/cerrados.length)}` : '') +
+    k('Ganancia', fmt0(ganancia), facturado ? `${(ganancia/facturado*100).toFixed(0)}% · cobrado − materiales` : 'cobrado − materiales') +
+    k('Inversión publicidad', fmt0(inversion)) +
+    k('Costo por consulta', nuevos.length && inversion ? fmt0(inversion/nuevos.length) : '—') +
+    k('Costo por trabajo', cerrados.length && inversion ? fmt0(inversion/cerrados.length) : '—') +
+    k('Retorno publicidad', inversion ? (facturado/inversion).toFixed(1).replace('.',',') + 'x' : '—', inversion ? 'facturado ÷ inversión' : '');
+  const etapas = [['Consultas', nuevos.length], ['Con datos completos', nuevos.filter(c => ['listo','enviado','cerrado'].includes(c.estado) || c.datos_completos).length],
+                  ['Presupuesto enviado', enviados.length], ['Cerrados', cerrados.length]];
+  const mx = Math.max(1, ...etapas.map(e => e[1]));
+  $('funnel').innerHTML = etapas.map(([t, v]) => `<div class="fbar"><span>${t}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><span class="v">${v}</span></div>`).join('')
+    + (nuevos.filter(c => c.estado === 'perdido').length ? `<div class="mut" style="font-size:11px;margin-top:6px">Perdidos: ${nuevos.filter(c => c.estado === 'perdido').length}. Motivos: ${esc([...new Set(nuevos.filter(c => c.estado==='perdido' && c.motivo_perdido).map(c => c.motivo_perdido))].join(', ') || 'sin cargar')}</div>` : '');
+  $('sCerrados').innerHTML = cerrados.map(c => { const cob = parseNum(c.monto_cerrado || c.monto_presupuesto), m = parseNum(c.costo_materiales);
+    return `<tr onclick="openFicha(${c.id})"><td>${esc(c.nombre || '')}</td><td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td><td class="n">${fmt0(cob)}</td><td class="n hm">${m ? fmt0(m) : '—'}</td><td class="n" style="color:var(--acc)">${fmt0(cob - m)}</td></tr>`; }).join('')
+    || '<tr><td colspan="5" class="empty">Sin trabajos cerrados en este período</td></tr>';
+  $('gList').innerHTML = gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).map(g => `<tr><td>${fecha(g.fecha + 'T12:00:00')}</td><td>${esc(g.campana || '')}</td><td class="n">${fmt0(g.monto)}</td><td style="width:30px"><button class="btn sm" onclick="delGasto(${g.id})">✕</button></td></tr>`).join('')
+    || '<tr><td class="empty">Sin gastos cargados en este período</td></tr>';
+}
+async function addGasto(){
+  const monto = parseNum($('gMonto').value); if (!monto){ toast('Poné el monto'); return; }
+  const { data, error } = await sb.from('gastos_publicidad').insert({ fecha: $('gFecha').value, monto, campana: $('gCamp').value.trim() || null }).select().single();
+  if (error){ toast('Error: ' + error.message); return; }
+  gastos.unshift(data); $('gMonto').value=''; $('gCamp').value=''; renderStats(); toast('Gasto cargado');
+}
+async function delGasto(id){ if (!confirm('¿Borrar este gasto?')) return; await sb.from('gastos_publicidad').delete().eq('id', id); gastos = gastos.filter(g => g.id !== id); renderStats(); }
+
+// ═══════════════ AJUSTES ═══════════════
+function renderAjustes(){
+  const b = ajustes.bot || {};
+  $('botActivo').checked = !!b.activo; $('botNombre').value = b.nombre_asistente || ''; $('botSaludo').value = b.saludo || '';
+  $('botTrabajos').value = b.trabajos || ''; $('botPedir').value = (b.pedir || []).join('\n'); $('botCompleto').value = b.completo_cuando || '';
+  $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
+  const t = ajustes.taller || {};
+  $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
+  renderTpls(); renderCanales();
+}
+async function saveBot(){
+  const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  const bot = { ...(ajustes.bot || {}), activo: $('botActivo').checked, nombre_asistente: $('botNombre').value.trim(), saludo: $('botSaludo').value.trim(),
+    trabajos: $('botTrabajos').value.trim(), pedir: lines('botPedir'), completo_cuando: $('botCompleto').value.trim(), explicar: $('botExplicar').value.trim(),
+    mensaje_final: $('botFinal').value.trim(), reglas: lines('botReglas') };
+  const { error } = await sb.from('ajustes').upsert({ clave:'bot', valor: bot });
+  if (error){ toast('Error: ' + error.message); return; }
+  ajustes.bot = bot; toast('Cerebro del bot guardado ✔');
+}
+async function saveTaller(){
+  const direccion = $('tallerDir').value.trim(); if (!direccion) return;
+  $('tallerPos').textContent = 'Ubicando...';
+  const p = await geocode(direccion).catch(() => null);
+  ajustes.taller = { ...(ajustes.taller || {}), direccion, lat: p?.lat ?? null, lng: p?.lng ?? null };
+  await sb.from('ajustes').upsert({ clave:'taller', valor: ajustes.taller });
+  renderAjustes(); toast(p ? 'Taller ubicado ✔' : 'Guardado, pero no encontré la dirección en el mapa');
+}
+function renderTpls(){
+  $('tplList').innerHTML = plantillas.map(p => `<div class="tpl">
+    <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span><button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
+    <textarea style="margin-top:6px;min-height:64px" onchange="updTpl(${p.id}, 'texto', this.value)">${esc(p.texto)}</textarea></div>`).join('');
+}
+async function updTpl(id, k, v){ const p = plantillas.find(x => x.id === id); p[k] = v; const { error } = await sb.from('plantillas').update({ [k]: v }).eq('id', id); toast(error ? 'Error: ' + error.message : 'Plantilla guardada'); }
+async function addTpl(){
+  const { data, error } = await sb.from('plantillas').insert({ nombre: 'plantilla_' + Date.now().toString(36), titulo:'Nueva plantilla', texto:'Hola {{1}}, te escribimos de Forvik Metalúrgica...' }).select().single();
+  if (error){ toast('Error: ' + error.message); return; } plantillas.push(data); renderTpls();
+}
+async function delTpl(id){ if (!confirm('¿Borrar plantilla?')) return; await sb.from('plantillas').delete().eq('id', id); plantillas = plantillas.filter(p => p.id !== id); renderTpls(); }
+function renderCanales(){
+  $('canList').innerHTML = canales.map(c => `<div class="row" style="margin-bottom:6px"><span>📱 <b style="font-weight:600">${esc(c.nombre)}</b> <span class="mut">${esc(c.telefono || 'sin conectar')}</span></span></div>`).join('');
+}
+async function addCanal(){
+  const nombre = $('canNombre').value.trim(); if (!nombre) return;
+  const { data, error } = await sb.from('canales').insert({ nombre }).select().single();
+  if (error){ toast('Error: ' + error.message); return; } canales.push(data); $('canNombre').value=''; renderCanales();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ $('lightbox').classList.remove('on'); if ($('ficha').classList.contains('on')) closeFicha(); } });
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>

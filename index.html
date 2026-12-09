@@ -351,7 +351,20 @@ button{ font-family:'Poppins',sans-serif; }
       <h2 id="editor-title">Presupuesto</h2>
       <div class="ed-status" id="edStatus">Nuevo presupuesto</div>
     </div>
-    <button class="btn-sm" onclick="nuevoPresupuesto()">＋ Nuevo</button>
+    <div style="display:flex;gap:6px">
+      <a class="btn-sm" href="/crm" style="text-decoration:none">🧲 CRM</a>
+      <button class="btn-sm" onclick="nuevoPresupuesto()">＋ Nuevo</button>
+    </div>
+  </div>
+
+  <div id="crmBox" class="ai-card" style="display:none;background:#1b2530;border-color:#2c4258">
+    <div class="ai-title" style="color:#8cc4ff"><span id="crmTitle">Cliente del CRM</span><button class="btn-sm" onclick="desvincularCliente()" title="Quitar vínculo">✕</button></div>
+    <div class="ai-sub" id="crmInfo" style="color:#9fb6cc;white-space:pre-wrap"></div>
+    <div id="crmFotos" style="display:flex;gap:6px;overflow-x:auto;margin-top:6px"></div>
+    <div class="row-btns">
+      <button class="btn-sm" onclick="marcarEnviado()">✔ Marcar presupuesto enviado</button>
+      <a class="btn-sm" id="crmLink" href="/crm" style="text-decoration:none;text-align:center">Ver ficha ↗</a>
+    </div>
   </div>
 
   <!-- ASISTENTE -->
@@ -833,7 +846,7 @@ async function generarPDF(modo){
     }
     const name = ($('eNombreTrabajo').value || $('eCliente').value || 'Presupuesto').replace(/[\\/:*?"<>|]+/g,'').trim();
     const filename = 'Forvik - ' + name + '.pdf';
-    toast('PDF listo ✔');
+    toast(clienteCRM ? 'PDF listo ✔ — cuando lo mandes, tocá “Marcar presupuesto enviado”' : 'PDF listo ✔', clienteCRM ? 5000 : 2600);
     if (IS_MOBILE && navigator.canShare){
       const file = new File([pdf.output('blob')], filename, { type:'application/pdf' });
       if (navigator.canShare({ files:[file] })){
@@ -911,6 +924,7 @@ async function savePresupuesto(asNew){
   btn.textContent = prev; btn.disabled=false;
   if (res.error){ alert('Error al guardar: ' + res.error.message); return; }
   setCurrent(res.data.id, data._label);
+  vincularPresupuesto(res.data.id);
   toast((currentId && !asNew) ? 'Actualizado ✔' : 'Guardado ✔');
   await loadSaved();
 }
@@ -990,7 +1004,7 @@ function precioCatalogo(nombre){
 
 // ════════════════════ BORRADOR LOCAL ════════════════════
 const saveDraftDebounced = debounce(() => {
-  try { localStorage.setItem('forvik_draft', JSON.stringify({ data: buildData(), currentId, currentLabel })); } catch(e){}
+  try { localStorage.setItem('forvik_draft', JSON.stringify({ data: buildData(), currentId, currentLabel, clienteCRM: clienteCRM?.id || null })); } catch(e){}
 }, 600);
 
 function nuevoPresupuesto(){
@@ -998,6 +1012,7 @@ function nuevoPresupuesto(){
   applyData({ fecha: new Date().toISOString().slice(0,10), mats:[{nombre:'',cantidad:1,precioUnit:0}], caract:[], manoObra:0,
               nota: $('eNota').value, validez: $('eValidez').value });
   setCurrent(null);
+  desvincularCliente(true);
   window.scrollTo({top:0});
 }
 
@@ -1318,6 +1333,72 @@ function mobTab(tab){
 }
 window.addEventListener('resize', fitPreview);
 
+// ════════════════════ CLIENTE DEL CRM ════════════════════
+let clienteCRM = null;
+async function cargarClienteCRM(id, prefill){
+  const c = sb(); if (!c) return;
+  const { data: ses } = await c.auth.getSession();
+  if (!ses.session){ if (prefill) toast('Iniciá sesión en el CRM para traer los datos del cliente', 4000); return; }
+  const { data: cli, error } = await c.from('clientes').select('*').eq('id', id).single();
+  if (error || !cli) return;
+  clienteCRM = cli;
+  if (prefill){
+    if (cli.presupuesto_id){ await loadPresupuesto(cli.presupuesto_id); }
+    else {
+      applyData({ fecha: new Date().toISOString().slice(0,10), mats:[{nombre:'',cantidad:1,precioUnit:0}], caract:[], manoObra:0, nota: $('eNota').value, validez: $('eValidez').value,
+                  cliente: cli.nombre || '', telefono: cli.telefono || '',
+                  nombreTrabajo: [cli.tipo_trabajo, cli.medidas].filter(Boolean).join(' ') });
+      setCurrent(null);
+    }
+    const desc = [cli.tipo_trabajo, cli.medidas && 'medidas ' + cli.medidas, cli.descripcion, cli.diseno && 'diseño: ' + cli.diseno].filter(Boolean).join('. ');
+    if (desc && $('caractText')) $('caractText').value = desc;
+    history.replaceState(null, '', '/');
+  }
+  $('crmBox').style.display = 'block';
+  $('crmTitle').textContent = '🧲 ' + (cli.nombre || cli.telefono || 'Cliente') + (cli.km != null ? ` · ${Math.round(cli.km)} km` : '');
+  $('crmInfo').textContent = [cli.tipo_trabajo && cli.medidas ? `${cli.tipo_trabajo} · ${cli.medidas}` : (cli.tipo_trabajo || cli.medidas),
+    cli.descripcion, cli.diseno && 'Diseño: ' + cli.diseno, cli.direccion && '📍 ' + cli.direccion].filter(Boolean).join('\n');
+  $('crmLink').href = '/crm#chats/' + cli.id;
+  const fotos = cli.fotos || [];
+  $('crmFotos').innerHTML = '';
+  if (fotos.length){
+    const { data: urls } = await c.storage.from('fotos').createSignedUrls(fotos.map(f => f.path), 3600);
+    (urls || []).forEach((u, i) => {
+      if (!u.signedUrl) return;
+      const w = document.createElement('div'); w.style.cssText = 'flex:0 0 auto;text-align:center';
+      w.innerHTML = `<a href="${esc(u.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(u.signedUrl)}" style="width:72px;height:72px;object-fit:cover;border-radius:6px;display:block"></a>`;
+      const b = document.createElement('button'); b.className='btn-sm'; b.style.cssText='font-size:9px;padding:3px 5px;margin-top:3px'; b.textContent='Usar de boceto';
+      b.onclick = () => usarFotoBoceto(u.signedUrl);
+      w.appendChild(b); $('crmFotos').appendChild(w);
+    });
+  }
+}
+async function usarFotoBoceto(url){
+  try { const blob = await (await fetch(url)).blob(); setSketch(await compressImage(new File([blob], 'f.jpg', { type: blob.type }), 1600, 0.85)); toast('Foto puesta como boceto'); }
+  catch(e){ toast('No se pudo usar la foto'); }
+}
+function desvincularCliente(silent){
+  clienteCRM = null; $('crmBox').style.display = 'none'; saveDraftDebounced();
+  if (silent !== true) toast('Presupuesto desvinculado del cliente');
+}
+async function vincularPresupuesto(presId){
+  if (!clienteCRM) return;
+  const t = totales();
+  const patch = { presupuesto_id: presId, updated_at: new Date().toISOString() };
+  if (t.precioFinal > 0){ patch.monto_presupuesto = t.precioFinal; patch.costo_materiales = Math.round(t.totalMat); }
+  if (['nuevo','datos'].includes(clienteCRM.estado)){ patch.estado = 'listo'; patch.bot_activo = false; }
+  const { error } = await sb().from('clientes').update(patch).eq('id', clienteCRM.id);
+  if (!error){ Object.assign(clienteCRM, patch); toast('Guardado y vinculado al cliente ✔'); }
+}
+async function marcarEnviado(){
+  if (!clienteCRM) return;
+  if (!currentId){ await savePresupuesto(false); if (!currentId) return; }
+  const patch = { estado:'enviado', bot_activo:false, updated_at: new Date().toISOString() };
+  const { error } = await sb().from('clientes').update(patch).eq('id', clienteCRM.id);
+  if (error){ toast('Error: ' + error.message); return; }
+  Object.assign(clienteCRM, patch); toast('Cliente movido a “Presupuesto enviado” ✔');
+}
+
 // ════════════════════ INIT ════════════════════
 function waitLibs(){
   return new Promise(res => { const ok = () => window.supabase && window.html2canvas && window.jspdf; if (ok()) return res(); const h = setInterval(()=>{ if(ok()){ clearInterval(h); res(); } }, 50); setTimeout(()=>{ clearInterval(h); res(); }, 8000); });
@@ -1342,6 +1423,9 @@ async function init(){
   await waitLibs();
   await loadConfig();
   await loadSaved();
+  const qCli = +new URLSearchParams(location.search).get('cliente');
+  if (qCli) await cargarClienteCRM(qCli, true);
+  else if (draft?.clienteCRM) await cargarClienteCRM(draft.clienteCRM, false);
   update();
 }
 document.addEventListener('DOMContentLoaded', init);
