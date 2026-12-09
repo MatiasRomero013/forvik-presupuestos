@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
 
   const pin = process.env.APP_PIN;
-  if (pin && req.headers['x-app-pin'] !== pin) return res.status(401).json({ error: 'PIN incorrecto' });
+  if (pin && String(req.headers['x-app-pin'] || '').trim() !== String(pin).trim()) return res.status(401).json({ error: 'PIN incorrecto' });
 
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(500).json({ error: 'Falta configurar ANTHROPIC_API_KEY en Vercel' });

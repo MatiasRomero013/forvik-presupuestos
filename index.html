@@ -1186,13 +1186,14 @@ async function procesarIA(){
   try {
     const catalogo = [...catalog.values()].slice(0, 400).map(c => c.nombre);
     const r = await fetch('/api/ai', {
-      method:'POST', headers:{'Content-Type':'application/json', 'x-app-pin': localStorage.getItem('forvik_pin') || ''},
+      method:'POST', headers:{'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim()},
       body: JSON.stringify({ texto, imagen: aiPhotoData, catalogo, trabajo: $('eNombreTrabajo').value })
     });
     if (r.status === 401){
-      const pin = prompt('Ingresá el PIN de la app (APP_PIN en Vercel):');
-      if (pin){ localStorage.setItem('forvik_pin', pin); btn.disabled=false; btn.textContent='✨ Procesar'; return procesarIA(); }
-      throw new Error('PIN incorrecto');
+      const habia = localStorage.getItem('forvik_pin');
+      const pin = prompt(habia ? 'PIN incorrecto. Probá de nuevo:' : 'Ingresá el PIN de la app (solo esta vez):');
+      if (pin && pin.trim()){ try { localStorage.setItem('forvik_pin', pin.trim()); } catch(e){} btn.disabled=false; btn.textContent='✨ Procesar'; return procesarIA(); }
+      throw new Error('Falta el PIN');
     }
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Error del asistente');
