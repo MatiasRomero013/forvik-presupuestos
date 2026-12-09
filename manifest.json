@@ -1,7 +1,7 @@
 {
-  "name": "Forvik Presupuestos",
-  "short_name": "Presupuestos",
-  "start_url": "/",
+  "name": "Forvik",
+  "short_name": "Forvik",
+  "start_url": "/crm",
   "display": "standalone",
   "background_color": "#1a1a1a",
   "theme_color": "#111111",
@@ -16,5 +16,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "/crm"
 }
