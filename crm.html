@@ -438,7 +438,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
               <div><label class="l">Banco / cuenta</label><input id="pgBanco" placeholder="Mercado Pago"></div>
               <div><label class="l">CBU / CVU</label><input id="pgCbu" inputmode="numeric"></div>
               <div><label class="l">Alias</label><input id="pgAlias" placeholder="forvik.mp"></div>
-              <div><label class="l">Seña %</label><input id="pgPct" inputmode="numeric"></div>
+              <div><label class="l">La seña es</label><select id="pgModo" onchange="$('pgPctBox').classList.toggle('hidden', this.value !== 'porcentaje')"><option value="materiales">El valor de los materiales</option><option value="porcentaje">Un % del total</option></select></div>
+              <div id="pgPctBox"><label class="l">Seña %</label><input id="pgPct" inputmode="numeric"></div>
             </div>
             <label class="l">Mensaje (se completa solo)</label><textarea id="pgTexto"></textarea>
             <button class="btn pri" style="width:100%;margin-top:8px" onclick="savePagos()">Guardar datos de pago</button>
@@ -1122,12 +1123,22 @@ async function sendMsg(clienteId, texto, tpl, silent){
     return false;
   }
 }
+const TXT_MAT = 'Para confirmar el trabajo se abona el valor de los materiales ({{sena}}), así los compramos y arrancamos.';
+const TXT_PCT = 'Para confirmar el trabajo se abona una seña del {{sena_pct}}% ({{sena}}).';
+function textoPago(pg){
+  let t = pg.texto || (TXT_MAT + '\n\nDatos para transferir:\nTitular: {{titular}}\nBanco/cuenta: {{banco}}\nCBU/CVU: {{cbu}}\nAlias: {{alias}}\n\nCuando transfieras, mandanos el comprobante por acá 🙌');
+  if ((pg.modo || 'materiales') === 'materiales') t = t.replace(TXT_PCT, TXT_MAT);
+  return t;
+}
 function insertarPago(){
   const c = clientes.find(x => x.id === chatId); const pg = ajustes.pagos || {};
   if (!pg.alias_mp && !pg.cbu){ toast('Cargá tus datos en Bot y ajustes → Datos de pago'); return; }
-  const total = parseNum(c?.monto_presupuesto); const pct = parseNum(pg.sena_pct) || 50;
-  const sena = total ? Math.ceil(total * pct / 100 / 1000) * 1000 : 0;
-  $('cText').value = (pg.texto || '').replace(/\{\{sena_pct\}\}/g, pct).replace(/\{\{sena\}\}/g, sena ? fmt0(sena) : 'a confirmar')
+  const modo = pg.modo || 'materiales', pct = parseNum(pg.sena_pct) || 50;
+  const sena = modo === 'materiales'
+    ? (parseNum(c?.costo_materiales) ? Math.ceil(parseNum(c.costo_materiales) / 1000) * 1000 : 0)
+    : (parseNum(c?.monto_presupuesto) ? Math.ceil(parseNum(c.monto_presupuesto) * pct / 100 / 1000) * 1000 : 0);
+  if (!sena) toast(modo === 'materiales' ? 'Este cliente no tiene presupuesto guardado: el monto de materiales queda "a confirmar"' : 'Sin monto de presupuesto', 4000);
+  $('cText').value = textoPago(pg).replace(/\{\{sena_pct\}\}/g, pct).replace(/\{\{sena\}\}/g, sena ? fmt0(sena) : 'a confirmar')
     .replace(/\{\{alias\}\}/g, pg.alias_mp || '').replace(/\{\{titular\}\}/g, pg.titular || '').replace(/\{\{cbu\}\}/g, pg.cbu || '').replace(/\{\{banco\}\}/g, pg.banco || '')
     .split('\n').filter(l => !/:\s*$/.test(l)).join('\n');
   $('cText').focus();
@@ -1317,7 +1328,7 @@ async function importarPrecios(){
 
 // ═══════════════ AJUSTES: pagos y seguimiento ═══════════════
 async function savePagos(){
-  ajustes.pagos = { alias_mp: $('pgAlias').value.trim(), titular: $('pgTitular').value.trim(), cbu: $('pgCbu').value.trim(), banco: $('pgBanco').value.trim(), sena_pct: parseNum($('pgPct').value) || 50, texto: $('pgTexto').value.trim() };
+  ajustes.pagos = { alias_mp: $('pgAlias').value.trim(), titular: $('pgTitular').value.trim(), cbu: $('pgCbu').value.trim(), banco: $('pgBanco').value.trim(), modo: $('pgModo').value, sena_pct: parseNum($('pgPct').value) || 50, texto: $('pgTexto').value.trim() };
   const { error } = await sb.from('ajustes').upsert({ clave:'pagos', valor: ajustes.pagos }); toast(error ? 'Error: ' + error.message : 'Datos de pago guardados ✔');
 }
 async function saveSeg(){
@@ -1417,7 +1428,7 @@ function renderAjustes(){
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
   const t = ajustes.taller || {};
   $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
-  const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgTexto').value = pg.texto || '';
+  const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgModo').value = pg.modo || 'materiales'; $('pgPctBox').classList.toggle('hidden', $('pgModo').value !== 'porcentaje'); $('pgTexto').value = textoPago(pg);
   const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 2; $('sgAuto').checked = !!sg.automatico;
   renderTpls(); renderCanales();
   if (rol === 'admin') renderEquipo();

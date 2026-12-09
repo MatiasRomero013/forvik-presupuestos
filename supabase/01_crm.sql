@@ -313,7 +313,7 @@ end $$;
 
 insert into ajustes (clave, valor) values
   ('precios',     '{"margen": 1500, "redondeo": 500, "dias_aviso": 15}'),
-  ('pagos',       '{"alias_mp": "", "titular": "", "cbu": "", "banco": "", "sena_pct": 50, "texto": "Para confirmar el trabajo se abona una seña del {{sena_pct}}% ({{sena}}).\n\nDatos para transferir:\nTitular: {{titular}}\nBanco/cuenta: {{banco}}\nCBU/CVU: {{cbu}}\nAlias: {{alias}}\n\nCuando transfieras, mandanos el comprobante por acá 🙌"}'),
+  ('pagos',       '{"alias_mp": "", "titular": "", "cbu": "", "banco": "", "modo": "materiales", "sena_pct": 50, "texto": "Para confirmar el trabajo se abona el valor de los materiales ({{sena}}), así los compramos y arrancamos.\n\nDatos para transferir:\nTitular: {{titular}}\nBanco/cuenta: {{banco}}\nCBU/CVU: {{cbu}}\nAlias: {{alias}}\n\nCuando transfieras, mandanos el comprobante por acá 🙌"}'),
   ('seguimiento', '{"dias": 3, "max": 2, "automatico": false}')
 on conflict (clave) do nothing;
 
