@@ -15,7 +15,7 @@ Reglas:
 - precioUnit: solo si el usuario dijo o escribió el precio. Si no, dejalo en 0. Nunca inventes precios.
 - "Mano de obra" no es un material: si aparece, ponela en manoObra.
 - Si algo es ambiguo (ej. espesor que no se entiende), incluilo igual con tu mejor interpretación y explicalo en observaciones.
-- caracteristicas: 4 a 9 frases cortas que describan el trabajo para el cliente (tipo, diseño, estructura, terminación), deducidas de los materiales. Sin precios.
+- caracteristicas: 4 a 9 frases cortas para el cliente que describan el trabajo: tipo, medidas, diseño, estructura (qué caños/perfiles), herrajes, terminación y color. Usá TODO lo que el usuario cuente (ej. "pintado negro mate", "con puerta de escape") y completá con lo que se deduce de los materiales. Sin precios. Estilo: "Bastidor caño estructural 80x40 mm", "Pintura negra triple acción".
 - nombreTrabajo: título corto del trabajo si se puede deducir (ej. "Portón corredizo 3,50 x 2,00 m").
 
 Respondé SIEMPRE llamando a la herramienta cargar_materiales, sin texto adicional.`;
@@ -58,8 +58,8 @@ module.exports = async (req, res) => {
 
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-  const { texto = '', imagen = null, catalogo = [], trabajo = '' } = body || {};
-  if (!texto && !imagen) return res.status(400).json({ error: 'Mandá texto o una foto' });
+  const { texto = '', imagen = null, catalogo = [], trabajo = '', modo = '', materialesActuales = [] } = body || {};
+  if (!texto && !imagen && !(materialesActuales || []).length) return res.status(400).json({ error: 'Mandá texto o una foto' });
 
   const content = [];
   if (imagen && /^data:image\/(jpeg|png|webp);base64,/.test(imagen)) {
@@ -71,7 +71,10 @@ module.exports = async (req, res) => {
     text:
       (trabajo ? `Trabajo: ${trabajo}\n\n` : '') +
       `CATÁLOGO del usuario (nombres que ya usa):\n${(catalogo || []).slice(0, 400).join('\n') || '(vacío)'}\n\n` +
-      (texto ? `Lista dictada/escrita:\n${texto}` : 'La lista está en la foto adjunta.')
+      ((materialesActuales || []).length ? `Materiales ya cargados en el presupuesto:\n${materialesActuales.slice(0, 200).join('\n')}\n\n` : '') +
+      (modo === 'caracteristicas'
+        ? `TAREA: armá SOLO las características del trabajo (devolvé materiales como lista vacía). Descripción del usuario:\n${texto || '(sin descripción, deducilo de los materiales)'}`
+        : (texto ? `Lista dictada/escrita (puede incluir una descripción del trabajo, colores, diseño):\n${texto}` : 'La lista está en la foto adjunta.'))
   });
 
   try {

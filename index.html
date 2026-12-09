@@ -429,6 +429,14 @@ button{ font-family:'Poppins',sans-serif; }
   <button class="btn-sm" id="btnQuitarBoceto" style="display:none;margin-top:4px" onclick="setSketch(null)">Quitar boceto</button>
 
   <h3>Características</h3>
+  <div class="ai-card" style="margin-bottom:6px">
+    <div class="ai-sub" style="margin-top:0">✨ Contale cómo va a ser el trabajo y la IA arma las características (usa también los materiales cargados).</div>
+    <textarea id="caractText" style="min-height:54px !important" placeholder="Ej: portón corredizo de 3,50 x 2, diseño horizontal con caño 70x30, pintado negro mate, con puerta de escape y cerradura..."></textarea>
+    <div class="row-btns">
+      <button class="btn-ai" id="btnMicC" onclick="toggleMic('caractText','btnMicC')">🎤 Dictar</button>
+      <button class="btn-ai" id="btnCaractAI" onclick="armarCaracteristicas()">✨ Armar características</button>
+    </div>
+  </div>
   <div id="caracteristicasContainer"></div>
   <button class="btn-add" onclick="addCaract()">+ Agregar característica</button>
 
@@ -1153,20 +1161,22 @@ function descargarPlantilla(){
 let aiPhotoData = null;
 let rec = null, recOn = false, recBase = '';
 
-function toggleMic(){
+let recBtn = null, recLabel = '';
+function toggleMic(targetId='aiText', btnId='btnMic'){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR){ toast('Tu navegador no permite dictado acá. Usá el micrófono del teclado del celu.', 4000); $('aiText').focus(); return; }
+  if (!SR){ toast('Tu navegador no permite dictado acá. Usá el micrófono del teclado del celu.', 4000); $(targetId).focus(); return; }
   if (recOn){ rec.stop(); return; }
+  const target = $(targetId); recBtn = $(btnId); recLabel = recBtn.textContent;
   rec = new SR(); rec.lang='es-AR'; rec.continuous=true; rec.interimResults=true;
-  recBase = $('aiText').value ? $('aiText').value.trim() + ' ' : '';
+  recBase = target.value ? target.value.trim() + ' ' : '';
   rec.onresult = e => {
     let fin='', tmp='';
     for (let i=0;i<e.results.length;i++){ (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); }
-    $('aiText').value = recBase + fin + tmp;
+    target.value = recBase + fin + tmp;
   };
-  rec.onend = () => { recOn=false; $('btnMic').classList.remove('rec'); $('btnMic').textContent='🎤 Dictar'; };
+  rec.onend = () => { recOn=false; recBtn.classList.remove('rec'); recBtn.textContent=recLabel; };
   rec.onerror = e => { if (e.error==='not-allowed') toast('Dale permiso al micrófono'); };
-  rec.start(); recOn=true; $('btnMic').classList.add('rec'); $('btnMic').textContent='⏹ Parar';
+  rec.start(); recOn=true; recBtn.classList.add('rec'); recBtn.textContent='⏹ Parar';
 }
 
 async function aiPhotoChosen(ev){
@@ -1177,6 +1187,39 @@ async function aiPhotoChosen(ev){
   $('aiPhotoInfo').innerHTML = '📷 Foto lista. Tocá <b>Procesar</b>. <a href="#" style="color:#e6a23c" onclick="aiPhotoData=null;this.parentNode.style.display=\'none\';return false">quitar</a>';
 }
 
+async function llamarIA(payload){
+  const r = await fetch('/api/ai', {
+    method:'POST', headers:{'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim()},
+    body: JSON.stringify(payload)
+  });
+  if (r.status === 401){
+    const habia = localStorage.getItem('forvik_pin');
+    const pin = prompt(habia ? 'PIN incorrecto. Probá de nuevo:' : 'Ingresá el PIN de la app (solo esta vez):');
+    if (pin && pin.trim()){ try { localStorage.setItem('forvik_pin', pin.trim()); } catch(e){} return llamarIA(payload); }
+    throw new Error('Falta el PIN');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error del asistente');
+  return j;
+}
+
+async function armarCaracteristicas(){
+  const desc = $('caractText').value.trim();
+  const cargados = mats.filter(m => (m.nombre||'').trim()).map(m => `${m.cantidad} x ${m.nombre}`);
+  if (!desc && !cargados.length){ toast('Contá cómo va a ser el trabajo o cargá materiales'); return; }
+  if (recOn) rec.stop();
+  const btn = $('btnCaractAI'); btn.disabled=true; btn.textContent='Armando...';
+  try {
+    const j = await llamarIA({ modo:'caracteristicas', texto: desc, materialesActuales: cargados, trabajo: $('eNombreTrabajo').value });
+    if (!(j.caracteristicas||[]).length) throw new Error('No se generaron características');
+    caract = [...j.caracteristicas];
+    if (j.nombreTrabajo && !$('eNombreTrabajo').value) $('eNombreTrabajo').value = j.nombreTrabajo;
+    renderCaract(); $('caractText').value='';
+    toast(`${caract.length} características cargadas. Podés editarlas abajo.`, 3500);
+  } catch(e){ alert('No se pudo: ' + e.message); }
+  finally { btn.disabled=false; btn.textContent='✨ Armar características'; }
+}
+
 let aiSug = null;
 async function procesarIA(){
   const texto = $('aiText').value.trim();
@@ -1185,18 +1228,7 @@ async function procesarIA(){
   const btn = $('btnAi'); btn.disabled=true; btn.textContent='Pensando...';
   try {
     const catalogo = [...catalog.values()].slice(0, 400).map(c => c.nombre);
-    const r = await fetch('/api/ai', {
-      method:'POST', headers:{'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim()},
-      body: JSON.stringify({ texto, imagen: aiPhotoData, catalogo, trabajo: $('eNombreTrabajo').value })
-    });
-    if (r.status === 401){
-      const habia = localStorage.getItem('forvik_pin');
-      const pin = prompt(habia ? 'PIN incorrecto. Probá de nuevo:' : 'Ingresá el PIN de la app (solo esta vez):');
-      if (pin && pin.trim()){ try { localStorage.setItem('forvik_pin', pin.trim()); } catch(e){} btn.disabled=false; btn.textContent='✨ Procesar'; return procesarIA(); }
-      throw new Error('Falta el PIN');
-    }
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || 'Error del asistente');
+    const j = await llamarIA({ texto, imagen: aiPhotoData, catalogo, trabajo: $('eNombreTrabajo').value });
     aiSug = j;
     (aiSug.materiales || []).forEach(m => {
       const c = precioCatalogo(m.nombre);
@@ -1220,7 +1252,7 @@ function renderAiResult(){
     ${ms.map((m,i) => `<div class="ai-item"><input type="checkbox" checked data-i="${i}">
       <div><span class="q">${esc(m.cantidad)}×</span> ${esc(m.nombre)}</div>
       <div class="p ${m._sinPrecio?'miss':''}">${m.precioUnit ? fmt0(m.precioUnit) : '—'}<br>${esc(m._fuente)}</div></div>`).join('')}
-    ${(aiSug.caracteristicas||[]).length ? `<label class="fin-toggle-row" style="margin-top:8px"><input type="checkbox" id="aiUseCaract"> Usar características sugeridas (${aiSug.caracteristicas.length})</label>` : ''}
+    ${(aiSug.caracteristicas||[]).length ? `<label class="fin-toggle-row" style="margin-top:8px"><input type="checkbox" id="aiUseCaract" checked> Cargar también las características (${aiSug.caracteristicas.length})</label>` : ''}
     ${aiSug.nombreTrabajo && !$('eNombreTrabajo').value ? `<label class="fin-toggle-row"><input type="checkbox" id="aiUseNombre" checked> Nombre del trabajo: ${esc(aiSug.nombreTrabajo)}</label>` : ''}
     ${aiSug.observaciones ? `<div class="ai-note">⚠ ${esc(aiSug.observaciones)}</div>` : ''}
     <div class="row-btns">
