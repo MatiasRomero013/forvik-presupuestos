@@ -20,6 +20,7 @@
 @font-face { font-family:'Poppins'; font-style:italic; font-weight:300; font-display:swap; src:url('/assets/fonts/Poppins-LightItalic.woff2') format('woff2'); }
 
 *{ box-sizing:border-box; margin:0; padding:0; }
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 body{ font-family:'Poppins',sans-serif; font-weight:300; background:#e8e8e8; }
 button{ font-family:'Poppins',sans-serif; }
 
@@ -734,23 +735,75 @@ function sheetFooter(pageTxt){
       ${pageTxt ? `<div class="fb-page">${pageTxt}</div>` : ''}</div>`;
 }
 
-function buildPresupuestoSheet(t){
-  const s = document.createElement('div'); s.className='sheet'; s.dataset.kind='presupuesto';
+// Hoja(s) del presupuesto: si no entra todo, primero achica el boceto y después pasa lo que sobra a otra hoja
+function buildPresupuestoSheets(t){
+  const meas = $('measure');
+  const LIMIT = 1123 - 75;
   const fin = $('eFinCheck').checked && finOpts.length > 0;
-  s.innerHTML = sheetHeader('Presupuesto','Personalizado') + `
-    <div class="sketch-zone">${sketchDataUrl ? `<img src="${sketchDataUrl}" alt="Boceto">` : `<span class="sketch-placeholder">Subí la imagen del boceto desde el panel de edición</span>`}</div>
-    ${caract.filter(c=>c.trim()).length ? `<div class="caracteristicas"><h4>Características</h4><div class="caract-cols">${caract.filter(c=>c.trim()).map(c=>`<div class="caract-item">${esc(c)}</div>`).join('')}</div></div>` : ''}
-    <div class="price-row">
+  const items = caract.filter(c => c.trim());
+  const sketchHtml = h => `<div class="sketch-zone" style="min-height:${Math.min(200, h)}px">${sketchDataUrl ? `<img src="${sketchDataUrl}" alt="Boceto" style="max-height:${h}px">` : `<span class="sketch-placeholder">Subí la imagen del boceto desde el panel de edición</span>`}</div>`;
+  const caractOpen = cont => `<div class="caracteristicas"><h4>Características${cont ? ' (continuación)' : ''}</h4><div class="caract-cols"></div></div>`;
+  const itemHtml = c => `<div class="caract-item">${esc(c)}</div>`;
+  const blocks = [
+    `<div class="price-row">
       <div class="price-box"><div class="pb-label">Materiales</div><div class="pb-val">${fmt(t.matRedondo)}</div></div>
       <div class="price-box"><div class="pb-label">Mano de obra</div><div class="pb-val">${fmt(t.manoObra)}</div></div>
-    </div>
-    <div class="price-final-box"><div class="pf-label">Precio Final</div><div class="pf-val">${fmt(t.precioFinal)}</div></div>
-    ${fin ? `<div class="fin-section"><h5>Opciones de financiación disponibles</h5>
+    </div>`,
+    `<div class="price-final-box"><div class="pf-label">Precio Final</div><div class="pf-val">${fmt(t.precioFinal)}</div></div>`,
+  ];
+  if (fin) blocks.push(`<div class="fin-section"><h5>Opciones de financiación disponibles</h5>
       <table class="fin-table"><thead><tr><th>Opción</th><th>Cuotas</th><th>Valor cuota</th><th>Total</th></tr></thead><tbody>
       ${finOpts.map(f => { const c = finCalc(f, t.precioFinal); return `<tr><td>${esc(f.desc)}</td><td>${esc(f.cuotas)}</td><td>${c.cuota}</td><td>${c.total}</td></tr>`; }).join('')}
-      </tbody></table></div>` : ''}
-  ` + sheetFooter('');
-  return s;
+      </tbody></table></div>`);
+
+  const newPage = (cont) => {
+    const s = document.createElement('div'); s.className = 'sheet';
+    meas.innerHTML = ''; meas.appendChild(s);
+    s.innerHTML = `<div class="sb">${sheetHeader('Presupuesto', cont ? 'Personalizado (continuación)' : 'Personalizado')}</div>`;
+    const body = s.querySelector('.sb');
+    return { s, body, over: () => body.offsetHeight + 36 > LIMIT };
+  };
+
+  // 1) ¿Entra todo en una hoja? Probar con el boceto cada vez más chico
+  for (const h of [260, 210, 170]){
+    const pg = newPage(false);
+    pg.body.insertAdjacentHTML('beforeend', sketchHtml(h) + (items.length ? caractOpen(false) : '') + blocks.join(''));
+    if (items.length) pg.body.querySelector('.caract-cols').innerHTML = items.map(itemHtml).join('');
+    if (!pg.over()){ const out = pg.s.cloneNode(true); meas.innerHTML = ''; return finish([out]); }
+  }
+
+  // 2) No entra: repartir en varias hojas sin cortar nada
+  const pages = [];
+  let pg = newPage(false);
+  pg.body.insertAdjacentHTML('beforeend', sketchHtml(260));
+  let cols = null;
+  for (let i = 0; i < items.length; i++){
+    if (!cols){ pg.body.insertAdjacentHTML('beforeend', caractOpen(pages.length > 0)); cols = pg.body.lastElementChild.querySelector('.caract-cols'); }
+    cols.insertAdjacentHTML('beforeend', itemHtml(items[i]));
+    if (pg.over() && cols.children.length > 1){
+      cols.lastElementChild.remove();
+      pages.push(pg.s.cloneNode(true)); pg = newPage(true); cols = null; i--;
+    }
+  }
+  for (const b of blocks){
+    pg.body.insertAdjacentHTML('beforeend', b);
+    if (pg.over() && pg.body.children.length > 1){
+      pg.body.lastElementChild.remove();
+      pages.push(pg.s.cloneNode(true)); pg = newPage(true);
+      pg.body.insertAdjacentHTML('beforeend', b);
+    }
+  }
+  pages.push(pg.s.cloneNode(true));
+  meas.innerHTML = '';
+  return finish(pages);
+
+  function finish(list){
+    list.forEach((p, k) => {
+      p.dataset.kind = 'presupuesto';
+      p.insertAdjacentHTML('beforeend', sheetFooter(list.length > 1 ? `Hoja ${k+1} de ${list.length}` : ''));
+    });
+    return list;
+  }
 }
 
 function matRowHtml(m){
@@ -808,7 +861,7 @@ function renderPreview(){
   const t = totales();
   const area = $('preview-area');
   const frag = document.createDocumentFragment();
-  frag.appendChild(buildPresupuestoSheet(t));
+  buildPresupuestoSheets(t).forEach(p => frag.appendChild(p));
   buildMaterialesSheets(t).forEach(p => frag.appendChild(p));
   area.innerHTML = ''; area.appendChild(frag);
 }

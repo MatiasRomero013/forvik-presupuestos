@@ -170,3 +170,70 @@ insert into ajustes (clave, valor) values
     ]
   }')
 on conflict (clave) do nothing;
+
+-- ════════════════════════════════════════════════════════════════
+-- EQUIPO (usuarios de la app y sus permisos)
+-- ════════════════════════════════════════════════════════════════
+create table if not exists equipo (
+  id          bigint generated always as identity primary key,
+  user_id     uuid,
+  email       text not null unique,
+  nombre      text,
+  rol         text not null default 'empleado',   -- admin · empleado
+  activo      boolean not null default true,
+  created_at  timestamptz default now()
+);
+alter table equipo enable row level security;
+drop policy if exists "equipo ve equipo" on equipo;
+create policy "equipo ve equipo" on equipo for select to authenticated using (true);
+-- (altas, bajas y cambios de rol se hacen desde la app por el servidor)
+
+-- ¿El usuario logueado es administrador? (si todavía no hay equipo cargado, todos lo son)
+create or replace function es_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from equipo)
+      or exists (select 1 from equipo
+                 where lower(email) = lower(auth.jwt() ->> 'email') and rol = 'admin' and activo);
+$$;
+
+-- ════════════════════════════════════════════════════════════════
+-- FINANZAS (solo administradores)
+-- ════════════════════════════════════════════════════════════════
+create table if not exists cuentas (
+  id            bigint generated always as identity primary key,
+  nombre        text not null,
+  tipo          text not null default 'banco',   -- banco · billetera · efectivo · tarjeta
+  saldo_inicial numeric not null default 0,
+  fecha_inicial date default current_date,
+  activa        boolean not null default true,
+  orden         int default 0,
+  created_at    timestamptz default now()
+);
+
+create table if not exists movimientos (
+  id                bigint generated always as identity primary key,
+  fecha             date not null default current_date,
+  tipo              text not null,               -- ingreso · egreso · transferencia
+  monto             numeric not null check (monto > 0),
+  cuenta_id         bigint references cuentas(id),
+  cuenta_destino_id bigint references cuentas(id),   -- solo transferencias
+  categoria         text,
+  descripcion       text,
+  cliente_id        bigint references clientes(id) on delete set null,
+  comprobante_path  text,
+  creado_por        text,
+  created_at        timestamptz default now()
+);
+create index if not exists movimientos_fecha_idx on movimientos(fecha);
+create index if not exists movimientos_cliente_idx on movimientos(cliente_id);
+
+alter table cuentas     enable row level security;
+alter table movimientos enable row level security;
+drop policy if exists "admin" on cuentas;
+drop policy if exists "admin" on movimientos;
+create policy "admin" on cuentas     for all to authenticated using (es_admin()) with check (es_admin());
+create policy "admin" on movimientos for all to authenticated using (es_admin()) with check (es_admin());
+
+insert into cuentas (nombre, tipo, orden)
+select * from (values ('Santander','banco',1), ('Mercado Pago','billetera',2), ('Efectivo','efectivo',3), ('Tarjeta de crédito','tarjeta',4)) v(nombre, tipo, orden)
+where not exists (select 1 from cuentas);
