@@ -21,40 +21,52 @@ const decode = s => String(s || '')
   .replace(/\s+/g, ' ').trim();
 const precioAr = s => { const t = decode(s).replace(/[^\d.,]/g, ''); if (!t) return 0; return parseFloat(t.replace(/\./g, '').replace(',', '.')) || 0; };
 
-async function viaStoreApi() {
+async function storePages(extra) {
   const out = [];
-  for (let page = 1; page <= 40; page++) {
-    const r = await fetch(`${BASE}/wp-json/wc/store/v1/products?per_page=100&page=${page}`, { headers: UA });
+  for (let page = 1; page <= 60; page++) {
+    const r = await fetch(`${BASE}/wp-json/wc/store/v1/products?per_page=100&page=${page}${extra}`, { headers: UA });
     if (!r.ok) { if (page === 1) throw new Error('store api ' + r.status); break; }
     const list = await r.json();
     if (!Array.isArray(list) || !list.length) break;
     for (const p of list) {
       const minor = p.prices?.currency_minor_unit ?? 2;
       const precio = Number(p.prices?.price || 0) / Math.pow(10, minor);
-      out.push({ codigo: String(p.id), nombre: decode(p.name), precio, categoria: decode(p.categories?.[0]?.name || '') });
+      let nombre = decode(p.name);
+      if (p.variation) nombre += ' ' + decode(p.variation);   // variantes: "Panel EPS 8cm" + "(1,20 x 5,50)"
+      out.push({ codigo: String(p.id), nombre, precio, categoria: decode(p.categories?.[0]?.name || '') });
     }
     if (list.length < 100) break;
   }
   return out;
 }
+async function viaStoreApi() {
+  // todos los productos, también los que no se muestran en el catálogo, y las variantes de cada uno
+  const base = await storePages('&catalog_visibility=any');
+  let vars = [];
+  try { vars = await storePages('&type=variation&catalog_visibility=any'); } catch (e) {}
+  return [...base, ...vars];
+}
 
 async function viaHtml() {
   const out = [];
-  for (let page = 1; page <= 80; page++) {
+  const leer = async page => {
     const url = page === 1 ? `${BASE}/presupuestador/` : `${BASE}/presupuestador/page/${page}/`;
     const r = await fetch(url, { headers: UA });
-    if (!r.ok) break;
+    if (!r.ok) return null;
     const html = await r.text();
     const items = html.split(/<li[^>]+class="[^"]*\bproduct\b/).slice(1);
-    if (!items.length) break;
-    for (const it of items) {
+    return items.map(it => {
       const nombre = decode((it.match(/<h2[^>]*woocommerce-loop-product__title[^>]*>([\s\S]*?)<\/h2>/) || it.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/) || [])[1]);
       const id = (it.match(/data-product_id="(\d+)"/) || it.match(/post-(\d+)/) || [])[1];
       const amounts = [...it.matchAll(/woocommerce-Price-amount[^>]*>([\s\S]*?)<\/span>\s*<\/(?:bdi|span)>/g)].map(m => precioAr(m[1]));
-      const precio = amounts.length ? amounts[amounts.length - 1] : precioAr((it.match(/class="price"[^>]*>([\s\S]*?)<\/span>\s*<\/span>/) || [])[1]);
-      if (nombre && id) out.push({ codigo: id, nombre, precio, categoria: '' });
-    }
-    if (!/\/page\/\d+\/?"[^>]*class="[^"]*next/.test(html) && !html.includes('class="next page-numbers"')) break;
+      const precio = amounts.length ? amounts[amounts.length - 1] : 0;
+      return nombre && id ? { codigo: id, nombre, precio, categoria: '' } : null;
+    }).filter(Boolean);
+  };
+  // recorre todas las páginas (de a 6 en paralelo) hasta que una venga vacía
+  for (let page = 1, fin = false; page <= 120 && !fin; page += 6) {
+    const lotes = await Promise.all([0, 1, 2, 3, 4, 5].map(k => leer(page + k)));
+    for (const l of lotes) { if (!l || !l.length) { fin = true; break; } out.push(...l); }
   }
   return out;
 }
@@ -73,8 +85,14 @@ module.exports = async (req, res) => {
   }
 
   let productos = [], fuente = 'api';
-  try { productos = await viaStoreApi(); } catch (e) { fuente = 'html'; }
-  if (!productos.length) { fuente = 'html'; productos = await viaHtml(); }
+  try { productos = await viaStoreApi(); } catch (e) { productos = []; }
+  if (productos.length < 1500) {           // la API no respondió o trajo pocos: leer también las páginas y quedarse con todo
+    const html = await viaHtml();
+    const ya = new Set(productos.map(p => p.codigo));
+    const extra = html.filter(p => !ya.has(p.codigo));
+    fuente = productos.length ? 'api+páginas' : 'páginas';
+    productos = [...productos, ...extra];
+  }
   productos = productos.filter(p => p.nombre && p.precio > 100);
   if (!productos.length) return res.status(502).json({ error: 'No pude leer los precios de Alumetal (¿cambiaron la página?)' });
 

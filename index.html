@@ -308,6 +308,17 @@ button{ font-family:'Poppins',sans-serif; }
   </div>
 </div>
 
+<!-- ═══════════════ MODAL GUARDADOS ═══════════════ -->
+<div id="guardModal" class="modal" onclick="if(event.target===this)closeModal('guardModal')">
+  <div class="pm-box sheet-box">
+    <h3>📂 Presupuestos guardados</h3>
+    <p><b>Abrir</b> = seguir editando ese presupuesto. <b>Usar de base</b> = copia con los mismos materiales y precios, para un cliente nuevo.</p>
+    <input id="gmSearch" type="search" placeholder="🔎 Buscar por cliente, trabajo o N°..." oninput="renderGuardModal()">
+    <div id="gmList" style="margin-top:10px;max-height:55vh;overflow-y:auto"></div>
+    <div class="row-btns"><button class="btn-sm" onclick="closeModal('guardModal')">Cerrar</button></div>
+  </div>
+</div>
+
 <!-- ═══════════════ MODAL GOOGLE SHEET ═══════════════ -->
 <div id="sheetModal" class="modal" onclick="if(event.target===this)closeModal('sheetModal')">
   <div class="pm-box sheet-box">
@@ -353,6 +364,7 @@ button{ font-family:'Poppins',sans-serif; }
       <div class="ed-status" id="edStatus">Nuevo presupuesto</div>
     </div>
     <div style="display:flex;gap:6px">
+      <button class="btn-sm" onclick="openGuardados()">📂 Guardados</button>
       <a class="btn-sm" href="/crm" style="text-decoration:none">🧲 CRM</a>
       <button class="btn-sm" onclick="nuevoPresupuesto()">＋ Nuevo</button>
     </div>
@@ -1056,6 +1068,18 @@ function precioCatalogo(nombre){
   return null;
 }
 
+function openGuardados(){ $('gmSearch').value=''; renderGuardModal(); $('guardModal').classList.add('on'); setTimeout(() => $('gmSearch').focus(), 50); }
+function renderGuardModal(){
+  const q = normName($('gmSearch').value);
+  const list = savedRows.filter(r => !q || normName(r.nombre).includes(q)).slice(0, 150);
+  $('gmList').innerHTML = list.map(s => `<div class="saved-row ${s.id===currentId?'current':''}" style="background:#262626">
+      <span class="saved-name" title="${esc(s.nombre)}">${esc(s.nombre)}<span class="saved-date">${fechaCorta(s.created_at)} · ${(s.mats||[]).length} materiales</span></span>
+      <div class="saved-actions">
+        <button class="btn-load" onclick="closeModal('guardModal');loadPresupuesto(${Number(s.id)})">Abrir</button>
+        <button class="btn-load" style="background:#2b5a3c;border-color:#2b5a3c;color:#fff" onclick="closeModal('guardModal');loadPresupuesto(${Number(s.id)}, true)">Usar de base</button>
+      </div></div>`).join('') || '<p class="saved-empty">' + (savedRows.length ? 'Sin resultados' : 'Todavía no hay presupuestos guardados') + '</p>';
+}
+
 // ════════════════════ BORRADOR LOCAL ════════════════════
 const saveDraftDebounced = debounce(() => {
   try { localStorage.setItem('forvik_draft', JSON.stringify({ data: buildData(), currentId, currentLabel, clienteCRM: clienteCRM?.id || null })); } catch(e){}
@@ -1497,9 +1521,9 @@ async function init(){
     setCurrent(draft.currentId || null, draft.currentLabel);
   } else {
     $('eFecha').value = new Date().toISOString().slice(0,10);
-    mats = EJEMPLO_MATS.map(m => ({nombre:m[0], cantidad:m[1], precioUnit:m[2]}));
-    caract = [...EJEMPLO_CARACT];
-    $('eManoObra').value = 510000;
+    mats = [{ nombre:'', cantidad:1, precioUnit:0 }];
+    caract = [];
+    $('eManoObra').value = 0;
     renderMatRows(); renderCaract(); renderFinRows();
   }
   if (localStorage.getItem('forvik_sheet_url')) $('btnMiSheet').style.display='block';
