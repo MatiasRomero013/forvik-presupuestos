@@ -180,8 +180,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .qbtns{ display:flex; gap:8px; flex-wrap:wrap; }
 .qbtns .btn{ padding:10px 14px; font-size:13px; }
 .mov td.monto{ font-weight:600; text-align:right; white-space:nowrap; }
-#movModal, #userModal{ position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:700; display:none; align-items:center; justify-content:center; padding:14px; }
-#movModal.on, #userModal.on{ display:flex; }
+#movModal, #userModal, .mmodal{ position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:700; display:none; align-items:center; justify-content:center; padding:14px; }
+#movModal.on, #userModal.on, .mmodal.on{ display:flex; }
 .mbox{ background:var(--panel); border:1px solid var(--line); border-radius:14px; width:100%; max-width:440px; max-height:94vh; overflow-y:auto; padding:18px; }
 .mbox h3{ font-size:15px; font-weight:900; margin-bottom:8px; }
 .seg{ display:flex; gap:6px; margin-bottom:6px; }
@@ -242,6 +242,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <a href="#embudo" data-v="embudo">🧲 Embudo</a>
       <a href="#clientes" data-v="clientes">👥 Clientes</a>
       <a href="#chats" data-v="chats">💬 Chats<span class="badge hidden" id="bChats"></span></a>
+      <a href="#agenda" data-v="agenda">📅 Agenda</a>
+      <a href="#precios" data-v="precios">🏷 Precios</a>
       <a href="#stats" data-v="stats">📊 Estadísticas</a>
       <a href="#finanzas" data-v="finanzas" class="soloAdmin">💰 Finanzas</a>
       <a href="#ajustes" data-v="ajustes">⚙ Bot y ajustes</a>
@@ -257,7 +259,58 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <input type="search" id="bSearch" placeholder="🔎 Buscar..." oninput="renderBoard()">
         <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
       </div>
+      <div id="segBox" class="panel hidden" style="border-color:#6b5220;background:#241f14"></div>
       <div class="board" id="board"></div>
+    </section>
+
+    <!-- AGENDA -->
+    <section class="view hidden" id="v-agenda">
+      <div class="view-h">
+        <h2>Agenda</h2>
+        <select id="agVer" onchange="renderAgenda()"><option value="prox">Próximas</option><option value="pend">Pasadas sin hacer</option><option value="todas">Todas</option></select>
+        <button class="btn pri" onclick="nuevaVisita({})">＋ Visita</button>
+      </div>
+      <div id="agList"></div>
+    </section>
+
+    <!-- PRECIOS -->
+    <section class="view hidden" id="v-precios">
+      <div class="view-h">
+        <h2>Lista de precios</h2>
+        <input type="search" id="prQ" placeholder="🔎 Buscar material..." oninput="renderPrecios()">
+        <button class="btn pri" onclick="nuevoPrecio()">＋ Material</button>
+      </div>
+      <div class="set-grid">
+        <div class="panel">
+          <h3>Regla de precio de venta</h3>
+          <div class="grid2">
+            <div><label class="l">Sumar al precio del proveedor $</label><input id="prMargen" inputmode="decimal" onchange="savePrCfg()"></div>
+            <div><label class="l">Redondear hacia arriba a múltiplos de $</label><input id="prRed" inputmode="decimal" onchange="savePrCfg()"></div>
+          </div>
+          <label class="l">Avisar si el precio tiene más de (días)</label><input id="prDias" inputmode="numeric" onchange="savePrCfg()" style="max-width:120px">
+          <div class="kpi-mini" style="text-align:left"><span>Ejemplo</span><b id="prEj" style="font-size:13px"></b></div>
+        </div>
+        <div class="panel">
+          <h3>Cargar o actualizar muchos de una vez</h3>
+          <p class="mut" style="font-size:11px;margin-bottom:6px">Copiá de la planilla o del cotizador: <b>Material · Precio</b> (una fila por material). Si el material ya existe, se actualiza el precio.</p>
+          <textarea id="prImp" placeholder="Caño 60x40x1.2&#9;42261,91&#10;Caño 80x40x1.6&#9;49648,85"></textarea>
+          <div class="row" style="margin-top:6px"><input id="prProv" value="Alumetal" placeholder="Proveedor"><button class="btn pri" style="flex:0" onclick="importarPrecios()">Importar</button></div>
+          <p class="mut" style="font-size:11px;margin-top:8px">🔌 Conexión automática con el cotizador de Alumetal: pendiente (pasame el link del cotizador).</p>
+        </div>
+      </div>
+      <table class="tbl"><thead><tr><th>Material</th><th class="hm">Proveedor</th><th class="n">Precio proveedor</th><th class="n">Precio venta</th><th class="hm">Actualizado</th><th></th></tr></thead><tbody id="prList"></tbody></table>
+    </section>
+
+    <!-- MÁS (celular) -->
+    <section class="view hidden" id="v-mas">
+      <div class="view-h"><h2>Más</h2></div>
+      <div class="kpis">
+        <a class="kpi" href="#clientes" style="text-decoration:none;color:inherit"><span>👥</span><b>Clientes</b></a>
+        <a class="kpi" href="#stats" style="text-decoration:none;color:inherit"><span>📊</span><b>Estadísticas</b></a>
+        <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span>💰</span><b>Finanzas</b></a>
+        <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
+        <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
+      </div>
     </section>
 
     <!-- CLIENTES -->
@@ -296,7 +349,12 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div class="kpis" id="kpis"></div>
       <div class="panel"><h3>Embudo del período</h3><div id="funnel"></div></div>
       <div class="panel">
-        <h3>Trabajos cerrados</h3>
+        <h3>Por campaña / origen</h3>
+        <table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n">Facturado</th></tr></thead><tbody id="sCamp"></tbody></table>
+        <p class="mut" style="font-size:11px;margin-top:6px">Cuando conectemos WhatsApp, cada cliente que entra por un anuncio queda marcado solo con su campaña.</p>
+      </div>
+      <div class="panel">
+        <h3>Trabajos vendidos</h3>
         <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="n">Cobrado</th><th class="n hm">Materiales</th><th class="n">Ganancia</th></tr></thead><tbody id="sCerrados"></tbody></table>
       </div>
       <div class="panel">
@@ -315,13 +373,14 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <button class="btn pri" onclick="nuevoMov('ingreso')">＋ Ingreso</button>
           <button class="btn red" onclick="nuevoMov('egreso')">－ Gasto</button>
           <button class="btn" onclick="nuevoMov('transferencia')">⇄ Pasar entre cuentas</button>
+          <button class="btn" onclick="$('dictModal').classList.add('on');$('dcText').focus()">🎤 Dictar</button>
         </div>
       </div>
       <div class="acc-grid" id="accGrid"></div>
       <div class="kpis" id="fiKpis"></div>
       <div class="set-grid">
         <div class="panel"><h3>Gastos del mes por categoría</h3><div id="fiCats"></div></div>
-        <div class="panel"><h3>💸 Por cobrar (trabajos cerrados)</h3><div id="fiCobrar"></div></div>
+        <div class="panel"><h3>💸 Por cobrar (trabajos vendidos)</h3><div id="fiCobrar"></div></div>
       </div>
       <div class="panel">
         <div class="view-h" style="margin-bottom:8px">
@@ -371,6 +430,26 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <button class="btn" style="width:100%" onclick="addTpl()">＋ Nueva plantilla</button>
           </div>
           <div class="panel">
+            <h3>💳 Datos de pago (seña)</h3>
+            <div class="grid2">
+              <div><label class="l">Alias de Mercado Pago</label><input id="pgAlias" placeholder="forvik.mp"></div>
+              <div><label class="l">Titular</label><input id="pgTitular"></div>
+              <div><label class="l">CBU/CVU (opcional)</label><input id="pgCbu"></div>
+              <div><label class="l">Seña %</label><input id="pgPct" inputmode="numeric"></div>
+            </div>
+            <label class="l">Mensaje (se completa solo)</label><textarea id="pgTexto"></textarea>
+            <button class="btn pri" style="width:100%;margin-top:8px" onclick="savePagos()">Guardar datos de pago</button>
+          </div>
+          <div class="panel">
+            <h3>🔔 Seguimiento de presupuestos</h3>
+            <div class="grid2">
+              <div><label class="l">Avisar a los (días) de enviado</label><input id="sgDias" inputmode="numeric"></div>
+              <div><label class="l">Máximo de seguimientos</label><input id="sgMax" inputmode="numeric"></div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
+            <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
+          </div>
+          <div class="panel">
             <h3>📍 Taller (para calcular km)</h3>
             <label class="l">Dirección</label><input id="tallerDir">
             <div class="row" style="margin-top:8px"><button class="btn" onclick="saveTaller()">Guardar y ubicar</button><span class="mut" id="tallerPos" style="font-size:11px"></span></div>
@@ -393,9 +472,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <a href="/"><span class="mi">📄</span>Presup.</a>
     <a href="#embudo" data-v="embudo"><span class="mi">🧲</span>Embudo</a>
     <a href="#chats" data-v="chats"><span class="mi">💬</span>Chats<span class="badge hidden" id="bChatsM"></span></a>
-    <a href="#stats" data-v="stats"><span class="mi">📊</span>Números</a>
-    <a href="#finanzas" data-v="finanzas" class="soloAdmin"><span class="mi">💰</span>Plata</a>
-    <a href="#ajustes" data-v="ajustes"><span class="mi">⚙</span>Ajustes</a>
+    <a href="#agenda" data-v="agenda"><span class="mi">📅</span>Agenda</a>
+    <a href="#mas" data-v="mas"><span class="mi">☰</span>Más</a>
   </nav>
 </div>
 
@@ -425,9 +503,13 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <div class="row"><input id="fDir" placeholder="Calle, número, departamento" oninput="fichaDirty()"><button class="btn" style="flex:0" onclick="calcKm()">📍 Calcular km</button></div>
     <div class="row" style="margin-top:6px"><span id="fKm" class="mut" style="font-size:12px"></span><a id="fMap" target="_blank" rel="noopener" class="hidden" style="flex:0;white-space:nowrap;font-size:12px">Ver en mapa ↗</a></div>
 
-    <div class="sec">Fotos (lugar y diseño)</div>
+    <div class="sec">Fotos (tocá la etiqueta para cambiar: lugar · diseño · antes · después)</div>
     <div class="fotos" id="fFotos"></div>
     <input type="file" id="fFotoIn" accept="image/*" multiple class="hidden" onchange="subirFotos(event)">
+
+    <div class="sec">Agenda y taller</div>
+    <div id="fAgenda" class="mut" style="font-size:12px"></div>
+    <div class="row" style="margin-top:6px"><button class="btn" onclick="nuevaVisita({ cliente_id: fc.id })">📅 Agendar visita</button><button class="btn" onclick="abrirOrden()">🛠 Orden de trabajo</button></div>
 
     <div class="sec">Plata</div>
     <div class="money">
@@ -440,7 +522,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 
     <div class="sec">Otros</div>
     <div class="grid2">
-      <div><label class="l">Origen</label><input id="fOrigen" placeholder="Anuncio techos, recomendación..." oninput="fichaDirty()"></div>
+      <div><label class="l">Origen</label><input id="fOrigen" placeholder="Anuncio, recomendación, Instagram..." oninput="fichaDirty()"></div>
+      <div><label class="l">Campaña / anuncio</label><input id="fCampana" placeholder="Ej: Techos diciembre" oninput="fichaDirty()"></div>
       <div><label class="l">Número de WhatsApp</label><select id="fCanal" onchange="fichaDirty()"></select></div>
     </div>
     <label class="l">Notas internas</label><textarea id="fNotas" style="min-height:54px" oninput="fichaDirty()"></textarea>
@@ -475,6 +558,34 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <button class="btn" onclick="$('movModal').classList.remove('on')">Cancelar</button>
       <button class="btn pri" id="mvSave" onclick="saveMov()">Guardar</button>
     </div>
+  </div>
+</div>
+<div id="agModal" class="mmodal" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="mbox">
+    <h3 id="agTitle">Visita</h3>
+    <label class="l">Cliente</label><select id="agCli" onchange="agCliChange()"></select>
+    <div class="grid2">
+      <div><label class="l">Tipo</label><select id="agTipo"><option value="relevamiento">📏 Relevamiento (medir)</option><option value="visita">👀 Visita</option><option value="instalacion">🔧 Instalación</option><option value="otro">📌 Otro</option></select></div>
+      <div><label class="l">Duración</label><select id="agDur"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="120">2 h</option><option value="240">4 h</option><option value="480">Todo el día</option></select></div>
+      <div><label class="l">Día</label><input id="agFecha" type="date"></div>
+      <div><label class="l">Hora</label><input id="agHora" type="time" value="09:00"></div>
+    </div>
+    <label class="l">Dirección</label><input id="agDir">
+    <label class="l">Quién va</label><input id="agQuien" placeholder="Ej: Matías y Lucas">
+    <label class="l">Notas</label><textarea id="agNotas" style="min-height:54px" placeholder="Ej: llevar escalera, tocar timbre 2"></textarea>
+    <div class="row" style="margin-top:14px">
+      <button class="btn red hidden" id="agDel" style="flex:0" onclick="delVisita()">🗑</button>
+      <button class="btn" onclick="$('agModal').classList.remove('on')">Cancelar</button>
+      <button class="btn pri" onclick="saveVisita()">Guardar</button>
+    </div>
+  </div>
+</div>
+<div id="dictModal" class="mmodal" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="mbox">
+    <h3>🎤 Dictar un movimiento</h3>
+    <p class="mut" style="font-size:11px;margin-bottom:6px">Ej: "gasté 45 lucas en discos y electrodos con Mercado Pago" · "me pagó Juan Pérez 600 mil de seña al Santander" · "pagué la tarjeta 350 mil desde Santander"</p>
+    <textarea id="dcText"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="dcMic" onclick="dictarMic()">🎤 Hablar</button><button class="btn pri" id="dcBtn" onclick="procesarDictado()">✨ Cargar</button></div>
   </div>
 </div>
 <div id="userModal" onclick="if(event.target===this)this.classList.remove('on')">
@@ -537,9 +648,12 @@ const ESTADOS = [
   { id:'datos',   t:'Juntando datos',         c:'warn', d:'Falta información' },
   { id:'listo',   t:'Listo para presupuestar',c:'ok',   d:'Tiene todo, hay que presupuestar' },
   { id:'enviado', t:'Presupuesto enviado',    c:'',     d:'Esperando respuesta' },
-  { id:'cerrado', t:'Cerrado ✔',              c:'ok',   d:'Trabajo vendido' },
+  { id:'aceptado',   t:'Aceptado · relevamiento', c:'ok', d:'Agendar y hacer el relevamiento' },
+  { id:'produccion', t:'En producción',       c:'blue', d:'Orden de trabajo en el taller' },
+  { id:'terminado',  t:'Terminado ✔',          c:'ok',   d:'Instalado y entregado' },
   { id:'perdido', t:'Perdido',                c:'bad',  d:'No se concretó' },
 ];
+const VENDIDO = ['aceptado','produccion','terminado'];
 const estadoT = id => (ESTADOS.find(e => e.id === id) || {t:id}).t;
 const estadoC = id => (ESTADOS.find(e => e.id === id) || {}).c || '';
 
@@ -547,7 +661,7 @@ const estadoC = id => (ESTADOS.find(e => e.id === id) || {}).c || '';
 let sb, user = null;
 let clientes = [], canales = [], plantillas = [], gastos = [], ajustes = {};
 let schemaOk = true;
-let rol = 'admin', cuentas = [], movs = [], equipoList = [];
+let rol = 'admin', cuentas = [], movs = [], equipoList = [], agenda = [], precios = [];
 
 function waitLib(){ return new Promise(r => { if (window.supabase) return r(); const h = setInterval(() => { if (window.supabase){ clearInterval(h); r(); } }, 40); }); }
 
@@ -582,12 +696,14 @@ async function startApp(){
 }
 
 async function loadAll(){
-  const [c, ca, p, g, a] = await Promise.all([
+  const [c, ca, p, g, a, ag, pr] = await Promise.all([
     sb.from('clientes').select('*').order('created_at', { ascending:false }).limit(2000),
     sb.from('canales').select('*').order('id'),
     sb.from('plantillas').select('*').order('id'),
     sb.from('gastos_publicidad').select('*').order('fecha', { ascending:false }).limit(1000),
     sb.from('ajustes').select('*'),
+    sb.from('agenda').select('*').order('inicio').limit(3000),
+    sb.from('precios').select('*').order('nombre').limit(5000),
   ]);
   const err = [c, ca, p, g, a].find(r => r.error);
   if (err){
@@ -596,8 +712,10 @@ async function loadAll(){
     $('setupWarn').innerHTML = `⚠ Falta preparar la base de datos del CRM.<br>Hay que correr el archivo <b>supabase/01_crm.sql</b> en Supabase → SQL Editor (te lo guío paso a paso).<br><span class="mut">Detalle: ${esc(err.error.message)}</span>`;
     return;
   }
-  clientes = c.data; canales = ca.data; plantillas = p.data; gastos = g.data;
+  clientes = c.data.map(x => x.estado === 'cerrado' ? { ...x, estado:'terminado' } : x); canales = ca.data; plantillas = p.data; gastos = g.data;
   ajustes = Object.fromEntries(a.data.map(r => [r.clave, r.valor]));
+  agenda = ag.error ? [] : ag.data; precios = pr.error ? [] : pr.data;
+  if (ag.error || pr.error){ $('setupWarn').classList.remove('hidden'); $('setupWarn').innerHTML = '⚠ Falta la última parte de la base de datos: volvé a correr <b>supabase/01_crm.sql</b> en Supabase (se puede correr las veces que quieras).'; }
   if (rol === 'admin'){
     const [cu, mv] = await Promise.all([ sb.from('cuentas').select('*').order('orden').order('id'), sb.from('movimientos').select('*').order('fecha', { ascending:false }).order('id', { ascending:false }).limit(20000) ]);
     if (!cu.error){ cuentas = cu.data; movs = mv.data || []; }
@@ -631,7 +749,7 @@ function updateBadges(){
 let view = 'embudo';
 function route(){
   view = (location.hash || '#embudo').slice(1).split('/')[0] || 'embudo';
-  if (!['embudo','clientes','chats','stats','finanzas','ajustes'].includes(view)) view = 'embudo';
+  if (!['embudo','clientes','chats','stats','finanzas','ajustes','agenda','precios','mas'].includes(view)) view = 'embudo';
   if (view === 'finanzas' && rol !== 'admin') view = 'embudo';
   document.querySelectorAll('section[id^="v-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + view));
   document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view));
@@ -648,6 +766,9 @@ function refreshView(){
   if (view === 'stats') renderStats();
   if (view === 'ajustes') renderAjustes();
   if (view === 'finanzas') renderFinanzas();
+  if (view === 'agenda') renderAgenda();
+  if (view === 'precios') renderPrecios();
+  if (view === 'embudo') renderSeguimiento();
 }
 window.addEventListener('hashchange', route);
 
@@ -670,7 +791,7 @@ function renderBoard(){
   const q = norm($('bSearch').value);
   $('board').innerHTML = ESTADOS.map(e => {
     const list = clientes.filter(c => c.estado === e.id && matchQ(c, q));
-    const tot = list.reduce((s, c) => s + (parseNum(e.id === 'cerrado' ? c.monto_cerrado : c.monto_presupuesto) || 0), 0);
+    const tot = list.reduce((s, c) => s + (parseNum(VENDIDO.includes(e.id) ? (c.monto_cerrado || c.monto_presupuesto) : c.monto_presupuesto) || 0), 0);
     return `<div class="col" data-estado="${e.id}">
       <div class="col-h"><b><span class="dot" style="background:${e.c==='ok'?'var(--ok)':e.c==='warn'?'var(--warn)':e.c==='bad'?'var(--bad)':e.c==='blue'?'var(--blue)':'#888'}"></span> ${e.t} <span class="mut">(${list.length})</span></b><span class="sum">${tot ? fmt0(tot) : ''}</span></div>
       <div class="col-b">${list.map(cardHtml).join('') || `<div class="mut" style="font-size:11px;text-align:center;padding:14px 4px">${e.d}</div>`}</div>
@@ -693,13 +814,21 @@ function bindBoard(){
 async function moverEstado(id, estado){
   const c = clientes.find(x => x.id === id); if (!c || c.estado === estado) return;
   const patch = { estado, updated_at: new Date().toISOString() };
-  if (estado === 'cerrado' && !c.cerrado_at) patch.cerrado_at = new Date().toISOString();
-  if (['listo','enviado','cerrado','perdido'].includes(estado)) patch.bot_activo = false;
+  Object.assign(patch, patchEstado(c, estado));
   Object.assign(c, patch); refreshView();
   const { error } = await sb.from('clientes').update(patch).eq('id', id);
   if (error) toast('Error: ' + error.message); else toast('Movido a ' + estadoT(estado));
-  if (estado === 'cerrado' && !c.monto_cerrado){ openFicha(id); toast('Cargá cuánto se cobró para las estadísticas', 4000); }
+  if (estado === 'aceptado'){ nuevaVisita({ cliente_id:id, tipo:'relevamiento' }); toast('¡Vendido! Agendá el relevamiento', 4000); }
+  if (estado === 'terminado' && !c.monto_cerrado){ openFicha(id); toast('Cargá cuánto se cobró en total', 4000); }
   if (estado === 'perdido'){ openFicha(id); }
+}
+
+function patchEstado(c, estado){
+  const now = new Date().toISOString(), p = {};
+  if (VENDIDO.includes(estado) && !c.cerrado_at){ p.cerrado_at = now; p.aceptado_at = now; }
+  if (estado === 'enviado' && c.estado !== 'enviado'){ p.enviado_at = now; p.seguimiento_at = new Date(Date.now() + diasSeg()*86400000).toISOString(); p.seguimientos = 0; }
+  if (['listo','enviado','perdido', ...VENDIDO].includes(estado)) p.bot_activo = false;
+  return p;
 }
 
 // ═══════════════ LISTA ═══════════════
@@ -732,7 +861,7 @@ function openFicha(id){
   $('fMedidas').value = fc.medidas || ''; $('fDesc').value = fc.descripcion || ''; $('fDiseno').value = fc.diseno || '';
   $('fDir').value = fc.direccion || '';
   $('fMontoP').value = fc.monto_presupuesto ?? ''; $('fCosto').value = fc.costo_materiales ?? ''; $('fCobrado').value = fc.monto_cerrado ?? '';
-  $('fMotivo').value = fc.motivo_perdido || ''; $('fOrigen').value = fc.origen || ''; $('fNotas').value = fc.notas || '';
+  $('fMotivo').value = fc.motivo_perdido || ''; $('fOrigen').value = fc.origen || ''; $('fCampana').value = fc.campana || ''; $('fNotas').value = fc.notas || '';
   $('fBot').checked = !!fc.bot_activo;
   $('fCanal').innerHTML = canales.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   $('fCanal').value = fc.canal_id || canales[0]?.id || '';
@@ -740,7 +869,7 @@ function openFicha(id){
   const tel = String(fc.telefono||'').replace(/\D/g,'');
   $('fWa').href = tel ? 'https://wa.me/' + tel : '#'; $('fWa').classList.toggle('hidden', !tel);
   $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
-  showKm(); calcGan(); renderFotos();
+  showKm(); calcGan(); renderFotos(); renderFichaAgenda();
   dirty = false; $('fSave').textContent = '💾 Guardar';
   $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
 }
@@ -768,10 +897,10 @@ async function saveFicha(){
     descripcion: $('fDesc').value.trim() || null, diseno: $('fDiseno').value.trim() || null,
     direccion: $('fDir').value.trim() || null,
     monto_presupuesto: numOrNull($('fMontoP').value), costo_materiales: numOrNull($('fCosto').value), monto_cerrado: numOrNull($('fCobrado').value),
-    motivo_perdido: $('fMotivo').value.trim() || null, origen: $('fOrigen').value.trim() || null, notas: $('fNotas').value.trim() || null,
+    motivo_perdido: $('fMotivo').value.trim() || null, origen: $('fOrigen').value.trim() || null, campana: $('fCampana').value.trim() || null, notas: $('fNotas').value.trim() || null,
     canal_id: +$('fCanal').value || null, bot_activo: $('fBot').checked, updated_at: new Date().toISOString(),
   };
-  if (estado === 'cerrado' && !fc.cerrado_at) patch.cerrado_at = new Date().toISOString();
+  if (estado !== fc.estado) Object.assign(patch, patchEstado(fc, estado));
   if (patch.direccion !== fc.direccion){ patch.lat = null; patch.lng = null; patch.km = null; }
   $('fSave').disabled = true;
   const { data, error } = await sb.from('clientes').update(patch).eq('id', fc.id).select().single();
@@ -810,7 +939,7 @@ async function renderFotos(){
   await signUrls(fotos.map(f => f.path));
   $('fFotos').innerHTML = fotos.map((f, i) => `<div class="foto">
       <img src="${esc(signed.get(f.path) || '')}" onclick="lightbox('${esc(f.path)}')" alt="">
-      <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${f.tipo==='diseno'?'🎨 Diseño':f.tipo==='lugar'?'📍 Lugar':'📷 Otra'}</span>
+      <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${{diseno:'🎨 Diseño', lugar:'📍 Lugar', antes:'⏮ Antes', despues:'✨ Después'}[f.tipo] || '📷 Otra'}</span>
       <button class="fx" onclick="quitarFoto(${i})" title="Quitar">✕</button></div>`).join('')
     + `<div class="add-foto" onclick="$('fFotoIn').click()">＋<br>Agregar fotos</div>`;
 }
@@ -836,8 +965,8 @@ async function subirFotos(ev){
   fc.fotos = fotos; renderFotos(); refreshView(); toast('Fotos guardadas ✔');
 }
 async function tipoFoto(i){
-  const orden = ['lugar','diseno','otro'];
-  const fotos = [...fc.fotos]; fotos[i] = { ...fotos[i], tipo: orden[(orden.indexOf(fotos[i].tipo) + 1) % 3] };
+  const orden = ['lugar','diseno','antes','despues','otro'];
+  const fotos = [...fc.fotos]; fotos[i] = { ...fotos[i], tipo: orden[(orden.indexOf(fotos[i].tipo) + 1) % orden.length] };
   fc.fotos = fotos; renderFotos();
   await sb.from('clientes').update({ fotos }).eq('id', fc.id);
 }
@@ -921,6 +1050,7 @@ async function openChat(id){
     <div class="win" id="win"></div>
     <div class="composer">
       <select id="cTpl" style="max-width:130px" onchange="usarPlantilla()"><option value="">📨 Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
+<button class="btn" style="flex:0" title="Datos de pago" onclick="insertarPago()">💳</button>
       <textarea id="cText" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!('ontouchstart' in window)){event.preventDefault();enviar();}"></textarea>
       <button class="btn pri" style="flex:0" onclick="enviar()">Enviar</button>
     </div>`;
@@ -963,25 +1093,256 @@ async function toggleBot(id, on){
 }
 async function enviar(){
   const t = $('cText'); const texto = t.value.trim(); if (!texto || !chatId) return;
-  const c = clientes.find(x => x.id === chatId);
   const tpl = t.dataset.tpl || null;
-  const row = { cliente_id: chatId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: tpl ? 'template' : 'text', texto, estado:'pendiente' };
   t.value = ''; delete t.dataset.tpl; $('cTpl').value = '';
+  const ok = await sendMsg(chatId, texto, tpl);
+  if (ok === null) t.value = texto;
+}
+// Guarda el mensaje, pausa el bot para ese cliente y lo manda por WhatsApp (si está conectado)
+async function sendMsg(clienteId, texto, tpl, silent){
+  const c = clientes.find(x => x.id === clienteId); if (!c) return null;
+  const row = { cliente_id: clienteId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: tpl ? 'template' : 'text', texto, estado:'pendiente' };
   const { data, error } = await sb.from('mensajes').insert(row).select().single();
-  if (error){ toast('Error: ' + error.message); t.value = texto; return; }
-  if (!chatMsgs.find(m => m.id === data.id)) chatMsgs.push(data);
-  // Al escribir una persona, el bot se pausa para este cliente
+  if (error){ toast('Error: ' + error.message); return null; }
+  if (chatId === clienteId && !chatMsgs.find(m => m.id === data.id)) chatMsgs.push(data);
   const patch = { ultimo_msg: data.created_at, bot_activo:false };
-  Object.assign(c, patch); $('cBot') && ($('cBot').checked = false);
-  await sb.from('clientes').update(patch).eq('id', chatId);
-  renderMsgs();
+  Object.assign(c, patch); if (chatId === clienteId && $('cBot')) $('cBot').checked = false;
+  await sb.from('clientes').update(patch).eq('id', clienteId);
+  if (chatId === clienteId) renderMsgs();
   try {
     const { data: s } = await sb.auth.getSession();
     const r = await fetch('/api/wa-send', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify({ mensaje_id: data.id, plantilla: tpl }) });
     if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || 'no conectado');
+    return true;
   } catch(e){
-    toast('El mensaje quedó guardado, pero WhatsApp todavía no está conectado a la app.', 4500);
+    if (!silent) toast('El mensaje quedó guardado, pero WhatsApp todavía no está conectado a la app.', 4500);
+    return false;
   }
+}
+function insertarPago(){
+  const c = clientes.find(x => x.id === chatId); const pg = ajustes.pagos || {};
+  if (!pg.alias_mp){ toast('Cargá tu alias en Bot y ajustes → Datos de pago'); return; }
+  const total = parseNum(c?.monto_presupuesto); const pct = parseNum(pg.sena_pct) || 50;
+  const sena = total ? Math.ceil(total * pct / 100 / 1000) * 1000 : 0;
+  $('cText').value = (pg.texto || '').replace(/\{\{sena_pct\}\}/g, pct).replace(/\{\{sena\}\}/g, sena ? fmt0(sena) : 'a confirmar')
+    .replace(/\{\{alias\}\}/g, pg.alias_mp).replace(/\{\{titular\}\}/g, pg.titular || '').replace(/\{\{cbu\}\}/g, pg.cbu || '') + (pg.cbu ? `\nCBU/CVU: ${pg.cbu}` : '');
+  $('cText').focus();
+}
+
+// ═══════════════ SEGUIMIENTO ═══════════════
+const diasSeg = () => parseNum((ajustes.seguimiento || {}).dias) || 3;
+function paraSeguir(){
+  const now = Date.now(), max = parseNum((ajustes.seguimiento || {}).max) || 2;
+  return clientes.filter(c => c.estado === 'enviado' && (c.seguimientos || 0) < max && (
+    c.seguimiento_at ? new Date(c.seguimiento_at) <= now : new Date(c.enviado_at || c.updated_at || c.created_at).getTime() + diasSeg()*86400000 <= now));
+}
+function renderSeguimiento(){
+  const list = paraSeguir(), box = $('segBox');
+  box.classList.toggle('hidden', !list.length);
+  if (!list.length) return;
+  box.innerHTML = `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><h3 style="margin:0;flex:2">🔔 ${list.length} presupuesto${list.length>1?'s':''} esperando respuesta</h3>
+      <button class="btn pri" style="flex:0" onclick="seguirTodos()">📨 Enviar seguimiento a todos</button></div>`
+    + list.map(c => `<div class="row" style="margin-bottom:6px;flex-wrap:wrap;font-size:12px">
+      <span style="flex:2;min-width:150px;cursor:pointer" onclick="openFicha(${c.id})"><b style="font-weight:600">${esc(c.nombre || c.telefono || '')}</b> · ${esc(c.tipo_trabajo || '')} ${c.monto_presupuesto ? '· ' + fmt0(c.monto_presupuesto) : ''}<br><span class="mut">Enviado hace ${hace(c.enviado_at || c.updated_at)}${c.seguimientos ? ` · ya se le escribió ${c.seguimientos} vez` : ''}</span></span>
+      <button class="btn sm pri" style="flex:0" onclick="seguir(${c.id})">📨 Enviar</button>
+      <button class="btn sm" style="flex:0" onclick="posponer(${c.id})">⏰ +${diasSeg()} días</button>
+      <button class="btn sm red" style="flex:0" onclick="moverEstado(${c.id}, 'perdido')">Perdido</button></div>`).join('');
+}
+function textoSeguimiento(c){
+  const p = plantillas.find(x => x.nombre === 'seguimiento') || plantillas[0];
+  return { texto: (p?.texto || 'Hola {{1}}, ¿pudiste ver el presupuesto?').replace(/\{\{1\}\}/g, (c.nombre || '').split(' ')[0] || ''), tpl: p?.nombre || null };
+}
+async function seguir(id, silent){
+  const c = clientes.find(x => x.id === id); if (!c) return;
+  const { texto, tpl } = textoSeguimiento(c);
+  await sendMsg(id, texto, tpl, true);
+  const patch = { seguimientos: (c.seguimientos || 0) + 1, seguimiento_at: new Date(Date.now() + diasSeg()*86400000).toISOString() };
+  Object.assign(c, patch); await sb.from('clientes').update(patch).eq('id', id);
+  if (!silent){ toast('Seguimiento registrado ✔ (se envía por WhatsApp cuando esté conectado)', 4000); renderSeguimiento(); }
+}
+async function seguirTodos(){
+  const list = paraSeguir(); if (!confirm(`¿Enviar el mensaje de seguimiento a ${list.length} cliente(s)?`)) return;
+  for (const c of list) await seguir(c.id, true);
+  toast(`Seguimiento enviado a ${list.length} cliente(s) ✔`, 4000); renderSeguimiento();
+}
+async function posponer(id){
+  const c = clientes.find(x => x.id === id); const seguimiento_at = new Date(Date.now() + diasSeg()*86400000).toISOString();
+  c.seguimiento_at = seguimiento_at; await sb.from('clientes').update({ seguimiento_at }).eq('id', id); renderSeguimiento();
+}
+
+// ═══════════════ AGENDA ═══════════════
+const TIPO_AG = { relevamiento:'📏 Relevamiento', visita:'👀 Visita', instalacion:'🔧 Instalación', otro:'📌 Otro' };
+const diaKey = d => d.toLocaleDateString('sv-SE');
+function diaTitulo(d){
+  const hoy = diaKey(new Date()), man = diaKey(new Date(Date.now() + 86400000));
+  const k = diaKey(d); if (k === hoy) return 'Hoy'; if (k === man) return 'Mañana';
+  const t = d.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' }); return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function gcalLink(e){
+  const c = clientes.find(x => x.id === e.cliente_id) || {};
+  const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const a = new Date(e.inicio), b = new Date(a.getTime() + (e.duracion_min || 60) * 60000);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(`${TIPO_AG[e.tipo]?.slice(2) || 'Visita'} – ${c.nombre || ''}`)
+    + `&dates=${f(a)}/${f(b)}&location=` + encodeURIComponent(e.direccion || c.direccion || '') + '&details=' + encodeURIComponent([c.telefono, c.tipo_trabajo, c.medidas, e.notas].filter(Boolean).join(' · '));
+}
+function agItem(e){
+  const c = clientes.find(x => x.id === e.cliente_id) || {};
+  const dir = e.direccion || c.direccion;
+  return `<div class="card" style="cursor:default;${e.hecho ? 'opacity:.55' : ''}">
+    <div class="n"><span>${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)}</span><label class="toggle" style="margin:0;font-size:11px"><input type="checkbox" ${e.hecho ? 'checked' : ''} onchange="marcarHecho(${e.id}, this.checked)"> Hecho</label></div>
+    <div class="d" style="-webkit-line-clamp:4"><b style="font-weight:600;color:#ddd;cursor:pointer" onclick="openFicha(${c.id})">${esc(c.nombre || 'Sin cliente')}</b>${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}${c.medidas ? ' · ' + esc(c.medidas) : ''}
+      ${dir ? `<br>📍 <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lat != null && !e.direccion ? c.lat + ',' + c.lng : dir)}">${esc(dir)}</a>${c.km != null ? ` · ${Math.round(c.km)} km` : ''}` : ''}
+      ${e.asignado_a ? `<br>👷 ${esc(e.asignado_a)}` : ''}${e.notas ? `<br>📝 ${esc(e.notas)}` : ''}</div>
+    <div class="m"><button class="btn sm" onclick="editVisita(${e.id})">Editar</button>${c.telefono ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(c.telefono).replace(/\D/g,''))}" style="text-decoration:none">WhatsApp</a>` : ''}
+      <a class="btn sm" target="_blank" rel="noopener" href="${gcalLink(e)}" style="text-decoration:none">📆 Google Calendar</a>
+      ${e.tipo === 'relevamiento' && c.id ? `<button class="btn sm" onclick="location.href='/orden?cliente=${c.id}'">🛠 Orden</button>` : ''}</div></div>`;
+}
+function renderAgenda(){
+  const ver = $('agVer').value, hoy0 = new Date(); hoy0.setHours(0,0,0,0);
+  let list = agenda.slice();
+  if (ver === 'prox') list = list.filter(e => new Date(e.inicio) >= hoy0);
+  if (ver === 'pend') list = list.filter(e => new Date(e.inicio) < hoy0 && !e.hecho);
+  list.sort((a, b) => new Date(a.inicio) - new Date(b.inicio)); if (ver !== 'prox') list.reverse();
+  const grupos = {}; list.forEach(e => { const k = diaKey(new Date(e.inicio)); (grupos[k] ||= []).push(e); });
+  $('agList').innerHTML = Object.entries(grupos).map(([k, es]) => `<h3 style="font-size:13px;margin:14px 0 6px;color:#bbb">${diaTitulo(new Date(es[0].inicio))}</h3>${es.map(agItem).join('')}`).join('')
+    || '<div class="empty">No hay visitas ' + (ver === 'prox' ? 'agendadas' : 'en esta lista') + '. Agendá con “＋ Visita” o desde la ficha del cliente.</div>';
+}
+function renderFichaAgenda(){
+  const list = agenda.filter(e => e.cliente_id === fc.id).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
+  $('fAgenda').innerHTML = list.map(e => `<div style="margin-bottom:4px">${e.hecho ? '✅' : '🗓'} ${new Date(e.inicio).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)} <a href="#" onclick="editVisita(${e.id});return false">editar</a></div>`).join('') || 'Sin visitas agendadas';
+}
+let agEdit = null;
+function fillAgClientes(){ $('agCli').innerHTML = '<option value="">— Sin cliente —</option>' + clientes.filter(c => c.nombre || c.telefono).map(c => `<option value="${c.id}">${esc(c.nombre || c.telefono)}${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}</option>`).join(''); }
+function agCliChange(){ const c = clientes.find(x => x.id === +$('agCli').value); if (c && !$('agDir').value) $('agDir').value = c.direccion || ''; }
+function nuevaVisita(pre){
+  agEdit = null; fillAgClientes();
+  $('agTitle').textContent = 'Agendar visita'; $('agCli').value = pre.cliente_id || ''; $('agTipo').value = pre.tipo || 'relevamiento';
+  const man = new Date(Date.now() + 86400000); $('agFecha').value = diaKey(man); $('agHora').value = '09:00'; $('agDur').value = '60';
+  $('agDir').value = ''; agCliChange(); $('agQuien').value = ''; $('agNotas').value = ''; $('agDel').classList.add('hidden');
+  $('agModal').classList.add('on');
+}
+function editVisita(id){
+  const e = agenda.find(x => x.id === id); if (!e) return; agEdit = e; fillAgClientes();
+  const d = new Date(e.inicio);
+  $('agTitle').textContent = 'Editar visita'; $('agCli').value = e.cliente_id || ''; $('agTipo').value = e.tipo; $('agFecha').value = diaKey(d);
+  $('agHora').value = d.toTimeString().slice(0,5); $('agDur').value = String(e.duracion_min || 60); $('agDir').value = e.direccion || '';
+  $('agQuien').value = e.asignado_a || ''; $('agNotas').value = e.notas || ''; $('agDel').classList.remove('hidden');
+  $('agModal').classList.add('on');
+}
+async function saveVisita(){
+  if (!$('agFecha').value){ toast('Elegí el día'); return; }
+  const row = { cliente_id: +$('agCli').value || null, tipo: $('agTipo').value, inicio: new Date($('agFecha').value + 'T' + ($('agHora').value || '09:00')).toISOString(),
+    duracion_min: +$('agDur').value, direccion: $('agDir').value.trim() || null, asignado_a: $('agQuien').value.trim() || null, notas: $('agNotas').value.trim() || null };
+  const r = agEdit ? await sb.from('agenda').update(row).eq('id', agEdit.id).select().single() : await sb.from('agenda').insert(row).select().single();
+  if (r.error){ toast('Error: ' + r.error.message); return; }
+  if (agEdit) Object.assign(agEdit, r.data); else agenda.push(r.data);
+  $('agModal').classList.remove('on'); toast('Visita agendada ✔'); refreshView(); if (fc) renderFichaAgenda();
+}
+async function delVisita(){
+  if (!agEdit || !confirm('¿Borrar esta visita?')) return;
+  await sb.from('agenda').delete().eq('id', agEdit.id); agenda = agenda.filter(e => e.id !== agEdit.id);
+  $('agModal').classList.remove('on'); refreshView(); if (fc) renderFichaAgenda();
+}
+async function marcarHecho(id, v){
+  const e = agenda.find(x => x.id === id); e.hecho = v;
+  await sb.from('agenda').update({ hecho:v }).eq('id', id); renderAgenda();
+  if (v && e.tipo === 'relevamiento' && e.cliente_id && confirm('Relevamiento hecho ✔ ¿Armamos la orden de trabajo ahora?')) location.href = '/orden?cliente=' + e.cliente_id;
+}
+function abrirOrden(){ if (!fc) return; const id = fc.id; if (dirty) saveFicha().then(() => location.href = '/orden?cliente=' + id); else location.href = '/orden?cliente=' + id; }
+
+// ═══════════════ PRECIOS ═══════════════
+const prCfg = () => ({ margen: 1500, redondeo: 500, dias_aviso: 15, ...(ajustes.precios || {}) });
+function precioVenta(base){
+  const c = prCfg(), r = parseNum(c.redondeo) || 1;
+  return base ? Math.ceil((parseNum(base) + parseNum(c.margen)) / r) * r : 0;
+}
+function renderPrecios(){
+  const c = prCfg();
+  $('prMargen').value = c.margen; $('prRed').value = c.redondeo; $('prDias').value = c.dias_aviso;
+  $('prEj').textContent = `Proveedor $11.765 → + ${fmt0(c.margen)} → redondeado a ${fmt0(c.redondeo)} → ${fmt0(precioVenta(11765))}`;
+  const q = norm($('prQ').value), lim = Date.now() - (parseNum(c.dias_aviso) || 15) * 86400000;
+  const list = precios.filter(p => !q || norm(p.nombre + ' ' + (p.proveedor || '')).includes(q));
+  $('prList').innerHTML = list.map(p => { const viejo = new Date(p.actualizado_at) < lim;
+    return `<tr><td><input value="${esc(p.nombre)}" onchange="updPrecio(${p.id}, 'nombre', this.value)" style="padding:6px 8px"></td>
+      <td class="hm">${esc(p.proveedor || '')}</td>
+      <td class="n"><input value="${p.precio_base}" inputmode="decimal" onchange="updPrecio(${p.id}, 'precio_base', parseNum(this.value))" style="padding:6px 8px;max-width:120px;text-align:right"></td>
+      <td class="n"><b class="pos">${fmt0(precioVenta(p.precio_base))}</b></td>
+      <td class="hm"><span class="chip ${viejo ? 'warn' : 'ok'}">${viejo ? '⚠ ' : ''}${fecha(p.actualizado_at)}</span></td>
+      <td style="width:30px"><button class="btn sm" onclick="delPrecio(${p.id})">✕</button></td></tr>`; }).join('')
+    || '<tr><td colspan="6" class="empty">Todavía no hay materiales. Cargalos de a uno o pegá la lista entera en “Cargar o actualizar muchos”.</td></tr>';
+}
+async function savePrCfg(){
+  ajustes.precios = { ...prCfg(), margen: parseNum($('prMargen').value), redondeo: parseNum($('prRed').value) || 1, dias_aviso: parseNum($('prDias').value) || 15 };
+  await sb.from('ajustes').upsert({ clave:'precios', valor: ajustes.precios }); renderPrecios(); toast('Regla guardada');
+}
+async function nuevoPrecio(){
+  const nombre = prompt('Nombre del material (ej. Caño 60x40x1.2):'); if (!nombre) return;
+  const base = parseNum(prompt('Precio del proveedor $:') || 0);
+  const { data, error } = await sb.from('precios').insert({ nombre: nombre.trim(), precio_base: base, proveedor: 'Alumetal' }).select().single();
+  if (error){ toast('Error: ' + error.message); return; } precios.push(data); renderPrecios();
+}
+async function updPrecio(id, k, v){
+  const p = precios.find(x => x.id === id); const patch = { [k]: v }; if (k === 'precio_base') patch.actualizado_at = new Date().toISOString();
+  Object.assign(p, patch); const { error } = await sb.from('precios').update(patch).eq('id', id); toast(error ? 'Error: ' + error.message : 'Precio actualizado'); renderPrecios();
+}
+async function delPrecio(id){ if (!confirm('¿Borrar este material de la lista?')) return; await sb.from('precios').delete().eq('id', id); precios = precios.filter(p => p.id !== id); renderPrecios(); }
+async function importarPrecios(){
+  const prov = $('prProv').value.trim() || null;
+  const filas = $('prImp').value.split('\n').map(l => l.split(/\t|;|\s{2,}/).map(x => x.trim()).filter(Boolean)).filter(f => f.length >= 2);
+  let nuevos = 0, act = 0;
+  for (const f of filas){
+    const precio = parseNum(f[f.length - 1]); const nombre = f.slice(0, -1).join(' ');
+    if (!nombre || !precio || /^material/i.test(nombre)) continue;
+    const ex = precios.find(p => norm(p.nombre) === norm(nombre) && (p.proveedor || '') === (prov || ''));
+    if (ex){ const patch = { precio_base: precio, actualizado_at: new Date().toISOString() }; await sb.from('precios').update(patch).eq('id', ex.id); Object.assign(ex, patch); act++; }
+    else { const { data } = await sb.from('precios').insert({ nombre, precio_base: precio, proveedor: prov }).select().single(); if (data){ precios.push(data); nuevos++; } }
+  }
+  $('prImp').value = ''; renderPrecios(); toast(`${nuevos} nuevos · ${act} actualizados`, 3500);
+}
+
+// ═══════════════ AJUSTES: pagos y seguimiento ═══════════════
+async function savePagos(){
+  ajustes.pagos = { alias_mp: $('pgAlias').value.trim(), titular: $('pgTitular').value.trim(), cbu: $('pgCbu').value.trim(), sena_pct: parseNum($('pgPct').value) || 50, texto: $('pgTexto').value.trim() };
+  const { error } = await sb.from('ajustes').upsert({ clave:'pagos', valor: ajustes.pagos }); toast(error ? 'Error: ' + error.message : 'Datos de pago guardados ✔');
+}
+async function saveSeg(){
+  ajustes.seguimiento = { dias: parseNum($('sgDias').value) || 3, max: parseNum($('sgMax').value) || 2, automatico: $('sgAuto').checked };
+  const { error } = await sb.from('ajustes').upsert({ clave:'seguimiento', valor: ajustes.seguimiento }); toast(error ? 'Error: ' + error.message : 'Guardado ✔');
+}
+
+// ═══════════════ DICTAR MOVIMIENTOS ═══════════════
+let dRec = null;
+function dictarMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast('Usá el micrófono del teclado del celu'); $('dcText').focus(); return; }
+  if (dRec){ dRec.stop(); return; }
+  dRec = new SR(); dRec.lang = 'es-AR'; dRec.interimResults = true; dRec.continuous = true;
+  const base = $('dcText').value ? $('dcText').value.trim() + ' ' : '';
+  dRec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + ' '; $('dcText').value = base + t; };
+  dRec.onend = () => { dRec = null; $('dcMic').textContent = '🎤 Hablar'; };
+  dRec.start(); $('dcMic').textContent = '⏹ Parar';
+}
+async function apiAI(payload){
+  const r = await fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim() }, body: JSON.stringify(payload) });
+  if (r.status === 401){ const pin = prompt('Ingresá el PIN de la app:'); if (pin){ localStorage.setItem('forvik_pin', pin.trim()); return apiAI(payload); } throw new Error('Falta el PIN'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error de la IA'); return j;
+}
+async function procesarDictado(){
+  const texto = $('dcText').value.trim(); if (!texto) return;
+  if (dRec) dRec.stop();
+  $('dcBtn').disabled = true; $('dcBtn').textContent = 'Pensando...';
+  try {
+    const j = await apiAI({ modo:'movimiento', texto, cuentas: cuentas.filter(c => c.activa).map(c => `${c.nombre} (${c.tipo})`), categorias: [...CAT_ING, ...CAT_EGR, ...CAT_PER], clientes: clientes.filter(c => c.nombre).map(c => c.nombre) });
+    const cuenta = n => cuentas.find(c => n && norm(n).startsWith(norm(c.nombre)))?.id;
+    const cli = clientes.find(c => j.cliente && norm(c.nombre) === norm(j.cliente));
+    $('dictModal').classList.remove('on'); $('dcText').value = '';
+    nuevoMov(j.tipo || 'egreso', { monto: j.monto, descripcion: j.descripcion || '', categoria: j.categoria, cliente_id: cli?.id });
+    if (cuenta(j.cuenta)) $('mvCuenta').value = cuenta(j.cuenta);
+    if (cuenta(j.cuenta_destino)) $('mvDest').value = cuenta(j.cuenta_destino);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '')) $('mvFecha').value = j.fecha;
+    toast('Revisá y tocá Guardar', 3000);
+  } catch(e){ toast('No se pudo: ' + e.message, 4000); }
+  $('dcBtn').disabled = false; $('dcBtn').textContent = '✨ Cargar';
 }
 
 // ═══════════════ ESTADÍSTICAS ═══════════════
@@ -997,8 +1358,8 @@ const inR = (iso, [a, b]) => { if (!iso) return false; const d = new Date(iso); 
 function renderStats(){
   const R = rango();
   const nuevos = clientes.filter(c => inR(c.created_at, R));
-  const enviados = nuevos.filter(c => ['enviado','cerrado','perdido'].includes(c.estado) || c.monto_presupuesto);
-  const cerrados = clientes.filter(c => c.estado === 'cerrado' && inR(c.cerrado_at || c.updated_at, R));
+  const enviados = nuevos.filter(c => ['enviado','perdido', ...VENDIDO].includes(c.estado) || c.monto_presupuesto);
+  const cerrados = clientes.filter(c => VENDIDO.includes(c.estado) && inR(c.cerrado_at || c.updated_at, R));
   const facturado = cerrados.reduce((s, c) => s + parseNum(c.monto_cerrado || c.monto_presupuesto), 0);
   const costoMat = cerrados.reduce((s, c) => s + parseNum(c.costo_materiales), 0);
   const ganancia = facturado - costoMat;
@@ -1009,21 +1370,26 @@ function renderStats(){
   $('kpis').innerHTML =
     k('Consultas nuevas', nuevos.length) +
     k('Presupuestos enviados', enviados.length) +
-    k('Trabajos cerrados', cerrados.length, enviados.length ? `${tasa.toFixed(0)}% de cierre` : '') +
+    k('Trabajos vendidos', cerrados.length, enviados.length ? `${tasa.toFixed(0)}% de cierre` : '') +
     k('Facturado', fmt0(facturado), cerrados.length ? `Promedio ${fmt0(facturado/cerrados.length)}` : '') +
     k('Ganancia', fmt0(ganancia), facturado ? `${(ganancia/facturado*100).toFixed(0)}% · cobrado − materiales` : 'cobrado − materiales') +
     k('Inversión publicidad', fmt0(inversion)) +
     k('Costo por consulta', nuevos.length && inversion ? fmt0(inversion/nuevos.length) : '—') +
     k('Costo por trabajo', cerrados.length && inversion ? fmt0(inversion/cerrados.length) : '—') +
     k('Retorno publicidad', inversion ? (facturado/inversion).toFixed(1).replace('.',',') + 'x' : '—', inversion ? 'facturado ÷ inversión' : '');
-  const etapas = [['Consultas', nuevos.length], ['Con datos completos', nuevos.filter(c => ['listo','enviado','cerrado'].includes(c.estado) || c.datos_completos).length],
-                  ['Presupuesto enviado', enviados.length], ['Cerrados', cerrados.length]];
+  const etapas = [['Consultas', nuevos.length], ['Con datos completos', nuevos.filter(c => ['listo','enviado', ...VENDIDO].includes(c.estado) || c.datos_completos).length],
+                  ['Presupuesto enviado', enviados.length], ['Vendidos', cerrados.length]];
   const mx = Math.max(1, ...etapas.map(e => e[1]));
   $('funnel').innerHTML = etapas.map(([t, v]) => `<div class="fbar"><span>${t}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><span class="v">${v}</span></div>`).join('')
     + (nuevos.filter(c => c.estado === 'perdido').length ? `<div class="mut" style="font-size:11px;margin-top:6px">Perdidos: ${nuevos.filter(c => c.estado === 'perdido').length}. Motivos: ${esc([...new Set(nuevos.filter(c => c.estado==='perdido' && c.motivo_perdido).map(c => c.motivo_perdido))].join(', ') || 'sin cargar')}</div>` : '');
+  const camp = {};
+  nuevos.forEach(c => { const k = c.campana || c.anuncio_titulo || c.origen || 'Sin dato'; (camp[k] ||= { n:0, v:0, f:0 }).n++; });
+  cerrados.forEach(c => { const k = c.campana || c.anuncio_titulo || c.origen || 'Sin dato'; const x = (camp[k] ||= { n:0, v:0, f:0 }); x.v++; x.f += parseNum(c.monto_cerrado || c.monto_presupuesto); });
+  $('sCamp').innerHTML = Object.entries(camp).sort((a, b) => b[1].f - a[1].f || b[1].n - a[1].n).map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${x.n}</td><td class="n">${x.v}</td><td class="n hm">${x.n ? Math.round(x.v/x.n*100) + '%' : '—'}</td><td class="n">${fmt0(x.f)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty">Sin datos en este período</td></tr>';
   $('sCerrados').innerHTML = cerrados.map(c => { const cob = parseNum(c.monto_cerrado || c.monto_presupuesto), m = parseNum(c.costo_materiales);
     return `<tr onclick="openFicha(${c.id})"><td>${esc(c.nombre || '')}</td><td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td><td class="n">${fmt0(cob)}</td><td class="n hm">${m ? fmt0(m) : '—'}</td><td class="n" style="color:var(--acc)">${fmt0(cob - m)}</td></tr>`; }).join('')
-    || '<tr><td colspan="5" class="empty">Sin trabajos cerrados en este período</td></tr>';
+    || '<tr><td colspan="5" class="empty">Sin trabajos vendidos en este período</td></tr>';
   $('gList').innerHTML = [...pubMovs.map(m => ({ f:m.fecha, c:m.descripcion, m:m.monto })), ...gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).map(g => ({ f:g.fecha, c:g.campana, m:g.monto }))]
     .map(g => `<tr><td>${fecha(g.f + 'T12:00:00')}</td><td>${esc(g.c || '')}</td><td class="n">${fmt0(g.m)}</td></tr>`).join('')
     || `<tr><td class="empty">${rol === 'admin' ? 'Sin gastos de publicidad en este período' : 'Lo carga un administrador en Finanzas'}</td></tr>`;
@@ -1036,6 +1402,8 @@ function renderAjustes(){
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
   const t = ajustes.taller || {};
   $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
+  const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgTexto').value = pg.texto || '';
+  const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 2; $('sgAuto').checked = !!sg.automatico;
   renderTpls(); renderCanales();
   if (rol === 'admin') renderEquipo();
 }
@@ -1173,7 +1541,7 @@ function renderFinanzas(){
   $('fiCats').innerHTML = cats.map(([c, v]) => `<div class="fbar"><span style="font-size:11px">${esc(c)}</span><div class="bar"><i style="width:${v/mx*100}%;background:${esPersonal(c) ? '#5a4a22' : '#5a2a2a'}"></i></div><span class="v" style="font-size:11px">${fmt0(v)}</span></div>`).join('') || '<div class="mut" style="font-size:12px">Sin gastos este mes</div>';
   // por cobrar
   const cobrado = {}; movs.filter(m => m.tipo === 'ingreso' && m.cliente_id).forEach(m => { cobrado[m.cliente_id] = (cobrado[m.cliente_id] || 0) + parseNum(m.monto); });
-  const pend = clientes.filter(c => c.estado === 'cerrado').map(c => ({ c, total: parseNum(c.monto_cerrado || c.monto_presupuesto), cob: cobrado[c.id] || 0 }))
+  const pend = clientes.filter(c => VENDIDO.includes(c.estado)).map(c => ({ c, total: parseNum(c.monto_cerrado || c.monto_presupuesto), cob: cobrado[c.id] || 0 }))
     .map(x => ({ ...x, falta: x.total - x.cob })).filter(x => x.falta > 0.5).sort((a, b) => b.falta - a.falta);
   $('fiCobrar').innerHTML = pend.length ? pend.map(x => `<div class="row" style="margin-bottom:6px;font-size:12px">
       <span style="flex:2"><b style="font-weight:600">${esc(x.c.nombre || 'Sin nombre')}</b><br><span class="mut">${esc(x.c.tipo_trabajo || '')} · cobrado ${fmt0(x.cob)} de ${fmt0(x.total)}</span></span>

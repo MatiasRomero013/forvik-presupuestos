@@ -418,6 +418,7 @@ button{ font-family:'Poppins',sans-serif; }
   <div id="matRows"></div>
   <datalist id="catalogo"></datalist>
   <button class="btn-add" onclick="addMat(true)">+ Agregar material</button>
+  <button class="btn-add" id="btnActPrecios" style="display:none;border-style:solid;border-color:#2f4a39;color:#a8d5b5" onclick="actualizarPrecios()">🔄 Actualizar precios con la lista</button>
   <div class="mat-sum"><span id="matCount">0 materiales</span><span>Total: <b id="matTotalEd">$0</b></span></div>
 
   <h3>Precios</h3>
@@ -1446,10 +1447,39 @@ async function vincularPresupuesto(presId){
 async function marcarEnviado(){
   if (!clienteCRM) return;
   if (!currentId){ await savePresupuesto(false); if (!currentId) return; }
-  const patch = { estado:'enviado', bot_activo:false, updated_at: new Date().toISOString() };
+  let dias = 3;
+  try { const { data: a } = await sb().from('ajustes').select('valor').eq('clave', 'seguimiento').single(); dias = parseNum(a?.valor?.dias) || 3; } catch(e){}
+  const patch = { estado:'enviado', bot_activo:false, updated_at: new Date().toISOString(), enviado_at: new Date().toISOString(), seguimiento_at: new Date(Date.now() + dias*86400000).toISOString(), seguimientos: 0 };
   const { error } = await sb().from('clientes').update(patch).eq('id', clienteCRM.id);
   if (error){ toast('Error: ' + error.message); return; }
   Object.assign(clienteCRM, patch); toast('Cliente movido a “Presupuesto enviado” ✔');
+}
+
+// ════════════════════ LISTA DE PRECIOS (CRM) ════════════════════
+let listaPrecios = null, prCfgIdx = { margen:1500, redondeo:500, dias_aviso:15 };
+async function cargarListaPrecios(){
+  const c = sb(); if (!c) return;
+  const { data: ses } = await c.auth.getSession(); if (!ses.session) return;
+  const [pr, cf] = await Promise.all([ c.from('precios').select('*').limit(5000), c.from('ajustes').select('valor').eq('clave', 'precios').maybeSingle() ]);
+  if (pr.error || !pr.data?.length) return;
+  prCfgIdx = { ...prCfgIdx, ...(cf.data?.valor || {}) };
+  const venta = b => { const r = parseNum(prCfgIdx.redondeo) || 1; return Math.ceil((parseNum(b) + parseNum(prCfgIdx.margen)) / r) * r; };
+  listaPrecios = pr.data.filter(p => p.activo !== false);
+  for (const p of listaPrecios) catalog.set(normName(p.nombre), { nombre: p.nombre, precioUnit: venta(p.precio_base), fecha: p.actualizado_at, lista: true });
+  $('catalogo').innerHTML = [...catalog.values()].map(c => `<option value="${esc(c.nombre)}">`).join('');
+  $('btnActPrecios').style.display = 'block';
+}
+function actualizarPrecios(){
+  let n = 0, viejos = [], sin = [];
+  const lim = Date.now() - (parseNum(prCfgIdx.dias_aviso) || 15) * 86400000;
+  mats.forEach(m => {
+    if (!(m.nombre || '').trim() || /^gastos?|mano de obra/i.test(m.nombre)) return;
+    const c = precioCatalogo(m.nombre);
+    if (c && c.lista){ if (parseNum(m.precioUnit) !== c.precioUnit){ m.precioUnit = c.precioUnit; n++; } m._sinPrecio = false; if (new Date(c.fecha) < lim) viejos.push(m.nombre); }
+    else sin.push(m.nombre);
+  });
+  renderMatRows();
+  toast(`${n} precio(s) actualizados` + (viejos.length ? ` · ⚠ ${viejos.length} con precio viejo en la lista` : '') + (sin.length ? ` · ${sin.length} no están en la lista` : ''), 5000);
 }
 
 // ════════════════════ INIT ════════════════════
@@ -1476,6 +1506,7 @@ async function init(){
   await waitLibs();
   await loadConfig();
   await loadSaved();
+  await cargarListaPrecios();
   const qCli = +new URLSearchParams(location.search).get('cliente');
   if (qCli) await cargarClienteCRM(qCli, true);
   else if (draft?.clienteCRM) await cargarClienteCRM(draft.clienteCRM, false);

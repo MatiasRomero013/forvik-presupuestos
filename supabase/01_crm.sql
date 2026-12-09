@@ -237,3 +237,83 @@ create policy "admin" on movimientos for all to authenticated using (es_admin())
 insert into cuentas (nombre, tipo, orden)
 select * from (values ('Santander','banco',1), ('Mercado Pago','billetera',2), ('Efectivo','efectivo',3), ('Tarjeta de crédito','tarjeta',4)) v(nombre, tipo, orden)
 where not exists (select 1 from cuentas);
+
+-- ════════════════════════════════════════════════════════════════
+-- ETAPA 2: campañas, seguimiento, agenda, órdenes de trabajo, precios
+-- ════════════════════════════════════════════════════════════════
+alter table clientes add column if not exists campana        text;   -- campaña / anuncio que lo trajo
+alter table clientes add column if not exists anuncio_id     text;
+alter table clientes add column if not exists anuncio_titulo text;
+alter table clientes add column if not exists enviado_at     timestamptz;
+alter table clientes add column if not exists seguimiento_at timestamptz;  -- cuándo toca el próximo seguimiento
+alter table clientes add column if not exists seguimientos   int not null default 0;
+alter table clientes add column if not exists aceptado_at    timestamptz;
+-- estados: nuevo · datos · listo · enviado · aceptado · produccion · terminado · perdido
+update clientes set estado = 'terminado' where estado = 'cerrado';
+
+-- Agenda (visitas, relevamientos, instalaciones)
+create table if not exists agenda (
+  id          bigint generated always as identity primary key,
+  cliente_id  bigint references clientes(id) on delete cascade,
+  tipo        text not null default 'relevamiento',   -- relevamiento · visita · instalacion · otro
+  inicio      timestamptz not null,
+  duracion_min int default 60,
+  direccion   text,
+  notas       text,
+  hecho       boolean not null default false,
+  asignado_a  text,
+  created_at  timestamptz default now()
+);
+create index if not exists agenda_inicio_idx on agenda(inicio);
+
+-- Órdenes de trabajo
+create table if not exists ordenes (
+  id             bigint generated always as identity primary key,
+  cliente_id     bigint references clientes(id) on delete cascade,
+  presupuesto_id bigint,
+  estado         text not null default 'pendiente',    -- pendiente · en_proceso · terminada
+  medidas        text,          -- lo que se midió en el relevamiento
+  notas          text,
+  compras        jsonb not null default '[]',   -- [{material, cantidad, unidad, proveedor, comprado}]
+  cortes         jsonb not null default '[]',   -- [{perfil, largo_mm, cantidad, nota}]
+  largo_barra_mm int not null default 6000,
+  created_at     timestamptz default now(),
+  updated_at     timestamptz default now()
+);
+create unique index if not exists ordenes_cliente_idx on ordenes(cliente_id);
+
+-- Lista de precios de materiales
+create table if not exists precios (
+  id            bigint generated always as identity primary key,
+  nombre        text not null,
+  proveedor     text default 'Alumetal',
+  codigo        text,
+  unidad        text default 'u',
+  precio_base   numeric not null default 0,   -- lo que cobra el proveedor
+  actualizado_at timestamptz default now(),
+  activo        boolean not null default true,
+  created_at    timestamptz default now()
+);
+create unique index if not exists precios_nombre_prov_idx on precios(lower(nombre), coalesce(proveedor,''));
+
+alter table agenda  enable row level security;
+alter table ordenes enable row level security;
+alter table precios enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['agenda','ordenes','precios'] loop
+    execute format('drop policy if exists "equipo" on %I', t);
+    execute format('create policy "equipo" on %I for all to authenticated using (true) with check (true)', t);
+  end loop;
+end $$;
+
+insert into ajustes (clave, valor) values
+  ('precios',     '{"margen": 1500, "redondeo": 500, "dias_aviso": 15}'),
+  ('pagos',       '{"alias_mp": "", "titular": "", "cbu": "", "sena_pct": 50, "texto": "Para confirmar el trabajo se abona una seña del {{sena_pct}}% ({{sena}}). Podés transferir al alias {{alias}} a nombre de {{titular}}. Cuando transfieras, mandanos el comprobante por acá 🙌"}'),
+  ('seguimiento', '{"dias": 3, "max": 2, "automatico": false}')
+on conflict (clave) do nothing;
+
+-- El bot también pide días y horarios para la visita cuando el cliente acepta
+update ajustes set valor = jsonb_set(valor, '{reglas}', (valor->'reglas') || '["Si el cliente acepta el presupuesto, pedirle qué días y en qué horario podemos pasar a hacer el relevamiento (medición) y avisar que lo confirmamos.", "Si pide cómo pagar, pasarle los datos de pago configurados."]'::jsonb)
+where clave = 'bot' and not (valor->'reglas')::text like '%relevamiento (medición)%';

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="/assets/logo.png">
+<title>Forvik – Orden de trabajo</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+@font-face { font-family:'Poppins'; font-weight:900; font-display:swap; src:url('/assets/fonts/Poppins-Black.woff2') format('woff2'); }
+@font-face { font-family:'Poppins'; font-weight:600; font-display:swap; src:url('/assets/fonts/Poppins-SemiBold.woff2') format('woff2'); }
+@font-face { font-family:'Poppins'; font-weight:300; font-display:swap; src:url('/assets/fonts/Poppins-Light.woff2') format('woff2'); }
+:root{ --bg:#141414; --panel:#1c1c1c; --line:#333; --txt:#eee; --mut:#8d8d8d; --acc:#a8d5b5; --warn:#e6a23c; --bad:#e74c3c; }
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body{ font-family:'Poppins',system-ui,sans-serif; font-weight:300; background:var(--bg); color:var(--txt); font-size:13px; padding-bottom:40px; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; font-size:13px; width:100%; padding:8px 9px; background:#2a2a2a; border:1px solid #444; border-radius:7px; color:var(--txt); }
+textarea{ resize:vertical; min-height:70px; }
+.btn{ background:#333; border:1px solid #555; color:#ddd; border-radius:7px; padding:8px 12px; font-size:12px; white-space:nowrap; text-decoration:none; display:inline-block; }
+.btn:hover{ background:#444; color:#fff; }
+.btn.pri{ background:#2b5a3c; border-color:#2b5a3c; color:#fff; font-weight:600; }
+.btn.sm{ padding:4px 8px; font-size:11px; }
+.btn[disabled]{ opacity:.5; }
+.mut{ color:var(--mut); }
+.top{ display:flex; align-items:center; gap:10px; padding:10px 16px; background:#0e0e0e; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; flex-wrap:wrap; }
+.top h1{ font-size:15px; font-weight:900; letter-spacing:1px; flex:1; min-width:180px; }
+.wrap{ max-width:1100px; margin:0 auto; padding:14px; }
+.panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+.panel h3{ font-size:13px; font-weight:600; margin-bottom:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.panel h3 .sp{ flex:1; }
+.grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+label.l{ display:block; font-size:11px; color:var(--mut); margin:6px 0 3px; }
+table{ width:100%; border-collapse:collapse; }
+th{ text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:var(--mut); padding:6px; border-bottom:1px solid var(--line); font-weight:600; }
+td{ padding:4px 6px; border-bottom:1px solid #262626; vertical-align:middle; }
+td input{ padding:6px 7px; }
+td.ck{ width:34px; text-align:center; } td.ck input{ width:18px; height:18px; accent-color:#4caf50; }
+td.x{ width:30px; }
+tr.done td input[type=text]{ text-decoration:line-through; color:#888; }
+.bar{ display:flex; height:26px; border-radius:5px; overflow:hidden; background:#3a2020; margin:3px 0 8px; border:1px solid #444; }
+.bar i{ display:flex; align-items:center; justify-content:center; font-style:normal; font-size:10px; color:#fff; background:#2b5a3c; border-right:2px solid #141414; overflow:hidden; white-space:nowrap; }
+.bar i:nth-child(even){ background:#346f49; }
+.chip{ display:inline-block; font-size:10px; padding:2px 7px; border-radius:20px; background:#333; color:#ccc; }
+.chip.ok{ background:#1f3a2a; color:var(--acc); } .chip.warn{ background:#3d2f14; color:var(--warn); }
+.fotos{ display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
+.fotos div{ position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; background:#111; }
+.fotos img{ width:100%; height:100%; object-fit:cover; }
+.fotos span{ position:absolute; left:4px; bottom:4px; }
+#toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#000; color:#fff; padding:10px 16px; border-radius:8px; font-size:12px; z-index:100; opacity:0; transition:opacity .25s; pointer-events:none; border:1px solid #333; max-width:90vw; text-align:center; }
+#toast.on{ opacity:1; }
+.print-head{ display:none; }
+@media (max-width:760px){
+  input,textarea,select{ font-size:16px; }
+  .grid{ grid-template-columns:1fr; }
+  .tcomp td:nth-child(3), .tcomp th:nth-child(3){ display:none; }
+}
+@media print{
+  body{ background:#fff; color:#000; font-size:11px; padding:0; }
+  .top, .noprint, button, .btn{ display:none !important; }
+  .wrap{ max-width:none; padding:0; }
+  .panel{ background:#fff; border:1px solid #bbb; break-inside:avoid; }
+  input,textarea,select{ background:#fff; border:none; color:#000; padding:2px 0; font-size:11px; }
+  textarea{ min-height:0; resize:none; }
+  .mut{ color:#555; } th{ color:#333; }
+  .bar{ background:#f3d6d6; border-color:#999; } .bar i{ background:#bfe3c9 !important; color:#000; border-right:2px solid #fff; }
+  .print-head{ display:flex; align-items:center; gap:12px; border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:10px; }
+  .print-head img{ width:42px; } .print-head b{ font-size:18px; font-weight:900; letter-spacing:4px; }
+  @page{ size:A4; margin:12mm; }
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="btn" href="/crm#embudo">← CRM</a>
+  <h1>🛠 Orden de trabajo <span class="mut" id="tCli" style="font-weight:300"></span></h1>
+  <select id="estado" style="width:auto" onchange="cambiarEstado()"><option value="pendiente">⏳ Pendiente</option><option value="en_proceso">🔥 En proceso</option><option value="terminada">✅ Terminada</option></select>
+  <button class="btn" onclick="window.print()">🖨 Imprimir / PDF</button>
+  <button class="btn pri" id="bSave" onclick="guardar()">💾 Guardar</button>
+</div>
+<div class="wrap" id="wrap"><div class="panel mut">Cargando...</div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+function parseNum(v){ if (typeof v === 'number') return v; let s = String(v ?? '').trim().replace(/[$\s]/g,''); if (!s) return 0;
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,'');
+  else if (s.includes(',')) s = s.replace(',','.'); const n = parseFloat(s); return isFinite(n) ? n : 0; }
+function toast(m, ms=2600){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), ms); }
+function compressImage(file, maxSide=1600, q=0.85){ return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = e => { const img = new Image(); img.onerror = rej; img.onload = () => {
+  const k = Math.min(1, maxSide/Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+  const x = c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height); c.toBlob(b => b ? res(b) : rej(new Error('img')), 'image/jpeg', q); }; img.src = e.target.result; }; r.readAsDataURL(file); }); }
+
+let sb, cli, orden, pres = null, dirty = false;
+const KERF = 3; // mm que se pierden por corte
+
+async function boot(){
+  await new Promise(r => { const h = setInterval(() => { if (window.supabase){ clearInterval(h); r(); } }, 40); });
+  sb = supabase.createClient('https://jgnuriuppcejiwpgdpib.supabase.co', 'sb_publishable_VCYV5tMANEI7JUm-grFRzA_Qnd12EH_');
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session){ location.href = '/crm'; return; }
+  const id = +new URLSearchParams(location.search).get('cliente');
+  const { data: c, error } = await sb.from('clientes').select('*').eq('id', id).single();
+  if (error || !c){ $('wrap').innerHTML = '<div class="panel">No encontré el cliente.</div>'; return; }
+  cli = c;
+  if (cli.presupuesto_id){ const { data: p } = await sb.from('presupuestos').select('data').eq('id', cli.presupuesto_id).single(); pres = p?.data || null; }
+  const { data: o } = await sb.from('ordenes').select('*').eq('cliente_id', id).maybeSingle();
+  if (o) orden = o;
+  else {
+    const compras = (pres?.mats || []).filter(m => (m.nombre||'').trim() && !/^gastos?/i.test(m.nombre) && !/mano de obra/i.test(m.nombre))
+      .map(m => ({ material: m.nombre, cantidad: parseNum(m.cantidad), unidad:'', proveedor:'Alumetal', comprado:false }));
+    const ins = await sb.from('ordenes').insert({ cliente_id: id, presupuesto_id: cli.presupuesto_id || null, compras, cortes: [], medidas: cli.medidas || '' }).select().single();
+    if (ins.error){ $('wrap').innerHTML = `<div class="panel">Error: ${esc(ins.error.message)}<br>¿Corriste el último SQL en Supabase?</div>`; return; }
+    orden = ins.data;
+    if (!['produccion','terminado'].includes(cli.estado)) await sb.from('clientes').update({ estado:'produccion', bot_activo:false }).eq('id', id);
+    toast('Orden creada a partir del presupuesto ✔');
+  }
+  orden.estado ||= 'pendiente'; orden.compras ||= []; orden.cortes ||= []; orden.largo_barra_mm ||= 6000;
+  render();
+}
+
+function render(){
+  $('tCli').textContent = '· ' + (cli.nombre || cli.telefono || '');
+  $('estado').value = orden.estado;
+  const trabajo = pres?.nombreTrabajo || [cli.tipo_trabajo, cli.medidas].filter(Boolean).join(' ');
+  $('wrap').innerHTML = `
+  <div class="print-head"><img src="/assets/logo.png"><div><b>FORVIK</b><div>Orden de trabajo · ${esc(cli.nombre || '')} · ${new Date().toLocaleDateString('es-AR')}</div></div></div>
+  <div class="grid">
+    <div class="panel"><h3>👤 Cliente</h3>
+      <div><b style="font-weight:600">${esc(cli.nombre || '')}</b> ${cli.telefono ? '· ' + esc(cli.telefono) : ''}</div>
+      <div class="mut">${esc(trabajo)}</div>
+      ${cli.direccion ? `<div>📍 ${esc(cli.direccion)}${cli.km != null ? ` · ${Math.round(cli.km)} km` : ''}</div>` : ''}
+      ${(pres?.caract || []).length ? `<div style="margin-top:6px;font-size:12px">${pres.caract.map(c => '• ' + esc(c)).join('<br>')}</div>` : ''}
+    </div>
+    <div class="panel"><h3>📏 Relevamiento</h3>
+      <label class="l">Medidas tomadas en la visita</label><textarea id="medidas" oninput="dirt()" placeholder="Ej: vano 3,52 m de ancho x 2,05 m de alto, piso con desnivel 2 cm, columna izquierda de hormigón">${esc(orden.medidas || '')}</textarea>
+      <label class="l">Notas para el taller</label><textarea id="notas" oninput="dirt()" style="min-height:50px">${esc(orden.notas || '')}</textarea>
+    </div>
+  </div>
+
+  <div class="panel"><h3>🛒 Lista de compras <span class="sp"></span>
+      <button class="btn sm noprint" onclick="desdePresupuesto()">↺ Rehacer desde el presupuesto</button>
+      <button class="btn sm noprint" onclick="pedirWhatsApp()">📲 Pedir por WhatsApp</button></h3>
+    <table class="tcomp"><thead><tr><th>✓</th><th>Material</th><th>Proveedor</th><th style="width:90px">Cant.</th><th></th></tr></thead><tbody id="tCompras"></tbody></table>
+    <button class="btn sm noprint" style="margin-top:6px" onclick="addCompra()">＋ Agregar</button>
+  </div>
+
+  <div class="panel"><h3>✂ Lista de cortes <span class="sp"></span>
+      <span class="noprint mut" style="font-size:11px">Barra de</span><input class="noprint" id="barra" inputmode="numeric" value="${orden.largo_barra_mm || 6000}" style="width:80px;padding:4px 6px" onchange="orden.largo_barra_mm = parseNum(this.value) || 6000; dirt(); renderPlan()"><span class="noprint mut" style="font-size:11px">mm</span>
+      <button class="btn sm pri noprint" id="bIA" onclick="cortesIA()">✨ Calcular cortes con IA</button></h3>
+    <table><thead><tr><th>Perfil / caño</th><th style="width:100px">Largo (mm)</th><th style="width:70px">Cant.</th><th>Para qué</th><th></th></tr></thead><tbody id="tCortes"></tbody></table>
+    <datalist id="perfiles"></datalist>
+    <button class="btn sm noprint" style="margin-top:6px" onclick="addCorte()">＋ Agregar corte</button>
+    <div id="iaObs" class="mut" style="font-size:11px;margin-top:6px"></div>
+  </div>
+
+  <div class="panel"><h3>📐 Cómo cortar las barras (aprovechamiento)</h3><div id="plan"></div></div>
+
+  <div class="panel"><h3>📷 Fotos del trabajo <span class="sp"></span>
+      <label class="btn sm noprint">⏮ Foto antes<input type="file" accept="image/*" multiple hidden onchange="subir(event,'antes')"></label>
+      <label class="btn sm noprint">✨ Foto después<input type="file" accept="image/*" multiple hidden onchange="subir(event,'despues')"></label></h3>
+    <div class="fotos" id="fotos"></div>
+  </div>`;
+  renderCompras(); renderCortes(); renderPlan(); renderFotos();
+}
+
+function dirt(){ dirty = true; $('bSave').textContent = '💾 Guardar *'; clearTimeout(dirt._h); dirt._h = setTimeout(guardar, 2500); }
+async function guardar(){
+  if (!orden) return;
+  if ($('medidas')){ orden.medidas = $('medidas').value; orden.notas = $('notas').value; }
+  const { error } = await sb.from('ordenes').update({ medidas: orden.medidas, notas: orden.notas, compras: orden.compras, cortes: orden.cortes, largo_barra_mm: orden.largo_barra_mm, estado: orden.estado, updated_at: new Date().toISOString() }).eq('id', orden.id);
+  if (error){ toast('Error: ' + error.message); return; }
+  dirty = false; $('bSave').textContent = '💾 Guardado ✔'; setTimeout(() => { if (!dirty) $('bSave').textContent = '💾 Guardar'; }, 1500);
+}
+async function cambiarEstado(){
+  orden.estado = $('estado').value; await guardar();
+  const est = orden.estado === 'terminada' ? 'terminado' : 'produccion';
+  await sb.from('clientes').update({ estado: est }).eq('id', cli.id); cli.estado = est;
+  toast(orden.estado === 'terminada' ? '¡Terminado! Acordate de subir las fotos del después y cargar lo cobrado' : 'Estado actualizado', 4000);
+}
+
+// ── Compras ──
+function renderCompras(){
+  $('tCompras').innerHTML = orden.compras.map((c, i) => `<tr class="${c.comprado ? 'done' : ''}">
+    <td class="ck"><input type="checkbox" ${c.comprado ? 'checked' : ''} onchange="orden.compras[${i}].comprado=this.checked;dirt();renderCompras()"></td>
+    <td><input type="text" value="${esc(c.material)}" oninput="orden.compras[${i}].material=this.value;dirt()"></td>
+    <td><input type="text" value="${esc(c.proveedor || '')}" oninput="orden.compras[${i}].proveedor=this.value;dirt()"></td>
+    <td><input type="text" inputmode="decimal" value="${esc(String(c.cantidad ?? '').replace('.', ','))}" oninput="orden.compras[${i}].cantidad=parseNum(this.value);dirt();renderPlan()"></td>
+    <td class="x"><button class="btn sm" onclick="orden.compras.splice(${i},1);dirt();renderCompras();renderPlan()">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="mut">Sin materiales. Agregalos o rehacé desde el presupuesto.</td></tr>';
+  $('perfiles') && ($('perfiles').innerHTML = orden.compras.map(c => `<option value="${esc(c.material)}">`).join(''));
+}
+function addCompra(){ orden.compras.push({ material:'', cantidad:1, proveedor:'Alumetal', comprado:false }); dirt(); renderCompras(); }
+function desdePresupuesto(){
+  if (!pres){ toast('Este cliente no tiene presupuesto guardado'); return; }
+  if (orden.compras.length && !confirm('¿Reemplazar la lista de compras con los materiales del presupuesto?')) return;
+  orden.compras = (pres.mats || []).filter(m => (m.nombre||'').trim() && !/^gastos?/i.test(m.nombre)).map(m => ({ material: m.nombre, cantidad: parseNum(m.cantidad), proveedor:'Alumetal', comprado:false }));
+  dirt(); renderCompras(); renderPlan();
+}
+function pedirWhatsApp(){
+  const pend = orden.compras.filter(c => !c.comprado && c.material);
+  if (!pend.length){ toast('No hay nada pendiente de comprar'); return; }
+  const txt = `Hola! Soy de Forvik Metalúrgica, quería pedir:\n` + pend.map(c => `• ${String(c.cantidad).replace('.', ',')} x ${c.material}`).join('\n') + `\n\n¿Me pasás precio y disponibilidad? Gracias!`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+
+// ── Cortes ──
+function renderCortes(){
+  $('tCortes').innerHTML = orden.cortes.map((c, i) => `<tr>
+    <td><input type="text" list="perfiles" value="${esc(c.perfil)}" oninput="orden.cortes[${i}].perfil=this.value;dirt();renderPlan()"></td>
+    <td><input type="text" inputmode="numeric" value="${c.largo_mm || ''}" oninput="orden.cortes[${i}].largo_mm=parseNum(this.value);dirt();renderPlan()"></td>
+    <td><input type="text" inputmode="numeric" value="${c.cantidad || ''}" oninput="orden.cortes[${i}].cantidad=parseNum(this.value);dirt();renderPlan()"></td>
+    <td><input type="text" value="${esc(c.nota || '')}" oninput="orden.cortes[${i}].nota=this.value;dirt()"></td>
+    <td class="x"><button class="btn sm" onclick="orden.cortes.splice(${i},1);dirt();renderCortes();renderPlan()">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="mut">Sin cortes. Calculalos con IA (usa las medidas del relevamiento) o cargalos a mano.</td></tr>';
+}
+function addCorte(){ orden.cortes.push({ perfil: orden.compras[0]?.material || '', largo_mm: 0, cantidad: 1, nota:'' }); dirt(); renderCortes(); }
+
+// Optimización: "primero las piezas más largas" en barras del largo indicado
+function plan(){
+  const L = parseNum(orden.largo_barra_mm) || 6000, grupos = {};
+  orden.cortes.forEach(c => { if (!c.perfil || !(c.largo_mm > 0)) return; for (let k = 0; k < (c.cantidad || 0); k++) (grupos[c.perfil] ||= []).push({ l: c.largo_mm, n: c.nota }); });
+  return Object.entries(grupos).map(([perfil, piezas]) => {
+    piezas.sort((a, b) => b.l - a.l);
+    const barras = [], largas = [];
+    for (const p of piezas){
+      if (p.l > L){ largas.push(p); continue; }
+      let b = barras.find(b => b.libre >= p.l + (b.piezas.length ? KERF : 0));
+      if (!b){ b = { libre: L, piezas: [] }; barras.push(b); }
+      b.libre -= p.l + (b.piezas.length ? KERF : 0); b.piezas.push(p);
+    }
+    const usado = piezas.reduce((s, p) => s + p.l, 0);
+    const comp = orden.compras.find(c => norm(c.material) === norm(perfil));
+    return { perfil, barras, largas, usado, L, comprar: comp ? parseNum(comp.cantidad) : null };
+  });
+}
+function renderPlan(){
+  const P = plan();
+  $('plan').innerHTML = P.map(g => {
+    const n = g.barras.length, desp = n ? Math.round((1 - g.usado / (n * g.L)) * 100) : 0;
+    const aviso = g.comprar != null && g.comprar < n ? `<span class="chip warn">⚠ En compras hay ${String(g.comprar).replace('.', ',')}, hacen falta ${n}</span>` : g.comprar != null ? `<span class="chip ok">✔ Alcanza con lo de compras (${String(g.comprar).replace('.', ',')})</span>` : '<span class="chip">no está en compras</span>';
+    return `<div style="margin-bottom:12px"><b style="font-weight:600">${esc(g.perfil)}</b> · <b>${n}</b> barra${n !== 1 ? 's' : ''} de ${g.L/1000} m · desperdicio ${desp}% ${aviso}
+      ${g.largas.length ? `<div class="chip warn">⚠ ${g.largas.length} pieza(s) más largas que la barra (${g.largas.map(p => p.l).join(', ')} mm): van empalmadas</div>` : ''}
+      ${g.barras.map((b, i) => `<div class="mut" style="font-size:11px;margin-top:4px">Barra ${i + 1}: ${b.piezas.map(p => p.l).join(' + ')} mm · sobra ${Math.max(0, Math.round(b.libre))} mm</div>
+        <div class="bar">${b.piezas.map(p => `<i style="width:${p.l / g.L * 100}%" title="${esc(p.n || '')}">${p.l}</i>`).join('')}</div>`).join('')}</div>`;
+  }).join('') || '<div class="mut">Cargá los cortes para ver cuántas barras hacen falta y cómo cortarlas.</div>';
+}
+async function cortesIA(){
+  const medidas = $('medidas').value.trim();
+  if (!medidas && !confirm('No cargaste las medidas del relevamiento. ¿Calcular igual con las medidas aproximadas?')) return;
+  $('bIA').disabled = true; $('bIA').textContent = 'Calculando...';
+  try {
+    const body = { modo:'cortes', medidas: medidas || cli.medidas || '', notas: $('notas').value, trabajo: pres?.nombreTrabajo || [cli.tipo_trabajo, cli.medidas, cli.descripcion, cli.diseno].filter(Boolean).join('. '),
+      caracteristicas: pres?.caract || [], materialesActuales: orden.compras.map(c => `${c.cantidad} x ${c.material}`) };
+    let r = await fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim() }, body: JSON.stringify(body) });
+    if (r.status === 401){ const pin = prompt('Ingresá el PIN de la app:'); if (!pin) throw new Error('Falta el PIN'); localStorage.setItem('forvik_pin', pin.trim());
+      r = await fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-app-pin': pin.trim() }, body: JSON.stringify(body) }); }
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error de la IA');
+    if (orden.cortes.length && !confirm(`La IA propone ${j.cortes.length} cortes. ¿Reemplazar los que hay?`)) return;
+    orden.cortes = (j.cortes || []).map(c => ({ perfil: c.perfil, largo_mm: Math.round(parseNum(c.largo_mm)), cantidad: parseNum(c.cantidad) || 1, nota: c.nota || '' }));
+    (j.compras_extra || []).forEach(x => { if (!orden.compras.find(c => norm(c.material) === norm(x.material))) orden.compras.push({ material: x.material, cantidad: parseNum(x.cantidad), proveedor:'', comprado:false }); });
+    $('iaObs').textContent = j.observaciones ? '⚠ ' + j.observaciones : '';
+    dirt(); renderCompras(); renderCortes(); renderPlan(); toast('Cortes calculados. Revisalos antes de cortar ✂', 4000);
+  } catch(e){ toast('No se pudo: ' + e.message, 4000); }
+  finally { $('bIA').disabled = false; $('bIA').textContent = '✨ Calcular cortes con IA'; }
+}
+
+// ── Fotos antes / después (se guardan en la ficha del cliente) ──
+async function renderFotos(){
+  const fotos = (cli.fotos || []).filter(f => ['antes','despues'].includes(f.tipo));
+  if (!fotos.length){ $('fotos').innerHTML = '<div class="mut" style="aspect-ratio:auto;background:none;grid-column:1/-1">Subí fotos del antes (al hacer el relevamiento) y del después (terminado). Sirven para Instagram y para mostrar trabajos.</div>'; return; }
+  const { data } = await sb.storage.from('fotos').createSignedUrls(fotos.map(f => f.path), 3600);
+  const url = Object.fromEntries((data || []).map(d => [d.path, d.signedUrl]));
+  $('fotos').innerHTML = fotos.map(f => `<div><a href="${esc(url[f.path] || '#')}" target="_blank" rel="noopener"><img src="${esc(url[f.path] || '')}" alt=""></a><span class="chip ${f.tipo === 'despues' ? 'ok' : ''}">${f.tipo === 'antes' ? '⏮ Antes' : '✨ Después'}</span></div>`).join('');
+}
+async function subir(ev, tipo){
+  const files = [...ev.target.files]; ev.target.value = ''; if (!files.length) return;
+  toast('Subiendo...', 10000); const nuevas = [];
+  for (const f of files){
+    try { const blob = await compressImage(f); const path = `clientes/${cli.id}/${tipo}-${Date.now()}-${Math.random().toString(36).slice(2,6)}.jpg`;
+      const { error } = await sb.storage.from('fotos').upload(path, blob, { contentType:'image/jpeg' }); if (error) throw error;
+      nuevas.push({ path, tipo, fecha: new Date().toISOString() }); } catch(e){ toast('Error: ' + e.message); }
+  }
+  cli.fotos = [...(cli.fotos || []), ...nuevas];
+  await sb.from('clientes').update({ fotos: cli.fotos }).eq('id', cli.id); renderFotos(); toast('Fotos guardadas ✔');
+}
+
+window.addEventListener('beforeunload', e => { if (dirty){ guardar(); } });
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
