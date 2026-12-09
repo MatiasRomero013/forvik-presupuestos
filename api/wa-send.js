@@ -28,7 +28,8 @@ module.exports = async (req, res) => {
     }
   } else {
     const abierta = cli.ultimo_msg_cliente && (Date.now() - new Date(cli.ultimo_msg_cliente)) < 24 * 3600e3;
-    if (!abierta) return fail(res, msg, 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
+    // Si nunca vimos un mensaje del cliente (charla que venía del celular), lo intentamos: WhatsApp lo rechaza si la ventana está cerrada
+    if (cli.ultimo_msg_cliente && !abierta) return fail(res, msg, 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
     env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, texto: msg.texto, externalId: msg.id });
   }
   if (!env.ok) return fail(res, msg, env.error);

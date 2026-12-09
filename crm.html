@@ -564,6 +564,25 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     </div>
   </div>
 </div>
+<div id="dModal" class="mmodal" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="mbox">
+    <h3>Datos del cliente</h3>
+    <div class="grid2">
+      <div><label class="l">Nombre</label><input id="dNombre" placeholder="Ej: Enrique Gómez"></div>
+      <div><label class="l">Teléfono</label><input id="dTel" inputmode="tel"></div>
+      <div><label class="l">Trabajo</label><select id="dTipo"><option value="">—</option><option>Techo</option><option>Portón</option><option>Reja</option><option>Puerta</option><option>Frente</option><option>Estructura</option><option>Otro</option></select></div>
+      <div><label class="l">Etapa</label><select id="dEstado"></select></div>
+    </div>
+    <label class="l">Medidas</label><input id="dMedidas" placeholder="Ej: 6 x 4 m">
+    <label class="l">Qué necesita</label><textarea id="dDesc" style="min-height:54px"></textarea>
+    <label class="l">Dirección</label><input id="dDir">
+    <label class="l">Notas</label><textarea id="dNotas" style="min-height:54px" placeholder="Ej: le queda pendiente terminar el portón"></textarea>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="$('dModal').classList.remove('on')">Cancelar</button>
+      <button class="btn pri" onclick="saveDatos()">Guardar</button>
+    </div>
+  </div>
+</div>
 <div id="agModal" class="mmodal" onclick="if(event.target===this)this.classList.remove('on')">
   <div class="mbox">
     <h3 id="agTitle">Visita</h3>
@@ -1074,6 +1093,8 @@ async function openChat(id){
       <button class="btn sm" onclick="location.hash='#chats'">←</button>
       <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
       <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot</label>
+      <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
+      <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
       <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
       <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
     </div>
@@ -1107,7 +1128,7 @@ async function renderMsgs(){
 }
 function renderWin(c){
   const w = $('win'); if (!w) return;
-  if (!c.ultimo_msg_cliente){ w.className='win closed'; w.textContent = 'El cliente todavía no escribió: para iniciar la conversación usá una plantilla.'; return; }
+  if (!c.ultimo_msg_cliente){ w.className='win closed'; w.textContent = 'Todavía no recibimos mensajes de este cliente en el sistema. Probá escribirle: si pasaron más de 24 h desde que te escribió, WhatsApp lo rechaza y hay que usar una plantilla.'; return; }
   const h = 24 - (Date.now() - new Date(c.ultimo_msg_cliente)) / 3600000;
   if (h > 0){ const min = Math.floor(h*60); w.className='win'; w.textContent = `🟢 Podés escribir libremente: quedan ${Math.floor(min/60)} h ${min%60} min de la ventana de 24 h.`; }
   else { w.className='win closed'; w.textContent = '🟠 Pasaron más de 24 h desde el último mensaje del cliente: solo se puede escribir con una plantilla aprobada.'; }
@@ -1255,6 +1276,28 @@ function renderFichaAgenda(){
   $('fAgenda').innerHTML = list.map(e => `<div style="margin-bottom:4px">${e.hecho ? '✅' : '🗓'} ${new Date(e.inicio).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)} <a href="#" onclick="editVisita(${e.id});return false">editar</a></div>`).join('') || 'Sin visitas agendadas';
 }
 let agEdit = null;
+let dId = null;
+function openDatos(id){
+  const c = clientes.find(x => x.id === id); if (!c) return; dId = id;
+  $('dEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${esc(e.t)}</option>`).join('');
+  $('dNombre').value = c.nombre || ''; $('dTel').value = c.telefono || ''; $('dTipo').value = c.tipo_trabajo || ''; $('dEstado').value = c.estado || 'nuevo';
+  if (c.tipo_trabajo && $('dTipo').value !== c.tipo_trabajo){ $('dTipo').insertAdjacentHTML('beforeend', `<option>${esc(c.tipo_trabajo)}</option>`); $('dTipo').value = c.tipo_trabajo; }
+  $('dMedidas').value = c.medidas || ''; $('dDesc').value = c.descripcion || ''; $('dDir').value = c.direccion || ''; $('dNotas').value = c.notas || '';
+  $('dModal').classList.add('on'); setTimeout(() => $('dNombre').focus(), 50);
+}
+async function saveDatos(){
+  const c = clientes.find(x => x.id === dId); if (!c) return;
+  const v = id => $(id).value.trim() || null;
+  const patch = { nombre: v('dNombre'), telefono: v('dTel'), tipo_trabajo: v('dTipo'), estado: $('dEstado').value, medidas: v('dMedidas'),
+    descripcion: v('dDesc'), direccion: v('dDir'), notas: v('dNotas'), updated_at: new Date().toISOString() };
+  if (patch.direccion !== (c.direccion || null)){ patch.lat = null; patch.lng = null; patch.km = null; }
+  const { error } = await sb.from('clientes').update(patch).eq('id', c.id);
+  if (error){ toast('Error: ' + error.message); return; }
+  Object.assign(c, patch); $('dModal').classList.remove('on'); toast('Datos guardados ✔');
+  if (fc && fc.id === c.id) Object.assign(fc, patch);
+  refreshView();
+  if (chatId === c.id && location.hash.startsWith('#chats/')) openChat(c.id);
+}
 function fillAgClientes(){ $('agCli').innerHTML = '<option value="">— Sin cliente —</option>' + clientes.filter(c => c.nombre || c.telefono).map(c => `<option value="${c.id}">${esc(c.nombre || c.telefono)}${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}</option>`).join(''); }
 function agCliChange(){ const c = clientes.find(x => x.id === +$('agCli').value); if (c && !$('agDir').value) $('agDir').value = c.direccion || ''; }
 function nuevaVisita(pre){

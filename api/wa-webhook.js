@@ -44,9 +44,8 @@ async function clientePara(telCliente, canal, perfil, referral) {
       origen: referral ? 'Anuncio de WhatsApp' : 'WhatsApp',
       campana: referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
     });
-    if (!nuevo) return null;
-    await L.sleep(400);
-    cli = await unificar(tel) || nuevo;                    // si otro proceso lo creó antes, usamos ese
+    if (!nuevo) { await L.sleep(300); cli = await unificar(tel); }   // otro proceso lo creó en el mismo instante
+    else { await L.sleep(400); cli = await unificar(tel) || nuevo; } // si otro proceso lo creó antes, usamos ese
   } else if (referral && !cli.campana) {
     await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null });
   }
