@@ -740,11 +740,13 @@ function subscribe(){
           if (i >= 0) clientes[i] = p.new; else clientes.unshift(p.new);
           if (p.new.estado === 'listo' && antes && antes.estado !== 'listo') avisar('✅ Listo para presupuestar', (p.new.nombre || p.new.telefono || '') + ' · ' + [p.new.tipo_trabajo, p.new.medidas].filter(Boolean).join(' '), p.new.id);
           if (fc && fc.id === p.new.id && !dirty) Object.assign(fc, p.new);
+          if (chatId === p.new.id) renderWin(p.new);
         }
         refreshView(); updateBadges();
       })
       .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes' }, p => {
         if (chatId === p.new.cliente_id && !chatMsgs.find(m => m.id === p.new.id)){ chatMsgs.push(p.new); renderMsgs(); }
+        if (p.new.sentido === 'in'){ const c0 = clientes.find(x => x.id === p.new.cliente_id); if (c0){ c0.ultimo_msg_cliente = p.new.created_at; if (chatId === c0.id) renderWin(c0); } }
         if (p.new.sentido === 'in'){ const c = clientes.find(x => x.id === p.new.cliente_id); avisar('💬 ' + (c?.nombre || c?.telefono || 'Nuevo mensaje'), p.new.texto || ({image:'📷 Foto', audio:'🎤 Audio', location:'📍 Ubicación'}[p.new.tipo] || 'Mensaje nuevo'), p.new.cliente_id); }
       })
       .on('postgres_changes', { event:'UPDATE', schema:'public', table:'mensajes' }, p => {

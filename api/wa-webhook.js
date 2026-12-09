@@ -19,17 +19,34 @@ async function canalPara(telNegocio, wabaId) {
   return canal;
 }
 
+// Si llegan 2 mensajes juntos de un número nuevo (ej. foto + texto), los dos procesos podrían crear el cliente.
+// Nos quedamos siempre con el más viejo y pasamos ahí los mensajes de los duplicados.
+async function unificar(tel) {
+  const todos = await L.dbGet(`clientes?telefono=eq.${encodeURIComponent(tel)}&order=created_at.asc,id.asc&select=*`);
+  if (todos.length <= 1) return todos[0] || null;
+  const [prin, ...dup] = todos;
+  for (const d of dup) {
+    await L.dbUpdate('mensajes', `cliente_id=eq.${d.id}`, { cliente_id: prin.id });
+    if (d.fotos?.length) prin.fotos = [...(prin.fotos || []), ...d.fotos];
+    await L.db(`clientes?id=eq.${d.id}`, { method: 'DELETE' });
+  }
+  if (dup.some(d => d.fotos?.length)) await L.dbUpdate('clientes', `id=eq.${prin.id}`, { fotos: prin.fotos });
+  return prin;
+}
+
 async function clientePara(telCliente, canal, perfil, referral) {
   const tel = L.telNorm(telCliente);
-  let cli = await L.dbOne(`clientes?telefono=eq.${encodeURIComponent(tel)}&canal_id=eq.${canal.id}`);
-  if (!cli) cli = await L.dbOne(`clientes?telefono=eq.${encodeURIComponent(tel)}&order=created_at.desc`);
+  let cli = await unificar(tel);
   if (!cli) {
     const bot = await L.ajuste('bot');
-    cli = await L.dbInsert('clientes', {
+    const nuevo = await L.dbInsert('clientes', {
       telefono: tel, canal_id: canal.id, nombre: perfil?.name || null, estado: 'nuevo', bot_activo: bot.activo !== false,
       origen: referral ? 'Anuncio de WhatsApp' : 'WhatsApp',
       campana: referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
     });
+    if (!nuevo) return null;
+    await L.sleep(400);
+    cli = await unificar(tel) || nuevo;                    // si otro proceso lo creó antes, usamos ese
   } else if (referral && !cli.campana) {
     await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null });
   }
