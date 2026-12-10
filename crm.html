@@ -671,6 +671,7 @@ function compressImage(file, maxSide=1600, q=0.85){
 const ESTADOS = [
   { id:'nuevo',   t:'Nuevo',                  c:'blue', d:'Llegó la consulta' },
   { id:'datos',   t:'Juntando datos',         c:'warn', d:'Falta información' },
+  { id:'visita',  t:'Pide visita',            c:'warn', d:'Quiere que vayamos antes de presupuestar' },
   { id:'listo',   t:'Listo para presupuestar',c:'ok',   d:'Tiene todo, hay que presupuestar' },
   { id:'enviado', t:'Presupuesto enviado',    c:'',     d:'Esperando respuesta' },
   { id:'aceptado',   t:'Aceptado · relevamiento', c:'ok', d:'Agendar y hacer el relevamiento' },
@@ -759,6 +760,7 @@ function subscribe(){
         else {
           const i = clientes.findIndex(x => x.id === p.new.id), antes = i >= 0 ? clientes[i] : null;
           if (i >= 0) clientes[i] = p.new; else clientes.unshift(p.new);
+          if (p.new.estado === 'visita' && antes && antes.estado !== 'visita') avisar('📍 Pide visita', (p.new.nombre || p.new.telefono || '') + (p.new.direccion ? ' · ' + p.new.direccion : ''), p.new.id);
           if (p.new.estado === 'listo' && antes && antes.estado !== 'listo') avisar('✅ Listo para presupuestar', (p.new.nombre || p.new.telefono || '') + ' · ' + [p.new.tipo_trabajo, p.new.medidas].filter(Boolean).join(' '), p.new.id);
           if (fc && fc.id === p.new.id && !dirty) Object.assign(fc, p.new);
           if (chatId === p.new.id) renderWin(p.new);
@@ -879,7 +881,7 @@ function patchEstado(c, estado){
   const now = new Date().toISOString(), p = {};
   if (VENDIDO.includes(estado) && !c.cerrado_at){ p.cerrado_at = now; p.aceptado_at = now; }
   if (estado === 'enviado' && c.estado !== 'enviado'){ p.enviado_at = now; p.seguimiento_at = new Date(Date.now() + diasSeg()*86400000).toISOString(); p.seguimientos = 0; }
-  if (['listo','enviado','perdido', ...VENDIDO].includes(estado)) p.bot_activo = false;
+  if (['visita','listo','enviado','perdido', ...VENDIDO].includes(estado)) p.bot_activo = false;
   return p;
 }
 

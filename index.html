@@ -1501,7 +1501,7 @@ async function vincularPresupuesto(presId){
   const t = totales();
   const patch = { presupuesto_id: presId, updated_at: new Date().toISOString() };
   if (t.precioFinal > 0){ patch.monto_presupuesto = t.precioFinal; patch.costo_materiales = Math.round(t.totalMat); }
-  if (['nuevo','datos'].includes(clienteCRM.estado)){ patch.estado = 'listo'; patch.bot_activo = false; }
+  if (['nuevo','datos','visita'].includes(clienteCRM.estado)){ patch.estado = 'listo'; patch.bot_activo = false; }
   const { error } = await sb().from('clientes').update(patch).eq('id', clienteCRM.id);
   if (!error){ Object.assign(clienteCRM, patch); toast('Guardado y vinculado al cliente ✔'); }
 }

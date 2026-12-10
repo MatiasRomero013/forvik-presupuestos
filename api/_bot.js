@@ -25,6 +25,11 @@ const TOOLS = [
     input_schema: { type: 'object', properties: { resumen: { type: 'string', description: 'Resumen del pedido para el equipo' } }, required: ['resumen'] }
   },
   {
+    name: 'pedir_visita',
+    description: 'Usar cuando el cliente quiere que vayamos a ver/medir antes de presupuestar, y ya tenés su dirección o ubicación (y si la dio, su preferencia de días/horarios). Pausa el bot y avisa al equipo para que confirme día y horario.',
+    input_schema: { type: 'object', properties: { resumen: { type: 'string', description: 'Qué necesita y por qué pide la visita' }, disponibilidad: { type: 'string', description: 'Días/horarios que prefiere, si los dijo' } }, required: ['resumen'] }
+  },
+  {
     name: 'derivar_humano',
     description: 'Usar si el cliente pide hablar con una persona, está molesto, pregunta algo que el bot no puede resolver (precios, plazos) o es un tema que no es un presupuesto nuevo.',
     input_schema: { type: 'object', properties: { motivo: { type: 'string' } }, required: ['motivo'] }
@@ -68,6 +73,7 @@ Mensaje final (cuando esté todo): "${cfg.mensaje_final || '¡Perfecto, ya tenem
 ${(() => { const falta = faltantes(cli, fotos); return falta.length
   ? `TODAVÍA FALTA: ${falta.join(' · ')}.\nNo cortes la charla: en CADA respuesta pedí lo siguiente que falta (de a uno o dos datos), hasta tenerlo todo.`
   : 'YA ESTÁ TODO: llamá marcar_completo y respondé con el mensaje final.'; })()}
+- Si el cliente pide que vayamos a ver o medir antes de presupuestar: no hace falta juntar todo. Pedí la dirección o ubicación (obligatoria) y si tiene días u horarios de preferencia. Con eso llamá pedir_visita y respondé que en breve le confirmamos día y horario para pasar. No digas si la visita se cobra o no: eso lo define el equipo.
 - La dirección puede ser aproximada: calle y número, barrio, o que comparta la ubicación de WhatsApp (📎 → Ubicación). Si no la quiere dar exacta, con el barrio o una referencia alcanza.
 
 Lo que ya sabemos de este cliente:
@@ -82,7 +88,7 @@ ${cli.campana ? '- Vino por el anuncio: ' + cli.campana : ''}`;
 
 async function historial(cli) {
   const msgs = (await L.dbGet(`mensajes?cliente_id=eq.${cli.id}&order=created_at.desc&limit=40`)).reverse();
-  const imgIds = msgs.filter(m => m.sentido === 'in' && m.tipo === 'image' && m.media_path).slice(-3).map(m => m.id);
+  const imgIds = msgs.filter(m => m.sentido === 'in' && m.tipo === 'image' && m.media_path).slice(-2).map(m => m.id);
   const turns = [];
   for (const m of msgs) {
     const role = m.sentido === 'in' ? 'user' : 'assistant';
@@ -119,15 +125,19 @@ async function aplicar(cli, tool, input, canal) {
     if (Object.keys(patch).length) { await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch); }
     return 'ok';
   }
+  // Estas tres cierran la charla del bot: el cambio se guarda DESPUÉS de mandar el mensaje al cliente
   if (tool === 'marcar_completo') {
-    const patch = { estado: 'listo', datos_completos: true, bot_activo: false, descripcion: cli.descripcion || input.resumen,
-      notas: ((cli.notas ? cli.notas + '\n' : '') + '🤖 Resumen del bot: ' + input.resumen).slice(0, 2000) };
-    await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch);
-    return 'ok, el cliente quedó listo para presupuestar y el bot pausado. Respondé con el mensaje final.';
+    cli._cierre = { tipo: 'completo', patch: { estado: 'listo', datos_completos: true, bot_activo: false, descripcion: cli.descripcion || input.resumen,
+      notas: ((cli.notas ? cli.notas + '\n' : '') + '🤖 Resumen del bot: ' + input.resumen).slice(0, 2000) } };
+    return 'ok. Ahora respondé al cliente con el mensaje final.';
+  }
+  if (tool === 'pedir_visita') {
+    cli._cierre = { tipo: 'visita', patch: { estado: 'visita', bot_activo: false,
+      notas: ((cli.notas ? cli.notas + '\n' : '') + '📍 Pide visita: ' + input.resumen + (input.disponibilidad ? '\n📅 Prefiere: ' + input.disponibilidad : '')).slice(0, 2000) } };
+    return 'ok. Ahora respondé al cliente que en breve le confirmamos día y horario para pasar (si no dijo preferencia, podés preguntarle en la misma frase si tiene algún día que le quede mejor).';
   }
   if (tool === 'derivar_humano') {
-    const patch = { bot_activo: false, notas: ((cli.notas ? cli.notas + '\n' : '') + '🙋 Pidió hablar con una persona: ' + input.motivo).slice(0, 2000) };
-    await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch); Object.assign(cli, patch);
+    cli._cierre = { tipo: 'humano', patch: { bot_activo: false, notas: ((cli.notas ? cli.notas + '\n' : '') + '🙋 Pidió hablar con una persona: ' + input.motivo).slice(0, 2000) } };
     return 'ok, avisale que en breve le escribe alguien del equipo.';
   }
   return 'herramienta desconocida';
@@ -149,7 +159,7 @@ async function correrBot(clienteId, canal) {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 1200, system: sistema(cfg, cli, f, primera), tools: TOOLS, messages })
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 700, system: sistema(cfg, cli, f, primera), tools: TOOLS, messages })
     });
     const j = await r.json();
     if (!r.ok) return { error: j?.error?.message || 'error IA' };
@@ -164,13 +174,17 @@ async function correrBot(clienteId, canal) {
     if (texto) previo = texto; texto = '';                // la respuesta buena es la que viene después de guardar
   }
   if (!texto) texto = previo;
+  const RESPALDO = { completo: cfg.mensaje_final || '¡Perfecto, ya tenemos toda la información! En cuanto podamos te enviamos el presupuesto estimado 🙌',
+    visita: '¡Perfecto! En breve te confirmamos qué día y horario podemos pasar. Si tenés algún día que te quede mejor, avisame 🙌',
+    humano: '¡Dale! En breve te escribe alguien del equipo 🙌' };
+  if (!texto && cli._cierre) texto = RESPALDO[cli._cierre.tipo];   // nunca cortar en seco
   if (!texto) return { skip: 'sin texto' };
 
   const row = await L.dbInsert('mensajes', { cliente_id: cli.id, canal_id: canal?.id || cli.canal_id, sentido: 'out', autor: 'bot', tipo: 'text', texto, estado: 'pendiente' });
   const env = await L.enviarWA({ from: canal?.telefono, to: cli.telefono, texto, externalId: row?.id });
   if (row) await L.dbUpdate('mensajes', `id=eq.${row.id}`, env.ok ? { estado: 'enviado', wa_id: env.wamid || null } : { estado: 'error', texto: texto + '\n⚠ ' + env.error });
-  await L.dbUpdate('clientes', `id=eq.${cli.id}`, { ultimo_msg: new Date().toISOString() });
-  return { ok: env.ok, texto };
+  await L.dbUpdate('clientes', `id=eq.${cli.id}`, { ultimo_msg: new Date().toISOString(), ...(cli._cierre ? cli._cierre.patch : {}) });
+  return { ok: env.ok, texto, cierre: cli._cierre?.tipo };
 }
 
 // Guarda el resultado del último intento del bot (se ve en Bot y ajustes) para saber por qué no respondió

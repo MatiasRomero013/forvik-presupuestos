@@ -26,13 +26,13 @@
       "maxDuration": 60
     },
     "api/wa-webhook.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     },
     "api/cron-seguimiento.js": {
       "maxDuration": 60
     },
     "api/bot-run.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     }
   }
 }
