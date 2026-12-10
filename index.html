@@ -292,6 +292,13 @@ button{ font-family:'Poppins',sans-serif; }
   .sheet{ box-shadow:none; page-break-after:always; zoom:1 !important; }
   @page{ size:A4; margin:0; }
 }
+.cli-wrap{ position:relative; }
+.cli-sug{ display:none; position:absolute; left:0; right:0; top:100%; z-index:50; margin-top:2px; max-height:260px; overflow:auto;
+  background:#242424; border:1px solid #3a3a3a; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.cli-sug.on{ display:block; }
+.cli-sug div{ padding:9px 12px; cursor:pointer; border-bottom:1px solid #2e2e2e; font-size:14px; }
+.cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
+.cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
 </head>
 <body>
@@ -419,7 +426,10 @@ button{ font-family:'Poppins',sans-serif; }
   <label>N° de presupuesto (opcional)</label>
   <input id="eNumero" type="text" autocomplete="off" placeholder="Ej: F-2026-014" oninput="update()">
   <label>Cliente</label>
-  <input id="eCliente" type="text" autocomplete="off" oninput="update()">
+  <div class="cli-wrap">
+    <input id="eCliente" type="text" autocomplete="off" placeholder="Escribí o elegí un cliente del CRM" oninput="update();sugCli()" onfocus="sugCli()" onblur="setTimeout(cerrarSug,200)">
+    <div id="cliSug" class="cli-sug"></div>
+  </div>
   <label>Teléfono</label>
   <input id="eTelefono" type="tel" autocomplete="off" oninput="update()">
   <label>Fecha</label>
@@ -1413,6 +1423,35 @@ window.addEventListener('resize', fitPreview);
 
 // ════════════════════ CLIENTE DEL CRM ════════════════════
 let clienteCRM = null;
+// Elegir un cliente del CRM desde el campo "Cliente"
+let cliCache = null;
+async function listaClientes(){
+  if (cliCache) return cliCache;
+  const c = sb(); if (!c) return [];
+  const { data: ses } = await c.auth.getSession(); if (!ses.session) return [];
+  const { data } = await c.from('clientes').select('id,nombre,telefono,tipo_trabajo,medidas,estado,updated_at').order('updated_at', { ascending:false, nullsFirst:false }).limit(500);
+  cliCache = data || []; return cliCache;
+}
+async function sugCli(){
+  const box = $('cliSug'), q = normName($('eCliente').value), dig = $('eCliente').value.replace(/\D/g, '');
+  const lista = await listaClientes(); if (!lista.length){ box.classList.remove('on'); return; }
+  const res = lista.filter(c => !q || normName(c.nombre || '').includes(q) || (dig.length >= 3 && (c.telefono || '').includes(dig))).slice(0, 8);
+  if (!res.length || (clienteCRM && normName(clienteCRM.nombre || '') === q)){ box.classList.remove('on'); return; }
+  box.innerHTML = res.map(c => `<div onmousedown="elegirCliente(${c.id})">${esc(c.nombre || c.telefono || 'Sin nombre')}<small>${esc([c.telefono, c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</small></div>`).join('');
+  box.classList.add('on');
+}
+function cerrarSug(){ $('cliSug').classList.remove('on'); }
+async function elegirCliente(id){
+  cerrarSug();
+  const vacio = !mats.some(m => (m.nombre || '').trim() || parseNum(m.precioUnit));
+  if (vacio && !currentId){ await cargarClienteCRM(id, true); toast('Cliente cargado ✔'); return; }
+  // ya hay un presupuesto armado: solo se vincula el cliente, sin borrar nada
+  await cargarClienteCRM(id, false);
+  if (!clienteCRM) return;
+  $('eCliente').value = clienteCRM.nombre || ''; $('eTelefono').value = clienteCRM.telefono || '';
+  if (!$('eNombreTrabajo').value.trim()) $('eNombreTrabajo').value = [clienteCRM.tipo_trabajo, clienteCRM.medidas].filter(Boolean).join(' ');
+  update(); toast('Cliente vinculado ✔');
+}
 async function cargarClienteCRM(id, prefill){
   const c = sb(); if (!c) return;
   const { data: ses } = await c.auth.getSession();
@@ -1486,7 +1525,7 @@ async function asegurarClienteCRM(){
     const { data, error } = await c.from('clientes').insert({ nombre: nombre || null, telefono: tel, estado:'listo', bot_activo:false, datos_completos:true,
       descripcion: trabajo || null, tipo_trabajo: tipo, origen:'Presupuesto directo', canal_id: can?.[0]?.id || null }).select().single();
     if (error){ console.warn(error); return false; }
-    cli = data; toast('Cliente creado en el CRM ✔');
+    cli = data; cliCache = null; toast('Cliente creado en el CRM ✔');
   } else {
     const patch = {};
     if (!cli.nombre && nombre) patch.nombre = nombre;
