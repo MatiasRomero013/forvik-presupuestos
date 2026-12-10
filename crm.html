@@ -1093,7 +1093,7 @@ async function openChat(id){
     <div class="conv-h">
       <button class="btn sm" onclick="location.hash='#chats'">←</button>
       <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
-      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot</label>
+      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
       <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
       <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
       <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
@@ -1146,6 +1146,12 @@ function usarPlantilla(){
 async function toggleBot(id, on){
   const c = clientes.find(x => x.id === id); c.bot_activo = on;
   await sb.from('clientes').update({ bot_activo:on }).eq('id', id); toast(on ? 'Bot activado para este cliente' : 'Bot pausado: ahora respondés vos');
+  if (on && !(ajustes.bot || {}).activo && confirm('El bot general está APAGADO (Bot y ajustes), así que no le va a responder a nadie.\n\n¿Lo prendo ahora?')){
+    ajustes.bot = { ...(ajustes.bot || {}), activo: true };
+    const { error } = await sb.from('ajustes').upsert({ clave:'bot', valor: ajustes.bot });
+    toast(error ? 'Error: ' + error.message : '🤖 Bot general prendido. Va a responder desde el próximo mensaje del cliente', 5000);
+  }
+  if (on && !['nuevo','datos'].includes(c.estado)) toast('Ojo: el bot solo responde a clientes en "Nuevo" o "Juntando datos"', 5000);
 }
 async function enviar(){
   const t = $('cText'); const texto = t.value.trim(); if (!texto || !chatId) return;
