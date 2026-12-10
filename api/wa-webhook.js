@@ -2,7 +2,7 @@
 // URL a cargar en YCloud → Developers → Webhooks:  https://forvik-presupuestos.vercel.app/api/wa-webhook?k=TU_TOKEN
 // Eventos: whatsapp.inbound_message.received · whatsapp.message.updated · whatsapp.smb.message.echoes · whatsapp.template.reviewed
 const L = require('./_lib');
-const { correrBot } = require('./_bot');
+const { correrBot, logBot } = require('./_bot');
 let waitUntil = null; try { ({ waitUntil } = require('@vercel/functions')); } catch {}
 
 const ESPERA_MS = 7000;   // espera para juntar varios mensajes seguidos del cliente antes de responder
@@ -100,7 +100,9 @@ async function entrante(ev) {
   await L.sleep(ESPERA_MS);
   const ultimo = await L.dbOne(`mensajes?cliente_id=eq.${cli.id}&sentido=eq.in&order=created_at.desc&select=id`);
   if (ultimo && ultimo.id !== msgId) return;
-  await correrBot(cli.id, canal);
+  let r;
+  try { r = await correrBot(cli.id, canal); } catch (e) { r = { error: String(e?.message || e) }; }
+  await logBot(cli.nombre || cli.telefono, r || {});
 }
 
 async function eco(ev) {

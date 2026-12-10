@@ -74,12 +74,13 @@ async function historial(cli) {
       parts.push({ type: 'text', text: `[Mandó una foto${m.texto ? ': ' + m.texto : ''}]` });
       if (role === 'user' && imgIds.includes(m.id)) {
         const buf = await L.bajarArchivo(m.media_path);
-        if (buf) parts.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: buf.toString('base64') } });
+        const mt = !buf ? null : buf[0] === 0x89 ? 'image/png' : buf[0] === 0xFF ? 'image/jpeg' : buf.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : buf.slice(0, 3).toString() === 'GIF' ? 'image/gif' : null;
+        if (mt) parts.push({ type: 'image', source: { type: 'base64', media_type: mt, data: buf.toString('base64') } });
       }
     } else if (m.tipo === 'location') parts.push({ type: 'text', text: `[Compartió su ubicación${m.texto ? ': ' + m.texto : ''}]` });
     else if (m.tipo === 'audio') parts.push({ type: 'text', text: m.texto ? `[Audio] ${m.texto}` : '[Mandó un audio que no se pudo escuchar: pedile que lo escriba]' });
     else if (m.tipo === 'template') parts.push({ type: 'text', text: m.texto || '[plantilla]' });
-    else parts.push({ type: 'text', text: m.texto || `[${m.tipo}]` });
+    else parts.push({ type: 'text', text: (m.texto || '').trim() || `[${m.tipo}]` });
     if (role === 'assistant') parts = [{ type: 'text', text: parts.map(p => p.text).filter(Boolean).join(' ') }];
     const last = turns[turns.length - 1];
     if (last && last.role === role) last.content.push(...parts); else turns.push({ role, content: parts });
@@ -151,4 +152,12 @@ async function correrBot(clienteId, canal) {
   return { ok: env.ok, texto };
 }
 
-module.exports = { correrBot, TOOLS, sistema };
+// Guarda el resultado del último intento del bot (se ve en Bot y ajustes) para saber por qué no respondió
+async function logBot(cliente, resultado) {
+  try {
+    await L.db('ajustes?on_conflict=clave', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ clave: 'bot_log', valor: { fecha: new Date().toISOString(), cliente, ...resultado } }) });
+  } catch {}
+}
+
+module.exports = { correrBot, TOOLS, sistema, logBot };

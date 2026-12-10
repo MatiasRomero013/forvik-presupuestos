@@ -30,6 +30,9 @@
     },
     "api/cron-seguimiento.js": {
       "maxDuration": 60
+    },
+    "api/bot-run.js": {
+      "maxDuration": 60
     }
   }
 }

@@ -414,6 +414,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <div class="panel">
           <h3>🤖 Cerebro del bot de WhatsApp</h3>
           <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
+          <div id="botLog" class="mut" style="font-size:12px;margin:-4px 0 10px"></div>
           <p class="mut" style="font-size:11px;margin-top:4px">Prendido: responde solo a clientes nuevos y a los que están "juntando datos". Se pausa solo cuando tiene todo, cuando alguien del equipo escribe, o si lo apagás en el chat de ese cliente.</p>
           <label class="l">Cómo se presenta</label><input id="botNombre">
           <label class="l">Saludo inicial</label><textarea id="botSaludo"></textarea>
@@ -1094,6 +1095,7 @@ async function openChat(id){
       <button class="btn sm" onclick="location.hash='#chats'">←</button>
       <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
       <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
+      <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">🤖 Responder</button>
       <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
       <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
       <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
@@ -1286,6 +1288,20 @@ function renderFichaAgenda(){
   $('fAgenda').innerHTML = list.map(e => `<div style="margin-bottom:4px">${e.hecho ? '✅' : '🗓'} ${new Date(e.inicio).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)} <a href="#" onclick="editVisita(${e.id});return false">editar</a></div>`).join('') || 'Sin visitas agendadas';
 }
 let agEdit = null;
+const BOT_SKIP = { 'bot apagado': 'El bot general está apagado (Bot y ajustes)', 'cliente sin bot': 'El bot está pausado para este cliente o ya no está en "Nuevo"/"Juntando datos"',
+  'nada que responder': 'El último mensaje no es del cliente: no hay nada que responder', 'sin texto': 'La IA no armó respuesta' };
+async function botResponder(id){
+  const btn = $('btnBotRun'); if (btn){ btn.disabled = true; btn.textContent = '🤖 Pensando…'; }
+  try {
+    const { data: s } = await sb.auth.getSession();
+    const r = await fetch('/api/bot-run', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify({ cliente_id: id }) });
+    const j = await r.json().catch(() => ({ error: 'Respuesta inválida (' + r.status + ')' }));
+    if (j.ok) toast('🤖 Respondió ✔');
+    else if (j.texto && j.ok === false) toast('⚠ El bot escribió pero WhatsApp no lo mandó. Mirá el mensaje en el chat', 6000);
+    else toast('🤖 No respondió: ' + (j.error || BOT_SKIP[j.skip] || j.skip || 'error'), 8000);
+  } catch(e){ toast('Error: ' + e.message); }
+  if (btn){ btn.disabled = false; btn.textContent = '🤖 Responder'; }
+}
 let dId = null;
 function openDatos(id){
   const c = clientes.find(x => x.id === id); if (!c) return; dId = id;
@@ -1504,6 +1520,8 @@ function renderStats(){
 // ═══════════════ AJUSTES ═══════════════
 function renderAjustes(){
   const b = ajustes.bot || {};
+  const lg = ajustes.bot_log;
+  $('botLog').textContent = lg ? `Último intento: ${new Date(lg.fecha).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${lg.cliente || ''} · ` + (lg.ok ? '✔ respondió' : lg.error ? '⚠ ' + lg.error : lg.skip ? 'no respondió: ' + (BOT_SKIP[lg.skip] || lg.skip) : lg.texto ? '⚠ WhatsApp no lo mandó' : '—') : '';
   $('botActivo').checked = !!b.activo; $('botNombre').value = b.nombre_asistente || ''; $('botSaludo').value = b.saludo || '';
   $('botTrabajos').value = b.trabajos || ''; $('botPedir').value = (b.pedir || []).join('\n'); $('botCompleto').value = b.completo_cuando || '';
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
