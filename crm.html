@@ -145,6 +145,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .msg.out{ background:#1f3a2a; align-self:flex-end; border-top-right-radius:2px; }
 .msg.out.bot{ background:#1b2c3d; }
 .msg .meta{ font-size:9px; color:#999; margin-top:3px; text-align:right; }
+.msg a.doc{ display:inline-block; padding:8px 12px; background:rgba(255,255,255,.08); border-radius:6px; color:inherit; text-decoration:none; font-weight:500; }
 .msg img{ max-width:240px; max-height:240px; border-radius:6px; display:block; cursor:zoom-in; }
 .day{ align-self:center; font-size:10px; color:#888; background:#1e1e1e; padding:3px 10px; border-radius:10px; margin:6px 0; }
 .win{ font-size:11px; padding:6px 14px; background:#1d1d1d; border-top:1px solid var(--line); }
@@ -1112,7 +1113,7 @@ async function openChat(id){
 }
 async function renderMsgs(){
   const box = $('msgs'); if (!box) return;
-  await signUrls(chatMsgs.filter(m => m.media_path && m.tipo === 'image').map(m => m.media_path));
+  await signUrls(chatMsgs.filter(m => m.media_path).map(m => m.media_path));
   let lastDay = '';
   box.innerHTML = chatMsgs.map(m => {
     const d = new Date(m.created_at).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'});
@@ -1120,7 +1121,10 @@ async function renderMsgs(){
     let body = esc(m.texto || '');
     if (m.tipo === 'image' && m.media_path) body = `<img src="${esc(signed.get(m.media_path) || '')}" onclick="lightbox('${esc(m.media_path)}')" alt="">` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
     if (m.tipo === 'location') body = `📍 <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}">Ubicación compartida</a>` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
-    if (m.tipo === 'audio') body = '🎤 Audio' + (m.texto ? ': <i>' + esc(m.texto) + '</i>' : '');
+    if (m.tipo === 'audio') body = (m.media_path ? `<audio controls preload="none" src="${esc(signed.get(m.media_path) || '')}" style="max-width:260px;display:block"></audio>` : '🎤 Audio') + (m.texto ? '<div><i>' + esc(m.texto) + '</i></div>' : '');
+    if (m.tipo === 'document'){ const n = esc(m.texto || 'Documento'); body = m.media_path ? `<a class="doc" target="_blank" rel="noopener" href="${esc(signed.get(m.media_path) || '#')}">📄 ${n}</a>` : `📄 ${n}`; }
+    if (m.tipo === 'video') body = (m.media_path ? `<video controls preload="metadata" src="${esc(signed.get(m.media_path) || '')}" style="max-width:260px;max-height:260px;display:block;border-radius:6px"></video>` : '🎬 Video') + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
+    if (!body) body = '<i style="opacity:.6">[' + esc(m.tipo || 'mensaje') + ']</i>';
     const est = m.sentido === 'out' ? ({pendiente:'🕓', enviado:'✓', entregado:'✓✓', 'leído':'✓✓', error:'⚠'}[m.estado] || '') : '';
     return sep + `<div class="msg ${m.sentido} ${m.autor==='bot'?'bot':''}">${body}<div class="meta">${m.autor==='bot'?'🤖 ':m.sentido==='out'&&m.autor?esc(m.autor)+' · ':''}${hora(m.created_at)} ${est}</div></div>`;
   }).join('') || '<div class="empty">Sin mensajes todavía</div>';

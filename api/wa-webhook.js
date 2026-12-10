@@ -64,7 +64,7 @@ async function aFila(m, cli, sentido, autor) {
   else if (m.type === 'interactive') fila.texto = m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '';
   else if (m.type === 'reaction') fila.texto = m.reaction?.emoji || '';
   else if (media) {
-    fila.texto = media.caption || null;
+    fila.texto = media.caption || (m.type === 'document' ? media.filename || null : null);
     if (m.type === 'voice') fila.tipo = 'audio';
     if (m.type === 'sticker') fila.tipo = 'image';
     if (media.link) {
