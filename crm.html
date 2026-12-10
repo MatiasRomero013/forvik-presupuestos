@@ -416,6 +416,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
           <div id="botLog" class="mut" style="font-size:12px;margin:-4px 0 10px"></div>
           <p class="mut" style="font-size:11px;margin-top:4px">Prendido: responde solo a clientes nuevos y a los que están "juntando datos". Se pausa solo cuando tiene todo, cuando alguien del equipo escribe, o si lo apagás en el chat de ese cliente.</p>
+          <label class="l">Demora antes de responder (segundos)</label><input id="botEspera" type="number" min="3" max="50" step="1" inputmode="numeric" placeholder="25" style="max-width:120px">
+          <p class="mut" style="font-size:11px;margin:-4px 0 8px">Espera por si el cliente manda varios mensajes seguidos y para que parezca una persona. Recomendado: 20 a 30.</p>
           <label class="l">Cómo se presenta</label><input id="botNombre">
           <label class="l">Saludo inicial</label><textarea id="botSaludo"></textarea>
           <label class="l">Trabajos que hacemos</label><textarea id="botTrabajos" style="min-height:50px"></textarea>
@@ -1524,7 +1526,7 @@ function renderAjustes(){
   const b = ajustes.bot || {};
   const lg = ajustes.bot_log;
   $('botLog').textContent = lg ? `Último intento: ${new Date(lg.fecha).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${lg.cliente || ''} · ` + (lg.ok ? '✔ respondió' : lg.error ? '⚠ ' + lg.error : lg.skip ? 'no respondió: ' + (BOT_SKIP[lg.skip] || lg.skip) : lg.texto ? '⚠ WhatsApp no lo mandó' : '—') : '';
-  $('botActivo').checked = !!b.activo; $('botNombre').value = b.nombre_asistente || ''; $('botSaludo').value = b.saludo || '';
+  $('botActivo').checked = !!b.activo; $('botEspera').value = b.espera || 25; $('botNombre').value = b.nombre_asistente || ''; $('botSaludo').value = b.saludo || '';
   $('botTrabajos').value = b.trabajos || ''; $('botPedir').value = (b.pedir || []).join('\n'); $('botCompleto').value = b.completo_cuando || '';
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
   const t = ajustes.taller || {};
@@ -1538,7 +1540,7 @@ async function saveBot(){
   const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
   const bot = { ...(ajustes.bot || {}), activo: $('botActivo').checked, nombre_asistente: $('botNombre').value.trim(), saludo: $('botSaludo').value.trim(),
     trabajos: $('botTrabajos').value.trim(), pedir: lines('botPedir'), completo_cuando: $('botCompleto').value.trim(), explicar: $('botExplicar').value.trim(),
-    mensaje_final: $('botFinal').value.trim(), reglas: lines('botReglas') };
+    mensaje_final: $('botFinal').value.trim(), reglas: lines('botReglas'), espera: Math.min(50, Math.max(3, parseInt($('botEspera').value) || 25)) };
   const { error } = await sb.from('ajustes').upsert({ clave:'bot', valor: bot });
   if (error){ toast('Error: ' + error.message); return; }
   ajustes.bot = bot; toast('Cerebro del bot guardado ✔');

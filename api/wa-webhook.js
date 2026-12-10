@@ -5,7 +5,7 @@ const L = require('./_lib');
 const { correrBot, logBot } = require('./_bot');
 let waitUntil = null; try { ({ waitUntil } = require('@vercel/functions')); } catch {}
 
-const ESPERA_MS = 7000;   // espera para juntar varios mensajes seguidos del cliente antes de responder
+const ESPERA_DEF = 25;    // segundos que espera el bot para juntar varios mensajes seguidos del cliente (se cambia en Bot y ajustes)
 
 async function canalPara(telNegocio, wabaId) {
   const tel = L.telNorm(telNegocio);
@@ -97,7 +97,8 @@ async function entrante(ev) {
   await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch);
 
   // Bot: esperar unos segundos por si manda varios mensajes seguidos; responde solo la última ejecución
-  await L.sleep(ESPERA_MS);
+  const seg = Math.min(50, Math.max(3, Number((await L.ajuste('bot')).espera) || ESPERA_DEF));
+  await L.sleep(seg * 1000);
   const ultimo = await L.dbOne(`mensajes?cliente_id=eq.${cli.id}&sentido=eq.in&order=created_at.desc&select=id`);
   if (ultimo && ultimo.id !== msgId) return;
   let r;
