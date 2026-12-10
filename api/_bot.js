@@ -31,6 +31,17 @@ const TOOLS = [
   }
 ];
 
+function faltantes(cli, fotos) {
+  const f = [];
+  if (!cli.tipo_trabajo && !cli.descripcion) f.push('qué trabajo necesita');
+  if (!cli.medidas) f.push('medidas aproximadas');
+  if (!fotos.lugar && !fotos.otro && !(fotos.diseno > 1)) f.push('foto del lugar');
+  if (!cli.diseno && !fotos.diseno) f.push('diseño (foto de referencia o descripción)');
+  if (!cli.direccion && cli.lat == null) f.push('dirección o ubicación aproximada');
+  if (!cli.nombre) f.push('nombre');
+  return f;
+}
+
 function sistema(cfg, cli, fotos, primera) {
   const hoy = new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/San_Juan', weekday: 'long', day: 'numeric', month: 'long' });
   return `Sos el ${cfg.nombre_asistente || 'asistente de Forvik'}, por WhatsApp, de Forvik Metalúrgica (San Juan, Argentina). Hoy es ${hoy}.
@@ -47,11 +58,17 @@ Reglas:
 ${(cfg.reglas || []).map(r => '- ' + r).join('\n')}
 - Entendé como una persona: "como la de la foto", "igual a la segunda" o un audio con la descripción alcanzan como diseño.
 - Si ya te dio un dato, no lo vuelvas a pedir. Si el dato es dudoso, confirmalo en una frase.
-- Usá guardar_datos cada vez que aprendas algo nuevo. Cuando esté todo, llamá marcar_completo y respondé EXACTAMENTE con el mensaje final.
+- Usá guardar_datos cada vez que aprendas algo nuevo, y SIEMPRE terminá con un mensaje de texto para el cliente (nunca respondas solo con herramientas).
+- Cuando esté todo, llamá marcar_completo y respondé EXACTAMENTE con el mensaje final.
 - Respuestas cortas, cálidas, sin listas largas, con algún emoji como mucho. Español rioplatense (vos).
 ${primera ? `- Es el PRIMER mensaje: arrancá con este saludo (adaptalo si el cliente ya dijo qué quiere): "${cfg.saludo || ''}"` : '- No vuelvas a saludar.'}
 
 Mensaje final (cuando esté todo): "${cfg.mensaje_final || '¡Perfecto, ya tenemos toda la información! En cuanto podamos te enviamos el presupuesto.'}"
+
+${(() => { const falta = faltantes(cli, fotos); return falta.length
+  ? `TODAVÍA FALTA: ${falta.join(' · ')}.\nNo cortes la charla: en CADA respuesta pedí lo siguiente que falta (de a uno o dos datos), hasta tenerlo todo.`
+  : 'YA ESTÁ TODO: llamá marcar_completo y respondé con el mensaje final.'; })()}
+- La dirección puede ser aproximada: calle y número, barrio, o que comparta la ubicación de WhatsApp (📎 → Ubicación). Si no la quiere dar exacta, con el barrio o una referencia alcanza.
 
 Lo que ya sabemos de este cliente:
 - Nombre: ${cli.nombre || '—'}
@@ -124,10 +141,11 @@ async function correrBot(clienteId, canal) {
   const turns = await historial(cli);
   if (!turns.length || turns[turns.length - 1].role !== 'user') return { skip: 'nada que responder' };
   const primera = !turns.some(t => t.role === 'assistant');
-  const f = { lugar: 0, diseno: 0, otro: 0 }; (cli.fotos || []).forEach(x => { f[x.tipo] = (f[x.tipo] || 0) + 1; });
+  const contar = () => { const f = { lugar: 0, diseno: 0, otro: 0 }; (cli.fotos || []).forEach(x => { f[x.tipo] = (f[x.tipo] || 0) + 1; }); return f; };
 
-  let messages = turns, texto = '';
-  for (let vuelta = 0; vuelta < 4; vuelta++) {
+  let messages = turns, texto = '', previo = '';
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    const f = contar();
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -141,8 +159,11 @@ async function correrBot(clienteId, canal) {
     if (!usos.length || j.stop_reason !== 'tool_use') break;
     const resultados = [];
     for (const u of usos) resultados.push({ type: 'tool_result', tool_use_id: u.id, content: await aplicar(cli, u.name, u.input || {}, canal) });
+    resultados.push({ type: 'text', text: '(Datos guardados. Ahora escribí el mensaje para el cliente: pedí lo que falta, o el mensaje final si ya está todo.)' });
     messages = [...messages, { role: 'assistant', content: j.content }, { role: 'user', content: resultados }];
+    if (texto) previo = texto; texto = '';                // la respuesta buena es la que viene después de guardar
   }
+  if (!texto) texto = previo;
   if (!texto) return { skip: 'sin texto' };
 
   const row = await L.dbInsert('mensajes', { cliente_id: cli.id, canal_id: canal?.id || cli.canal_id, sentido: 'out', autor: 'bot', tipo: 'text', texto, estado: 'pendiente' });
@@ -160,4 +181,4 @@ async function logBot(cliente, resultado) {
   } catch {}
 }
 
-module.exports = { correrBot, TOOLS, sistema, logBot };
+module.exports = { correrBot, TOOLS, sistema, logBot, faltantes };
