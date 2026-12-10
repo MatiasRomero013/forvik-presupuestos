@@ -22,7 +22,7 @@ async function canalPara(telNegocio, wabaId) {
 // Si llegan 2 mensajes juntos de un número nuevo (ej. foto + texto), los dos procesos podrían crear el cliente.
 // Nos quedamos siempre con el más viejo y pasamos ahí los mensajes de los duplicados.
 async function unificar(tel) {
-  const todos = await L.dbGet(`clientes?telefono=eq.${encodeURIComponent(tel)}&order=created_at.asc,id.asc&select=*`);
+  const todos = (await L.dbGet(`clientes?telefono=eq.${encodeURIComponent(tel)}&order=created_at.asc,id.asc&select=*`)).filter(c => !c.padre_id);  // los trabajos extra no cuentan
   if (todos.length <= 1) return todos[0] || null;
   const [prin, ...dup] = todos;
   for (const d of dup) {

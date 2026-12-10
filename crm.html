@@ -217,6 +217,11 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   .tbl .hm{ display:none; }
   .fbar{ grid-template-columns:110px 1fr 44px; }
 }
+.trab-i{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; cursor:pointer; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
+.trab-i.on{ border-color:#4c7a4c; background:#1f2a1f; cursor:default; }
+.trab-i b{ flex:1 1 100%; font-weight:500; }
+.trab-bar{ padding:6px 12px; border-bottom:1px solid var(--line); font-size:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.trab-bar a{ color:inherit; text-decoration:none; }
 </style>
 </head>
 <body>
@@ -494,6 +499,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <select id="fEstado" style="width:auto" onchange="fichaDirty()"></select>
   </div>
   <div class="f-b">
+    <div id="fTrab" class="trab"></div>
     <div class="grid2">
       <div><label class="l">Nombre</label><input id="fNombre" oninput="fichaDirty()"></div>
       <div><label class="l">Teléfono</label><input id="fTel" type="tel" oninput="fichaDirty()"></div>
@@ -833,7 +839,7 @@ function matchQ(c, q){ if (!q) return true; return norm([c.nombre, c.telefono, c
 function cardHtml(c){
   const fotos = (c.fotos||[]).length;
   return `<div class="card" draggable="true" data-id="${c.id}">
-    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</div>
+    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ' <span class="chip" title="Este cliente tiene más de un trabajo">🧰</span>' : ''}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</div>
     <div class="d">${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · ') || c.descripcion || '—')}</div>
     <div class="m">
       ${c.km != null ? `<span class="chip">📍 ${esc(Math.round(c.km))} km</span>` : ''}
@@ -925,9 +931,33 @@ function openFicha(id){
   const tel = String(fc.telefono||'').replace(/\D/g,'');
   $('fWa').href = tel ? 'https://wa.me/' + tel : '#'; $('fWa').classList.toggle('hidden', !tel);
   $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
-  showKm(); calcGan(); renderFotos(); renderFichaAgenda();
+  showKm(); calcGan(); renderFotos(); renderFichaAgenda(); renderTrabajos();
   dirty = false; $('fSave').textContent = '💾 Guardar';
   $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
+}
+// ── Varios trabajos para un mismo cliente ──
+function trabajosDe(c){ const base = c.padre_id ? (clientes.find(x => x.id === c.padre_id) || c) : c; return [base, ...clientes.filter(x => x.padre_id === base.id)]; }
+function renderTrabajos(){
+  const box = $('fTrab'); if (!fc){ box.innerHTML = ''; return; }
+  const ts = trabajosDe(fc);
+  box.innerHTML = (ts.length > 1 ? `<div class="mut" style="font-size:12px;margin-bottom:6px">🧰 Trabajos de este cliente</div>` + ts.map((t, i) => `
+    <div class="trab-i ${t.id === fc.id ? 'on' : ''}" onclick="${t.id === fc.id ? '' : `if(!dirty||confirm('Hay cambios sin guardar. ¿Cambiar igual?')){dirty=false;openFicha(${t.id})}`}">
+      <b>${i + 1}. ${esc([t.tipo_trabajo, t.medidas].filter(Boolean).join(' · ') || t.descripcion || 'Trabajo sin describir')}</b>
+      <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span>${t.monto_presupuesto ? ` <span class="chip">${fmt0(t.monto_presupuesto)}</span>` : ''}
+    </div>`).join('') : '') +
+    `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">➕ Otro trabajo para este cliente</button>` +
+    (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">💬 Ver chat</button>` : '');
+}
+async function nuevoTrabajo(){
+  if (dirty && !confirm('Hay cambios sin guardar en este trabajo. ¿Seguir igual?')) return;
+  const base = trabajosDe(fc)[0];
+  const tipo = prompt('¿Qué trabajo es? (ej: Portón corredizo, Reja frente)'); if (tipo === null) return;
+  const row = { padre_id: base.id, nombre: base.nombre, telefono: base.telefono, direccion: base.direccion, lat: base.lat, lng: base.lng, km: base.km,
+    origen: base.origen, campana: base.campana, estado: 'listo', bot_activo: false, canal_id: null, descripcion: tipo.trim() || null };
+  const { data, error } = await sb.from('clientes').insert(row).select().single();
+  if (error){ toast(/padre_id/.test(error.message) ? 'Falta correr supabase/03_trabajos.sql en Supabase' : 'Error: ' + error.message, 6000); return; }
+  if (!clientes.find(x => x.id === data.id)) clientes.unshift(data);
+  dirty = false; refreshView(); openFicha(data.id); toast('Trabajo agregado ✔ Cargá el tipo y tocá Presupuestar');
 }
 function closeFicha(){
   if (dirty && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) return;
@@ -956,6 +986,7 @@ async function saveFicha(){
     motivo_perdido: $('fMotivo').value.trim() || null, origen: $('fOrigen').value.trim() || null, campana: $('fCampana').value.trim() || null, notas: $('fNotas').value.trim() || null,
     canal_id: +$('fCanal').value || null, bot_activo: $('fBot').checked, updated_at: new Date().toISOString(),
   };
+  if (fc.padre_id){ delete patch.canal_id; patch.bot_activo = false; }
   if (estado !== fc.estado) Object.assign(patch, patchEstado(fc, estado));
   if (patch.direccion !== fc.direccion){ patch.lat = null; patch.lng = null; patch.km = null; }
   $('fSave').disabled = true;
@@ -1082,7 +1113,7 @@ async function calcKm(){
 let chatId = null, chatMsgs = [];
 function renderChatList(){
   const q = norm($('cSearch').value);
-  const list = clientes.filter(c => c.telefono || c.ultimo_msg).filter(c => matchQ(c, q))
+  const list = clientes.filter(c => !c.padre_id && (c.telefono || c.ultimo_msg)).filter(c => matchQ(c, q))
     .sort((a, b) => new Date(b.ultimo_msg || b.created_at) - new Date(a.ultimo_msg || a.created_at));
   $('cList').innerHTML = list.map(c => `<div class="c-item ${c.id===chatId?'on':''}" onclick="location.hash='#chats/${c.id}'">
       <div class="avatar">${esc((c.nombre || '?').trim().charAt(0).toUpperCase())}</div>
@@ -1091,6 +1122,7 @@ function renderChatList(){
     || '<div class="empty">Todavía no hay chats.<br>Cuando conectemos tu WhatsApp, las conversaciones van a aparecer acá.</div>';
 }
 async function openChat(id){
+  const c0 = clientes.find(x => x.id === id); if (c0?.padre_id){ location.replace('#chats/' + c0.padre_id); return; }   // el chat es del cliente principal
   chatId = id; const c = clientes.find(x => x.id === id);
   if (!c){ $('conv').innerHTML = '<div class="empty">Chat no encontrado</div>'; return; }
   $('chatsWrap').classList.add('open'); renderChatList();
@@ -1105,6 +1137,7 @@ async function openChat(id){
       <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
       <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
     </div>
+    ${trabajosDe(c).length > 1 ? `<div class="trab-bar">🧰 ${trabajosDe(c).map((t, i) => `<a href="#" onclick="openFicha(${t.id});return false">${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')} <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></a>`).join('')}</div>` : ''}
     <div class="msgs" id="msgs"><div class="empty">Cargando...</div></div>
     <div class="win" id="win"></div>
     <div class="composer">
@@ -1168,7 +1201,8 @@ async function enviar(){
 }
 // Guarda el mensaje, pausa el bot para ese cliente y lo manda por WhatsApp (si está conectado)
 async function sendMsg(clienteId, texto, tpl, silent){
-  const c = clientes.find(x => x.id === clienteId); if (!c) return null;
+  let c = clientes.find(x => x.id === clienteId); if (!c) return null;
+  if (c.padre_id){ clienteId = c.padre_id; c = clientes.find(x => x.id === clienteId) || c; }
   const row = { cliente_id: clienteId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: tpl ? 'template' : 'text', texto, estado:'pendiente' };
   const { data, error } = await sb.from('mensajes').insert(row).select().single();
   if (error){ toast('Error: ' + error.message); return null; }
@@ -1484,7 +1518,7 @@ function rango(){
 const inR = (iso, [a, b]) => { if (!iso) return false; const d = new Date(iso); return d >= a && d < b; };
 function renderStats(){
   const R = rango();
-  const nuevos = clientes.filter(c => inR(c.created_at, R));
+  const nuevos = clientes.filter(c => !c.padre_id && inR(c.created_at, R));
   const enviados = nuevos.filter(c => ['enviado','perdido', ...VENDIDO].includes(c.estado) || c.monto_presupuesto);
   const cerrados = clientes.filter(c => VENDIDO.includes(c.estado) && inR(c.cerrado_at || c.updated_at, R));
   const facturado = cerrados.reduce((s, c) => s + parseNum(c.monto_cerrado || c.monto_presupuesto), 0);

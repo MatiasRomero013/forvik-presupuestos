@@ -330,3 +330,5 @@ create index if not exists clientes_tel_idx on clientes(telefono);
 
 -- Estados de los mensajes en vivo (tildes de enviado / leído)
 alter table mensajes replica identity full;
+alter table clientes add column if not exists padre_id bigint references clientes(id) on delete cascade;
+create index if not exists clientes_padre_idx on clientes(padre_id);

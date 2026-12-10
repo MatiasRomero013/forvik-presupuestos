@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
     const texto = (tpl?.texto || 'Hola {{1}}, ¿pudiste ver el presupuesto?').replace(/\{\{1\}\}/g, String(c.nombre || '').split(' ')[0] || '');
     const abierta = c.ultimo_msg_cliente && (ahora - new Date(c.ultimo_msg_cliente)) < 24 * 3600e3;
     if (!abierta && tpl?.estado_meta !== 'aprobada') continue;   // sin plantilla aprobada no se puede escribir
-    const row = await L.dbInsert('mensajes', { cliente_id: c.id, canal_id: canal.id, sentido: 'out', autor: 'seguimiento automático', tipo: abierta ? 'text' : 'template', texto, estado: 'pendiente' });
+    const row = await L.dbInsert('mensajes', { cliente_id: c.padre_id || c.id, canal_id: canal.id, sentido: 'out', autor: 'seguimiento automático', tipo: abierta ? 'text' : 'template', texto, estado: 'pendiente' });
     const env = abierta ? await L.enviarWA({ from: canal.telefono, to: c.telefono, texto, externalId: row?.id })
                         : await L.enviarWA({ from: canal.telefono, to: c.telefono, plantilla: tpl.nombre, idioma: tpl.idioma || 'es_AR', params: [String(c.nombre || '').split(' ')[0] || 'cliente'], externalId: row?.id });
     if (row) await L.dbUpdate('mensajes', `id=eq.${row.id}`, env.ok ? { estado: 'enviado', wa_id: env.wamid || null } : { estado: 'error' });

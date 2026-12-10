@@ -1429,7 +1429,7 @@ async function listaClientes(){
   if (cliCache) return cliCache;
   const c = sb(); if (!c) return [];
   const { data: ses } = await c.auth.getSession(); if (!ses.session) return [];
-  const { data } = await c.from('clientes').select('id,nombre,telefono,tipo_trabajo,medidas,estado,updated_at').order('updated_at', { ascending:false, nullsFirst:false }).limit(500);
+  const { data } = await c.from('clientes').select('*').order('updated_at', { ascending:false, nullsFirst:false }).limit(500);
   cliCache = data || []; return cliCache;
 }
 async function sugCli(){
@@ -1516,7 +1516,7 @@ async function asegurarClienteCRM(){
   const nombre = $('eCliente').value.trim(), tel = telWA($('eTelefono').value);
   if (!nombre && !tel) return false;
   let cli = null;
-  if (tel){ const { data } = await c.from('clientes').select('*').like('telefono', '%' + tel.slice(-10)).order('created_at', { ascending:false }).limit(1); cli = data?.[0] || null; }
+  if (tel){ const { data } = await c.from('clientes').select('*').like('telefono', '%' + tel.slice(-10)).order('created_at', { ascending:true }).limit(10); cli = (data || []).find(x => !x.padre_id) || null; }
   if (!cli && nombre && !tel){ const { data } = await c.from('clientes').select('*').ilike('nombre', nombre).neq('estado', 'perdido').order('created_at', { ascending:false }).limit(1); cli = data?.[0] || null; }
   if (!cli){
     const { data: can } = await c.from('canales').select('id').order('id').limit(1);
