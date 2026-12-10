@@ -217,6 +217,12 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   .tbl .hm{ display:none; }
   .fbar{ grid-template-columns:110px 1fr 44px; }
 }
+.cli-wrap{ position:relative; }
+.cli-sug{ display:none; position:absolute; left:0; right:0; top:100%; z-index:60; margin-top:2px; max-height:240px; overflow:auto; background:#242424; border:1px solid #3a3a3a; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.cli-sug.on{ display:block; }
+.cli-sug div{ padding:8px 10px; cursor:pointer; border-bottom:1px solid #2e2e2e; font-size:13px; }
+.cli-sug div:hover{ background:#2f3a2f; }
+.cli-sug small{ color:var(--mut); display:block; font-size:11px; margin-top:2px; }
 .trab-i{ padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; cursor:pointer; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
 .trab-i.on{ border-color:#4c7a4c; background:#1f2a1f; cursor:default; }
 .trab-i b{ flex:1 1 100%; font-weight:500; }
@@ -501,7 +507,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   <div class="f-b">
     <div id="fTrab" class="trab"></div>
     <div class="grid2">
-      <div><label class="l">Nombre</label><input id="fNombre" oninput="fichaDirty()"></div>
+      <div><label class="l">Nombre</label><div class="cli-wrap"><input id="fNombre" autocomplete="off" oninput="fichaDirty();sugFicha()" onfocus="sugFicha()" onblur="setTimeout(()=>$('fSug').classList.remove('on'),200)"><div id="fSug" class="cli-sug"></div></div></div>
       <div><label class="l">Teléfono</label><input id="fTel" type="tel" oninput="fichaDirty()"></div>
     </div>
     <div class="grid2">
@@ -947,6 +953,30 @@ function renderTrabajos(){
     </div>`).join('') : '') +
     `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">➕ Otro trabajo para este cliente</button>` +
     (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">💬 Ver chat</button>` : '');
+}
+// En una ficha nueva (sin chat), elegir un cliente que ya existe convierte esta tarjeta en otro trabajo de ese cliente
+function fichaLibre(){ return fc && !fc.padre_id && !fc.ultimo_msg && !clientes.some(x => x.padre_id === fc.id); }
+function sugFicha(){
+  const box = $('fSug'); if (!fichaLibre()){ box.classList.remove('on'); return; }
+  const q = norm($('fNombre').value); if (q.length < 2){ box.classList.remove('on'); return; }
+  const res = clientes.filter(c => c.id !== fc.id && !c.padre_id && c.nombre && norm(c.nombre).includes(q)).slice(0, 8);
+  if (!res.length){ box.classList.remove('on'); return; }
+  box.innerHTML = res.map(c => `<div onmousedown="unirATrabajo(${c.id})">${esc(c.nombre)}<small>${esc([c.telefono, trabajosDe(c).map(t => t.tipo_trabajo || t.descripcion).filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></div>`).join('');
+  box.classList.add('on');
+}
+async function unirATrabajo(baseId){
+  $('fSug').classList.remove('on');
+  const base = clientes.find(x => x.id === baseId); if (!base || !fc) return;
+  if (!confirm(`¿Agregar este trabajo a ${base.nombre}? Queda como otro trabajo del mismo cliente (mismo chat y teléfono), con su propia tarjeta en el embudo.`)) return;
+  const patch = { padre_id: base.id, nombre: base.nombre, telefono: base.telefono, canal_id: null, bot_activo: false,
+    direccion: fc.direccion || base.direccion, lat: fc.direccion ? fc.lat : base.lat, lng: fc.direccion ? fc.lng : base.lng, km: fc.direccion ? fc.km : base.km,
+    origen: fc.origen || base.origen, campana: fc.campana || base.campana, updated_at: new Date().toISOString() };
+  // lo que ya se había escrito en la ficha no se pierde
+  const v = id => $(id).value.trim() || null;
+  Object.assign(patch, { tipo_trabajo: $('fTipo').value || null, medidas: v('fMedidas'), descripcion: v('fDesc'), diseno: v('fDiseno'), notas: v('fNotas') });
+  const { data, error } = await sb.from('clientes').update(patch).eq('id', fc.id).select().single();
+  if (error){ toast(/padre_id/.test(error.message) ? 'Falta correr supabase/03_trabajos.sql en Supabase' : 'Error: ' + error.message, 6000); return; }
+  Object.assign(fc, data); dirty = false; refreshView(); openFicha(fc.id); toast('Trabajo agregado a ' + base.nombre + ' ✔');
 }
 async function nuevoTrabajo(){
   if (dirty && !confirm('Hay cambios sin guardar en este trabajo. ¿Seguir igual?')) return;
