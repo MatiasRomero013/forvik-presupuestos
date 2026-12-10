@@ -756,6 +756,9 @@ async function loadAll(){
   clientes = c.data.map(x => x.estado === 'cerrado' ? { ...x, estado:'terminado' } : x); canales = ca.data; plantillas = p.data; gastos = g.data;
   ajustes = Object.fromEntries(a.data.map(r => [r.clave, r.valor]));
   agenda = ag.error ? [] : ag.data; precios = pr.error ? [] : pr.data;
+  // limpiar tarjetas vacías que quedaron de "Nuevo cliente" sin completar (más de 10 min)
+  const vacias = clientes.filter(c => tarjetaVacia(c) && Date.now() - new Date(c.created_at) > 600000);
+  if (vacias.length){ clientes = clientes.filter(c => !vacias.includes(c)); sb.from('clientes').delete().in('id', vacias.map(c => c.id)).then(() => {}); }
   if (ag.error || pr.error){ $('setupWarn').classList.remove('hidden'); $('setupWarn').innerHTML = '⚠ Falta la última parte de la base de datos: volvé a correr <b>supabase/01_crm.sql</b> en Supabase (se puede correr las veces que quieras).'; }
   if (rol === 'admin'){
     const [cu, mv] = await Promise.all([ sb.from('cuentas').select('*').order('orden').order('id'), sb.from('movimientos').select('*').order('fecha', { ascending:false }).order('id', { ascending:false }).limit(20000) ]);
@@ -951,17 +954,18 @@ function renderTrabajos(){
       <b>${i + 1}. ${esc([t.tipo_trabajo, t.medidas].filter(Boolean).join(' · ') || t.descripcion || 'Trabajo sin describir')}</b>
       <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span>${t.monto_presupuesto ? ` <span class="chip">${fmt0(t.monto_presupuesto)}</span>` : ''}
     </div>`).join('') : '') +
-    `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">➕ Otro trabajo para este cliente</button>` +
+    (fc.nombre || fc.telefono ? `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">➕ Otro trabajo para este cliente</button>` : `<div class="mut" style="font-size:12px;margin-bottom:8px">💡 Si es un cliente que ya tenés, elegilo en <b>Nombre</b> y se suma como otro trabajo suyo.</div>`) +
     (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">💬 Ver chat</button>` : '');
 }
 // En una ficha nueva (sin chat), elegir un cliente que ya existe convierte esta tarjeta en otro trabajo de ese cliente
 function fichaLibre(){ return fc && !fc.padre_id && !fc.ultimo_msg && !clientes.some(x => x.padre_id === fc.id); }
 function sugFicha(){
   const box = $('fSug'); if (!fichaLibre()){ box.classList.remove('on'); return; }
-  const q = norm($('fNombre').value); if (q.length < 2){ box.classList.remove('on'); return; }
-  const res = clientes.filter(c => c.id !== fc.id && !c.padre_id && c.nombre && norm(c.nombre).includes(q)).slice(0, 8);
+  const q = norm($('fNombre').value);
+  const res = clientes.filter(c => c.id !== fc.id && !c.padre_id && c.nombre && (!q || norm(c.nombre).includes(q) || String(c.telefono || '').includes(q.replace(/\D/g, '') || '#')))
+    .sort((a, b) => new Date(b.ultimo_msg || b.updated_at || b.created_at) - new Date(a.ultimo_msg || a.updated_at || a.created_at)).slice(0, 8);
   if (!res.length){ box.classList.remove('on'); return; }
-  box.innerHTML = res.map(c => `<div onmousedown="unirATrabajo(${c.id})">${esc(c.nombre)}<small>${esc([c.telefono, trabajosDe(c).map(t => t.tipo_trabajo || t.descripcion).filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></div>`).join('');
+  box.innerHTML = `<div style="cursor:default;color:var(--mut);font-size:11px">Elegí un cliente que ya tenés, o seguí escribiendo para uno nuevo</div>` + res.map(c => `<div onmousedown="unirATrabajo(${c.id})">${esc(c.nombre)}<small>${esc([c.telefono, trabajosDe(c).map(t => t.tipo_trabajo || t.descripcion).filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</small></div>`).join('');
   box.classList.add('on');
 }
 async function unirATrabajo(baseId){
@@ -989,9 +993,16 @@ async function nuevoTrabajo(){
   if (!clientes.find(x => x.id === data.id)) clientes.unshift(data);
   dirty = false; refreshView(); openFicha(data.id); toast('Trabajo agregado ✔ Cargá el tipo y tocá Presupuestar');
 }
+// Una tarjeta que quedó totalmente vacía (se abrió "Nuevo cliente" y no se cargó nada) se borra al cerrar
+function tarjetaVacia(c){
+  return c && !c.nombre && !c.telefono && !c.tipo_trabajo && !c.descripcion && !c.medidas && !c.direccion && !c.notas && !c.ultimo_msg
+    && !c.presupuesto_id && !(c.fotos || []).length && !clientes.some(x => x.padre_id === c.id) && !agenda.some(e => e.cliente_id === c.id);
+}
 function closeFicha(){
   if (dirty && !confirm('Hay cambios sin guardar. ¿Cerrar igual?')) return;
+  const viejo = fc;
   $('ficha').classList.remove('on'); $('fichaBg').classList.remove('on'); fc = null; dirty = false;
+  if (tarjetaVacia(viejo)){ clientes = clientes.filter(x => x.id !== viejo.id); sb.from('clientes').delete().eq('id', viejo.id).then(() => {}); refreshView(); }
 }
 function calcGan(){
   const cob = parseNum($('fCobrado').value) || parseNum($('fMontoP').value);
