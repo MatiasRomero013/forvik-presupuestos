@@ -324,6 +324,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span>💰</span><b>Finanzas</b></a>
         <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
         <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
+        <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span>🔔</span><b>Activar avisos</b></a>
+        <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span>🧪</span><b>Probar aviso</b></a>
       </div>
     </section>
 
@@ -726,7 +728,7 @@ async function logout(){ await sb.auth.signOut(); location.hash = ''; }
 async function startApp(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('uEmail').textContent = user?.email || '';
-  if ('Notification' in window && Notification.permission === 'default') $('btnAvisos').classList.remove('hidden');
+  estadoAvisos();
   $('fEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
   $('lEstado').innerHTML += ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
   $('fiMes').value = new Date().toISOString().slice(0,7);
@@ -799,18 +801,53 @@ function subscribe(){
 function avisar(titulo, cuerpo, clienteId){
   toast(titulo + ' — ' + cuerpo, 5000);
   try {
-    if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible'){
+    if (!pushOn() && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible'){
       const n = new Notification(titulo, { body: cuerpo, icon: '/assets/icon-192.png', tag: 'forvik-' + clienteId });
       n.onclick = () => { window.focus(); location.hash = '#chats/' + clienteId; };
     }
   } catch(e){}
 }
-async function pedirAvisos(){
-  if (!('Notification' in window)){ toast('Este navegador no permite avisos'); return; }
-  const p = await Notification.requestPermission();
-  $('btnAvisos').classList.toggle('hidden', p !== 'default');
-  toast(p === 'granted' ? '🔔 Avisos activados: te avisa con mensajes nuevos y clientes listos' : 'No se activaron los avisos');
+// ── Avisos push (llegan aunque la app esté cerrada) ──
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const instalada = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let swReg = null;
+if ('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js').then(r => { swReg = r; estadoAvisos(); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data?.ir) location.href = e.data.ir; });
 }
+function pushOn(){ try { return localStorage.getItem('pushOn') === '1'; } catch { return false; } }
+function estadoAvisos(){
+  const puede = 'Notification' in window && 'PushManager' in window;
+  const falta = !pushOn() || (puede && Notification.permission !== 'granted');
+  $('btnAvisos').classList.toggle('hidden', !falta);
+  const k = $('kAvisos'); if (k) k.querySelector('b').textContent = falta ? 'Activar avisos' : 'Avisos activados ✔';
+}
+async function apiPush(body){
+  const { data: s } = await sb.auth.getSession();
+  const r = await fetch('/api/push', { method: body ? 'POST' : 'GET', headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + (s.session?.access_token || '') }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j;
+}
+async function pedirAvisos(){
+  if (esIOS && !instalada()){
+    alert('En iPhone los avisos funcionan solo con la app instalada:\n\n1. En Safari tocá Compartir (el cuadrado con la flecha ↑)\n2. "Agregar a inicio"\n3. Abrí Forvik desde el ícono nuevo\n4. Tocá de nuevo "Activar avisos"');
+    return;
+  }
+  if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)){ toast('Este navegador no permite avisos. Probá con Chrome (Android) o con la app instalada (iPhone).', 6000); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted'){ toast('No diste permiso. Para activarlos después: Ajustes del celular → Notificaciones → Forvik', 7000); estadoAvisos(); return; }
+  try {
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const { publica } = await apiPush();
+    const key = Uint8Array.from(atob(publica.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - publica.length % 4) % 4)), c => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await apiPush({ accion: 'suscribir', sub: sub.toJSON(), dispositivo: (esIOS ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'PC') + ' · ' + ($('uEmail').textContent || '') });
+    try { localStorage.setItem('pushOn', '1'); } catch {}
+    toast('🔔 Avisos activados en este dispositivo. Te llega uno de prueba.', 5000);
+  } catch(e){ toast('No se pudieron activar: ' + e.message, 7000); }
+  estadoAvisos();
+}
+async function probarAviso(){ try { await apiPush({ accion: 'probar' }); toast('Aviso de prueba enviado'); } catch(e){ toast('Error: ' + e.message); } }
 function updateBadges(){
   const n = clientes.reduce((s, c) => s + (c.no_leidos || 0), 0);
   ['bChats','bChatsM'].forEach(id => { $(id).textContent = n; $(id).classList.toggle('hidden', !n); });

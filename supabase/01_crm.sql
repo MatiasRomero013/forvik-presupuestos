@@ -332,3 +332,15 @@ create index if not exists clientes_tel_idx on clientes(telefono);
 alter table mensajes replica identity full;
 alter table clientes add column if not exists padre_id bigint references clientes(id) on delete cascade;
 create index if not exists clientes_padre_idx on clientes(padre_id);
+create table if not exists push_config (id int primary key, publica text not null, privada text not null);
+create table if not exists push_subs (
+  id bigserial primary key,
+  endpoint text unique not null,
+  p256dh text not null,
+  auth text not null,
+  user_id uuid,
+  dispositivo text,
+  created_at timestamptz default now()
+);
+-- Solo el servidor (clave secreta) puede leer estas tablas: RLS activado y sin políticas
+alter table push_config enable row level security;

@@ -184,6 +184,12 @@ async function correrBot(clienteId, canal) {
   const env = await L.enviarWA({ from: canal?.telefono, to: cli.telefono, texto, externalId: row?.id });
   if (row) await L.dbUpdate('mensajes', `id=eq.${row.id}`, env.ok ? { estado: 'enviado', wa_id: env.wamid || null } : { estado: 'error', texto: texto + '\n⚠ ' + env.error });
   await L.dbUpdate('clientes', `id=eq.${cli.id}`, { ultimo_msg: new Date().toISOString(), ...(cli._cierre ? cli._cierre.patch : {}) });
+  if (cli._cierre) {
+    const P = require('./_push'), nom = cli.nombre || cli.telefono || 'Cliente';
+    const t = { completo: ['✅ Listo para presupuestar', nom + (cli.tipo_trabajo ? ' · ' + cli.tipo_trabajo : '') + (cli.medidas ? ' ' + cli.medidas : '')],
+      visita: ['📍 Pide visita', nom + (cli.direccion ? ' · ' + cli.direccion : '')], humano: ['🙋 Quiere hablar con vos', nom] }[cli._cierre.tipo];
+    if (t) await P.avisar(t[0], t[1], `/crm#chats/${cli.id}`, 'cierre-' + cli.id);
+  }
   return { ok: env.ok, texto, cierre: cli._cierre?.tipo };
 }
 

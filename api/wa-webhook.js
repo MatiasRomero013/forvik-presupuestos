@@ -2,6 +2,7 @@
 // URL a cargar en YCloud → Developers → Webhooks:  https://forvik-presupuestos.vercel.app/api/wa-webhook?k=TU_TOKEN
 // Eventos: whatsapp.inbound_message.received · whatsapp.message.updated · whatsapp.smb.message.echoes · whatsapp.template.reviewed
 const L = require('./_lib');
+const P = require('./_push');
 const { correrBot, logBot } = require('./_bot');
 let waitUntil = null; try { ({ waitUntil } = require('@vercel/functions')); } catch {}
 
@@ -46,6 +47,7 @@ async function clientePara(telCliente, canal, perfil, referral) {
     });
     if (!nuevo) { await L.sleep(300); cli = await unificar(tel); }   // otro proceso lo creó en el mismo instante
     else { await L.sleep(400); cli = await unificar(tel) || nuevo; } // si otro proceso lo creó antes, usamos ese
+    if (cli && nuevo && cli.id === nuevo.id) cli._nuevo = true;
   } else if (referral && !cli.campana) {
     await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null });
   }
@@ -95,6 +97,14 @@ async function entrante(ev) {
   if (fila.tipo === 'image' && fila.media_path) patch.fotos = [...(cli.fotos || []), { path: fila.media_path, tipo: 'lugar', fecha: ahora }];
   if (cli.estado === 'perdido') patch.estado = 'datos';   // volvió a escribir
   await L.dbUpdate('clientes', `id=eq.${cli.id}`, patch);
+
+  // Aviso al celular: consulta nueva, o mensaje de un cliente que el bot no atiende (lo tenés que responder vos)
+  const nom = patch.nombre || cli.nombre || cli.telefono || 'Cliente';
+  const que = fila.texto || { image: '📷 Foto', audio: '🎤 Audio', video: '🎬 Video', document: '📄 Documento', location: '📍 Ubicación' }[fila.tipo] || 'Mensaje nuevo';
+  const botCfg = await L.ajuste('bot');
+  const atiendeBot = botCfg.activo !== false && cli.bot_activo && ['nuevo', 'datos'].includes(patch.estado || cli.estado);
+  if (cli._nuevo) await P.avisar('🆕 Nueva consulta: ' + nom, que + (atiendeBot ? ' · el bot ya la está atendiendo' : ''), `/crm#chats/${cli.id}`, 'chat-' + cli.id);
+  else if (!atiendeBot) await P.avisar('💬 ' + nom, que, `/crm#chats/${cli.id}`, 'chat-' + cli.id);
 
   // Bot: esperar unos segundos por si manda varios mensajes seguidos; responde solo la última ejecución
   const seg = Math.min(50, Math.max(3, Number((await L.ajuste('bot')).espera) || ESPERA_DEF));

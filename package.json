@@ -2,6 +2,7 @@
   "name": "forvik-presupuestos",
   "private": true,
   "dependencies": {
-    "@vercel/functions": "^2.0.0"
+    "@vercel/functions": "^2.0.0",
+    "web-push": "^3.6.7"
   }
 }
