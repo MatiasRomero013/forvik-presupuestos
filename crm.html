@@ -1287,7 +1287,7 @@ function insertarPago(){
 // ═══════════════ SEGUIMIENTO ═══════════════
 const diasSeg = () => parseNum((ajustes.seguimiento || {}).dias) || 3;
 function paraSeguir(){
-  const now = Date.now(), max = parseNum((ajustes.seguimiento || {}).max) || 2;
+  const now = Date.now(), max = parseNum((ajustes.seguimiento || {}).max) || 3;
   return clientes.filter(c => c.estado === 'enviado' && (c.seguimientos || 0) < max && (
     c.seguimiento_at ? new Date(c.seguimiento_at) <= now : new Date(c.enviado_at || c.updated_at || c.created_at).getTime() + diasSeg()*86400000 <= now));
 }
@@ -1304,7 +1304,8 @@ function renderSeguimiento(){
       <button class="btn sm red" style="flex:0" onclick="moverEstado(${c.id}, 'perdido')">Perdido</button></div>`).join('');
 }
 function textoSeguimiento(c){
-  const p = plantillas.find(x => x.nombre === 'seguimiento') || plantillas[0];
+  const n = (c.seguimientos || 0) + 1;   // 1er, 2do o 3er seguimiento
+  const p = plantillas.find(x => x.nombre === (n > 1 ? 'seguimiento_' + n : 'seguimiento')) || plantillas.find(x => x.nombre === 'seguimiento') || plantillas[0];
   return { texto: (p?.texto || 'Hola {{1}}, ¿pudiste ver el presupuesto?').replace(/\{\{1\}\}/g, (c.nombre || '').split(' ')[0] || ''), tpl: p?.nombre || null };
 }
 async function seguir(id, silent){
@@ -1628,8 +1629,18 @@ async function saveTaller(){
   await sb.from('ajustes').upsert({ clave:'taller', valor: ajustes.taller });
   renderAjustes(); toast(p ? 'Taller ubicado ✔' : 'Guardado, pero no encontré la dirección en el mapa');
 }
+const SEG_SUG = [
+  { nombre:'seguimiento_2', titulo:'Seguimiento 2', texto:'Hola {{1}}, ¿cómo va todo? Te escribimos de Forvik Metalúrgica por el presupuesto que te pasamos. Si tenés alguna duda o querés ajustar algo (materiales, medidas o forma de pago), respondé este mensaje y lo vemos.' },
+  { nombre:'seguimiento_3', titulo:'Seguimiento 3 (último)', texto:'Hola {{1}}, te escribimos de Forvik Metalúrgica para cerrar el seguimiento de tu presupuesto. Si más adelante querés avanzar, respondé este mensaje y te lo actualizamos. ¡Gracias por consultarnos!' } ];
+async function addSegSug(){
+  const faltan = SEG_SUG.filter(x => !plantillas.some(p => p.nombre === x.nombre)); if (!faltan.length) return;
+  const { data, error } = await sb.from('plantillas').insert(faltan).select();
+  if (error){ toast('Error: ' + error.message); return; }
+  plantillas.push(...data); renderTpls(); toast('Seguimientos 2 y 3 agregados ✔ Revisá el texto y tocá "Enviar a Meta"', 6000);
+}
 function renderTpls(){
-  $('tplList').innerHTML = plantillas.map(p => `<div class="tpl">
+  const faltaSeg = SEG_SUG.some(x => !plantillas.some(p => p.nombre === x.nombre));
+  $('tplList').innerHTML = (faltaSeg ? `<button class="btn sm" style="margin-bottom:8px" onclick="addSegSug()">＋ Agregar seguimientos 2 y 3 sugeridos</button>` : '') + plantillas.map(p => `<div class="tpl">
     <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':p.estado_meta==='rechazada'?'bad':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span>${['borrador','rechazada',null,undefined,''].includes(p.estado_meta) ? `<button class="btn sm pri" style="flex:0" onclick="enviarTpl(${p.id})">Enviar a Meta</button>` : ''}<button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
     <textarea style="margin-top:6px;min-height:64px" onchange="updTpl(${p.id}, 'texto', this.value)">${esc(p.texto)}</textarea></div>`).join('');
 }

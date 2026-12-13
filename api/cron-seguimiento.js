@@ -7,8 +7,9 @@ module.exports = async (req, res) => {
   if (!ok) return res.status(401).json({ error: 'solo cron' });
   const cfg = await L.ajuste('seguimiento');
   if (!cfg.automatico || !process.env.YCLOUD_API_KEY) return res.status(200).json({ skip: 'apagado' });
-  const dias = Number(cfg.dias) || 3, max = Number(cfg.max) || 2;
-  const tpl = await L.dbOne('plantillas?nombre=eq.seguimiento');
+  const dias = Number(cfg.dias) || 3, max = Number(cfg.max) || 3;
+  const tpls = await L.dbGet('plantillas?nombre=like.seguimiento*&select=*');
+  const tplPara = c => { const n = (c.seguimientos || 0) + 1; return tpls.find(t => t.nombre === (n > 1 ? 'seguimiento_' + n : 'seguimiento')) || tpls.find(t => t.nombre === 'seguimiento'); };
   const ahora = Date.now(); let enviados = 0;
   const lista = await L.dbGet('clientes?estado=eq.enviado&select=*');
   for (const c of lista) {
@@ -17,6 +18,7 @@ module.exports = async (req, res) => {
     if (!toca) continue;
     const canal = (c.canal_id && await L.dbOne(`canales?id=eq.${c.canal_id}`)) || await L.dbOne('canales?telefono=not.is.null');
     if (!canal?.telefono) continue;
+    const tpl = tplPara(c);
     const texto = (tpl?.texto || 'Hola {{1}}, ¿pudiste ver el presupuesto?').replace(/\{\{1\}\}/g, String(c.nombre || '').split(' ')[0] || '');
     const abierta = c.ultimo_msg_cliente && (ahora - new Date(c.ultimo_msg_cliente)) < 24 * 3600e3;
     if (!abierta && tpl?.estado_meta !== 'aprobada') continue;   // sin plantilla aprobada no se puede escribir
