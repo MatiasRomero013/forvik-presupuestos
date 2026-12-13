@@ -1509,7 +1509,7 @@ async function savePagos(){
   const { error } = await sb.from('ajustes').upsert({ clave:'pagos', valor: ajustes.pagos }); toast(error ? 'Error: ' + error.message : 'Datos de pago guardados ✔');
 }
 async function saveSeg(){
-  ajustes.seguimiento = { dias: parseNum($('sgDias').value) || 3, max: parseNum($('sgMax').value) || 2, automatico: $('sgAuto').checked };
+  ajustes.seguimiento = { dias: parseNum($('sgDias').value) || 3, max: parseNum($('sgMax').value) || 3, automatico: $('sgAuto').checked };
   const { error } = await sb.from('ajustes').upsert({ clave:'seguimiento', valor: ajustes.seguimiento }); toast(error ? 'Error: ' + error.message : 'Guardado ✔');
 }
 
@@ -1608,7 +1608,7 @@ function renderAjustes(){
   const t = ajustes.taller || {};
   $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
   const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgModo').value = pg.modo || 'materiales'; $('pgPctBox').classList.toggle('hidden', $('pgModo').value !== 'porcentaje'); $('pgTexto').value = textoPago(pg);
-  const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 2; $('sgAuto').checked = !!sg.automatico;
+  const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 3; $('sgAuto').checked = !!sg.automatico;
   renderTpls(); renderCanales();
   if (rol === 'admin') renderEquipo();
 }
