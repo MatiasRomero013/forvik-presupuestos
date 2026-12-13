@@ -864,7 +864,7 @@ function route(){
   const sub = location.hash.split('/')[1];
   refreshView();
   if (view === 'chats' && sub) openChat(+sub);
-  if (view !== 'chats') $('chatsWrap').classList.remove('open');
+  if (view !== 'chats' || !sub){ $('chatsWrap').classList.remove('open'); if (!sub) chatId = null; }   // ← vuelve a la lista de chats
 }
 function refreshView(){
   if (!schemaOk) return;
