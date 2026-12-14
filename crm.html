@@ -490,6 +490,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
               <div><label class="l">Avisar a los (días) de enviado</label><input id="sgDias" inputmode="numeric"></div>
               <div><label class="l">Máximo de seguimientos</label><input id="sgMax" inputmode="numeric"></div>
             </div>
+            <label class="toggle"><input type="checkbox" id="sgSolo24"> 🛡 Solo escribir dentro de las 24 h del último mensaje del cliente (recomendado: no manda plantillas ni seguimientos automáticos, cuida la cuenta)</label>
             <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
           </div>
@@ -1575,7 +1576,7 @@ async function savePagos(){
   const { error } = await sb.from('ajustes').upsert({ clave:'pagos', valor: ajustes.pagos }); toast(error ? 'Error: ' + error.message : 'Datos de pago guardados ✔');
 }
 async function saveSeg(){
-  ajustes.seguimiento = { dias: parseNum($('sgDias').value) || 3, max: parseNum($('sgMax').value) || 3, automatico: $('sgAuto').checked };
+  ajustes.seguimiento = { dias: parseNum($('sgDias').value) || 3, max: parseNum($('sgMax').value) || 3, automatico: $('sgAuto').checked, solo24: $('sgSolo24').checked };
   const { error } = await sb.from('ajustes').upsert({ clave:'seguimiento', valor: ajustes.seguimiento }); toast(error ? 'Error: ' + error.message : 'Guardado ✔');
 }
 
@@ -1674,7 +1675,7 @@ function renderAjustes(){
   const t = ajustes.taller || {};
   $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
   const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgModo').value = pg.modo || 'materiales'; $('pgPctBox').classList.toggle('hidden', $('pgModo').value !== 'porcentaje'); $('pgTexto').value = textoPago(pg);
-  const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 3; $('sgAuto').checked = !!sg.automatico;
+  const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 3; $('sgAuto').checked = !!sg.automatico; $('sgSolo24').checked = sg.solo24 !== false;
   renderTpls(); renderCanales();
   if (rol === 'admin') renderEquipo();
 }

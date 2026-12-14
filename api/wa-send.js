@@ -14,22 +14,22 @@ module.exports = async (req, res) => {
   if (!canal?.telefono) return res.status(400).json({ error: 'Todavía no hay un número de WhatsApp conectado (llega solo con el primer mensaje que entre)' });
 
   let env;
+  const abierta = cli.ultimo_msg_cliente && (Date.now() - new Date(cli.ultimo_msg_cliente)) < 24 * 3600e3;
+  const solo24 = (await L.ajuste('seguimiento')).solo24 !== false;   // protección de la cuenta (Bot y ajustes → Seguimiento)
+  if (body.plantilla && abierta) body.plantilla = null;              // con la ventana abierta va como texto normal (gratis)
+  if (body.plantilla && solo24) return fail(res, msg, 'No se envió: está activado "Solo escribir dentro de las 24 h" para cuidar la cuenta. Esperá a que el cliente escriba, o desactivalo en Bot y ajustes → Seguimiento.');
   if (body.plantilla) {
     const tpl = await L.dbOne(`plantillas?nombre=eq.${encodeURIComponent(body.plantilla)}`);
     if (tpl && tpl.estado_meta !== 'aprobada') {
-      // Si la ventana de 24 h está abierta, se manda como texto normal
-      const abierta = cli.ultimo_msg_cliente && (Date.now() - new Date(cli.ultimo_msg_cliente)) < 24 * 3600e3;
-      if (!abierta) return fail(res, msg, `La plantilla "${tpl.titulo || tpl.nombre}" todavía no está aprobada por Meta`);
-      env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, texto: msg.texto, externalId: msg.id });
+      return fail(res, msg, `La plantilla "${tpl.titulo || tpl.nombre}" todavía no está aprobada por Meta`);
     } else {
       const n = (String(tpl?.texto || '').match(/\{\{\d+\}\}/g) || []).length;
       const params = n ? [String(cli.nombre || '').split(' ')[0] || 'cliente'] : [];
       env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, plantilla: body.plantilla, idioma: tpl?.idioma || 'es_AR', params, externalId: msg.id });
     }
   } else {
-    const abierta = cli.ultimo_msg_cliente && (Date.now() - new Date(cli.ultimo_msg_cliente)) < 24 * 3600e3;
     // Si nunca vimos un mensaje del cliente (charla que venía del celular), lo intentamos: WhatsApp lo rechaza si la ventana está cerrada
-    if (cli.ultimo_msg_cliente && !abierta) return fail(res, msg, 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
+    if (cli.ultimo_msg_cliente && !abierta) return fail(res, msg, solo24 ? 'No se envió: pasaron más de 24 h desde el último mensaje del cliente. Esperá a que vuelva a escribir.' : 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
     env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, texto: msg.texto, externalId: msg.id });
   }
   if (!env.ok) return fail(res, msg, env.error);

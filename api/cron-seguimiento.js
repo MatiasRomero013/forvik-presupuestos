@@ -7,6 +7,7 @@ module.exports = async (req, res) => {
   if (!ok) return res.status(401).json({ error: 'solo cron' });
   const cfg = await L.ajuste('seguimiento');
   if (!cfg.automatico || !process.env.YCLOUD_API_KEY) return res.status(200).json({ skip: 'apagado' });
+  if (cfg.solo24 !== false) return res.status(200).json({ skip: 'solo dentro de 24 h' });   // protección de la cuenta activada
   const dias = Number(cfg.dias) || 3, max = Number(cfg.max) || 3;
   const tpls = await L.dbGet('plantillas?nombre=like.seguimiento*&select=*');
   const tplPara = c => { const n = (c.seguimientos || 0) + 1; return tpls.find(t => t.nombre === (n > 1 ? 'seguimiento_' + n : 'seguimiento')) || tpls.find(t => t.nombre === 'seguimiento'); };
