@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
 
   let env;
   const abierta = cli.ultimo_msg_cliente && (Date.now() - new Date(cli.ultimo_msg_cliente)) < 24 * 3600e3;
-  const solo24 = (await L.ajuste('seguimiento')).solo24 !== false;   // protección de la cuenta (Bot y ajustes → Seguimiento)
+  const solo24 = (await L.ajuste('seguimiento')).solo24 === true;   // protección de la cuenta (Bot y ajustes → Seguimiento)
   if (body.plantilla && abierta) body.plantilla = null;              // con la ventana abierta va como texto normal (gratis)
   if (body.plantilla && solo24) return fail(res, msg, 'No se envió: está activado "Solo escribir dentro de las 24 h" para cuidar la cuenta. Esperá a que el cliente escriba, o desactivalo en Bot y ajustes → Seguimiento.');
   if (body.plantilla) {
