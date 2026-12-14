@@ -174,6 +174,30 @@ async function correrBot(clienteId, canal) {
     if (texto) previo = texto; texto = '';                // la respuesta buena es la que viene después de guardar
   }
   if (!texto) texto = previo;
+  // La IA no escribió nada: un intento más obligándola a responder sin herramientas
+  if (!texto && !cli._cierre) {
+    const ult = messages[messages.length - 1];
+    const extra = { type: 'text', text: '(Respondé ahora al cliente con un mensaje corto: pedí lo que falta, o si ya está todo, agradecé y avisá que en breve le mandamos el presupuesto.)' };
+    const msgs2 = ult.role === 'user'
+      ? [...messages.slice(0, -1), { role: 'user', content: [...(typeof ult.content === 'string' ? [{ type: 'text', text: ult.content }] : ult.content), extra] }]
+      : [...messages, { role: 'user', content: [extra] }];
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+        headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 500, system: sistema(cfg, cli, contar(), primera), tools: TOOLS, tool_choice: { type: 'none' }, messages: msgs2 }) });
+      const j = await r.json();
+      if (r.ok) texto = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+    } catch {}
+  }
+  // Último recurso: armar el mensaje con lo que falta (o cerrar si ya está todo)
+  if (!texto && !cli._cierre) {
+    const falta = faltantes(cli, contar());
+    if (!falta.length) {
+      cli._cierre = { tipo: 'completo', patch: { estado: 'listo', datos_completos: true, bot_activo: false } };
+    } else {
+      texto = `¡Gracias${cli.nombre ? ', ' + cli.nombre.split(' ')[0] : ''}! Para terminar de armar el presupuesto me faltaría: ${falta.slice(0, 2).join(' y ')} 🙌`;
+    }
+  }
   const RESPALDO = { completo: cfg.mensaje_final || '¡Perfecto, ya tenemos toda la información! En cuanto podamos te enviamos el presupuesto estimado 🙌',
     visita: '¡Perfecto! En breve te confirmamos qué día y horario podemos pasar. Si tenés algún día que te quede mejor, avisame 🙌',
     humano: '¡Dale! En breve te escribe alguien del equipo 🙌' };

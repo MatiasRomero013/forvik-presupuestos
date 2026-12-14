@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="/assets/logo.png">
 <title>Forvik – Orden de trabajo</title>
@@ -24,7 +26,7 @@ textarea{ resize:vertical; min-height:70px; }
 .btn.sm{ padding:4px 8px; font-size:11px; }
 .btn[disabled]{ opacity:.5; }
 .mut{ color:var(--mut); }
-.top{ display:flex; align-items:center; gap:10px; padding:10px 16px; background:#0e0e0e; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; flex-wrap:wrap; }
+.top{ display:flex; align-items:center; gap:10px; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; background:#0e0e0e; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; flex-wrap:wrap; }
 .top h1{ font-size:15px; font-weight:900; letter-spacing:1px; flex:1; min-width:180px; }
 .wrap{ max-width:1100px; margin:0 auto; padding:14px; }
 .panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }

@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forvik">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/assets/logo.png">
 <link rel="apple-touch-icon" href="/assets/icon-192.png">
@@ -56,8 +60,8 @@ label.l{ display:block; font-size:11px; color:var(--mut); margin:8px 0 3px; }
 #loginMsg{ font-size:11px; color:var(--warn); margin-top:8px; min-height:14px; }
 
 /* ── Layout ── */
-#app{ display:flex; flex-direction:column; height:100vh; }
-.top{ display:flex; align-items:center; gap:14px; padding:10px 16px; background:#0e0e0e; border-bottom:1px solid var(--line); flex-shrink:0; }
+#app{ display:flex; flex-direction:column; height:100vh; height:100dvh; }
+.top{ display:flex; align-items:center; gap:14px; padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left)); background:#0e0e0e; position:sticky; top:0; z-index:400; border-bottom:1px solid var(--line); flex-shrink:0; }
 .brand{ display:flex; align-items:center; gap:8px; font-weight:900; letter-spacing:3px; font-size:14px; color:#fff; text-decoration:none; }
 .brand img{ width:28px; }
 nav.tabs{ display:flex; gap:4px; flex:1; overflow-x:auto; }
@@ -150,6 +154,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .day{ align-self:center; font-size:10px; color:#888; background:#1e1e1e; padding:3px 10px; border-radius:10px; margin:6px 0; }
 .win{ font-size:11px; padding:6px 14px; background:#1d1d1d; border-top:1px solid var(--line); }
 .win.closed{ color:var(--warn); }
+.conv-h .acts{ display:flex; gap:6px; flex-wrap:wrap; }
+.tplsel{ max-width:130px; }
 .composer{ display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); background:var(--panel); padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
 .composer textarea{ min-height:42px; max-height:140px; flex:1; }
 .empty{ text-align:center; color:var(--mut); padding:40px 20px; font-size:12px; }
@@ -198,7 +204,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   body{ font-size:14px; }
   input,textarea,select{ font-size:16px; }
   nav.tabs, .user .email{ display:none; }
-  .top{ padding:10px 12px; }
+  .top{ padding:calc(8px + env(safe-area-inset-top)) 12px 8px; }
+  .top .btn.sm{ padding:6px 10px; }
   main{ padding-bottom:calc(62px + env(safe-area-inset-bottom)); }
   #mnav{ display:flex; position:fixed; bottom:0; left:0; right:0; height:calc(62px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); background:#0e0e0e; border-top:1px solid var(--line); z-index:500; }
   #mnav a{ flex:1; color:#777; text-decoration:none; font-size:9px; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-transform:uppercase; position:relative; }
@@ -209,7 +216,23 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   .col{ flex-basis:82vw; max-height:none; }
   .board{ scroll-snap-type:x mandatory; min-height:0; }
   .col{ scroll-snap-align:start; }
-  .chats{ grid-template-columns:1fr; height:calc(100vh - 53px - 62px); }
+  /* el chat ocupa justo el espacio entre la barra de arriba y la de abajo (sin cortarse en iPhone) */
+  .chats{ grid-template-columns:1fr; position:fixed; left:0; right:0; top:var(--toph, 53px); bottom:calc(62px + env(safe-area-inset-bottom)); height:auto; z-index:5; }
+  .composer{ padding-bottom:10px; }
+  .conv-h{ flex-wrap:wrap; padding:8px 10px; gap:6px 8px; }
+  .conv-h .who{ flex:1; min-width:0; } .conv-h .who b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .conv-h .who div{ font-size:11px; }
+  /* botones del chat en una sola fila que se desliza */
+  .conv-h .acts{ flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .conv-h .acts::-webkit-scrollbar{ display:none; }
+  .conv-h .acts .btn{ flex:0 0 auto; white-space:nowrap; }
+  .win{ font-size:10.5px; padding:4px 10px; line-height:1.35; }
+  .composer{ gap:6px; padding:8px; }
+  .composer .tplsel{ max-width:54px; padding-left:8px; padding-right:2px; }
+  .composer textarea{ min-height:40px; }
+  .chats > *{ min-width:0; } .conv{ min-width:0; overflow:hidden; } .msgs{ overflow-x:hidden; }
+  .composer textarea{ min-width:0; } .composer .btn{ flex:0 0 auto; }
+  .win{ overflow-wrap:anywhere; }
   .chats.open .c-list{ display:none; } .chats:not(.open) .conv{ display:none; }
   .msg{ max-width:88%; }
   .set-grid{ grid-template-columns:1fr; }
@@ -726,7 +749,7 @@ async function doLogin(e){
 async function logout(){ await sb.auth.signOut(); location.hash = ''; }
 
 async function startApp(){
-  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); setTimeout(medirTop, 0);
   $('uEmail').textContent = user?.email || '';
   estadoAvisos();
   $('fEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
@@ -807,6 +830,10 @@ function avisar(titulo, cuerpo, clienteId){
     }
   } catch(e){}
 }
+// alto real de la barra de arriba (cambia con la muesca del iPhone) para acomodar el chat
+function medirTop(){ const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', t.getBoundingClientRect().height + 'px'); }
+window.addEventListener('resize', medirTop); window.addEventListener('orientationchange', () => setTimeout(medirTop, 300));
+document.addEventListener('DOMContentLoaded', medirTop); setTimeout(medirTop, 500);
 // ── Avisos push (llegan aunque la app esté cerrada) ──
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalada = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -1209,17 +1236,19 @@ async function openChat(id){
       <button class="btn sm" onclick="location.hash='#chats'">←</button>
       <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
       <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
-      <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">🤖 Responder</button>
-      <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
-      <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
-      <button class="btn sm" onclick="openFicha(${c.id})">Ficha</button>
-      <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
+      <div class="acts">
+        <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">🤖 Responder</button>
+        <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
+        <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
+        <button class="btn sm" onclick="openFicha(${c.id})">📋 Ficha</button>
+        <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
+      </div>
     </div>
     ${trabajosDe(c).length > 1 ? `<div class="trab-bar">🧰 ${trabajosDe(c).map((t, i) => `<a href="#" onclick="openFicha(${t.id});return false">${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')} <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></a>`).join('')}</div>` : ''}
     <div class="msgs" id="msgs"><div class="empty">Cargando...</div></div>
     <div class="win" id="win"></div>
     <div class="composer">
-      <select id="cTpl" style="max-width:130px" onchange="usarPlantilla()"><option value="">📨 Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
+      <select id="cTpl" class="tplsel" onchange="usarPlantilla()"><option value="">📨 Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
 <button class="btn" style="flex:0" title="Datos de pago" onclick="insertarPago()">💳</button>
       <textarea id="cText" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!('ontouchstart' in window)){event.preventDefault();enviar();}"></textarea>
       <button class="btn pri" style="flex:0" onclick="enviar()">Enviar</button>

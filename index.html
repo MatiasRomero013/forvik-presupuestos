@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/assets/logo.png">
@@ -236,7 +238,7 @@ button{ font-family:'Poppins',sans-serif; }
 
 @media (max-width:768px){
   body{ padding-bottom:calc(98px + env(safe-area-inset-bottom)); overflow-x:hidden; }
-  #editor{ position:relative; width:100%; height:auto; min-height:100vh; padding:14px 14px 20px; gap:8px; }
+  #editor{ position:relative; width:100%; height:auto; min-height:100vh; padding:calc(14px + env(safe-area-inset-top)) 14px 20px; gap:8px; }
   #editor h3{ font-size:11px; }
   #editor label{ font-size:11px; }
   #editor input, #editor textarea, #editor select{ font-size:16px; padding:10px; }
