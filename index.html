@@ -12,9 +12,7 @@
 <title>Forvik – Generador de Presupuestos</title>
 <link rel="preload" href="/assets/fonts/Poppins-Light.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/Poppins-Black.woff2" as="font" type="font/woff2" crossorigin>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script defer src="/assets/vendor/supabase-2.120.1.js"></script>
 <style>
 @font-face { font-family:'Poppins'; font-weight:900; font-display:swap; src:url('/assets/fonts/Poppins-Black.woff2') format('woff2'); }
 @font-face { font-family:'Poppins'; font-weight:600; font-display:swap; src:url('/assets/fonts/Poppins-SemiBold.woff2') format('woff2'); }
@@ -302,8 +300,9 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css">
-<script src="/assets/iconos.js"></script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215c">
+<script src="/assets/iconos.js?v=20261215c"></script>
+<script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; } catch(e) {}</script>
 </head>
 <body>
 
@@ -909,7 +908,7 @@ async function generarPDF(modo){
   document.body.appendChild(holder);
   try {
     renderPreview();
-    await document.fonts.ready;
+    await Promise.all([document.fonts.ready, libsPDF()]);
     const imgs = [...$('preview-area').querySelectorAll('img')];
     await Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
     const { jsPDF } = window.jspdf;
@@ -1589,8 +1588,12 @@ function actualizarPrecios(){
 }
 
 // ════════════════════ INIT ════════════════════
+// Las librerías del PDF (pesadas) se cargan recién cuando hacen falta, así la página abre más rápido
+let pdfLibs = null;
+function cargarScript(src){ return new Promise((ok, mal) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(e); }); }
+function libsPDF(){ return pdfLibs ||= Promise.all([window.html2canvas || cargarScript('/assets/vendor/html2canvas-1.4.1.min.js'), window.jspdf || cargarScript('/assets/vendor/jspdf-2.5.1.umd.min.js')]); }
 function waitLibs(){
-  return new Promise(res => { const ok = () => window.supabase && window.html2canvas && window.jspdf; if (ok()) return res(); const h = setInterval(()=>{ if(ok()){ clearInterval(h); res(); } }, 50); setTimeout(()=>{ clearInterval(h); res(); }, 8000); });
+  return new Promise(res => { const ok = () => window.supabase; if (ok()) return res(); const h = setInterval(()=>{ if(ok()){ clearInterval(h); res(); } }, 50); setTimeout(()=>{ clearInterval(h); res(); }, 8000); });
 }
 
 async function init(){
@@ -1619,6 +1622,8 @@ async function init(){
   update();
 }
 document.addEventListener('DOMContentLoaded', init);
+window.addEventListener('load', () => setTimeout(libsPDF, 3000));   // las del PDF se bajan en segundo plano
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
 </body>
 </html>

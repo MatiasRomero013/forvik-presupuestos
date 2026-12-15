@@ -79,3 +79,17 @@
 }
 @media (max-width:520px){ .ed-top{ flex-wrap:wrap; } .ed-top > div:last-child{ width:100%; } .ed-top > div:last-child > *{ flex:1; } }
 #crmBox{ background:var(--bg2) !important; border-color:var(--line2) !important; }
+/* barra de arriba del editor: nunca se corta, los botones bajan de renglón */
+.ed-top{ flex-wrap:wrap; gap:10px; align-items:flex-start; }
+.ed-top > div:first-child{ flex:1 1 180px; min-width:0; }
+.ed-top > div:first-child .ed-status{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ed-top > div:last-child{ flex-wrap:wrap; }
+/* modo claro (lo elegís en el CRM con el botón del sol/luna) */
+html[data-tema=claro]{ --bg:#f3f4f6; --bg2:#f6f7f9; --panel:#ffffff; --card:#f3f4f6; --card2:#eceef1; --line:#e3e5e9; --line2:#d3d7dd; --txt:#16181b; --txt2:#3c4148; --mut:#6b717a; --acc:#d9a406; }
+html[data-tema=claro] #editor{ background:#fff; }
+html[data-tema=claro] #editor input, html[data-tema=claro] #editor textarea, html[data-tema=claro] #editor select{ background:#fff; border-color:var(--line2); }
+html[data-tema=claro] .ai-card{ background:var(--bg2); }
+html[data-tema=claro] .btn-ai.rec{ background:#fde8e6; border-color:#f3b9b3; color:#a92a20; }
+html[data-tema=claro] #crmBox{ background:var(--bg2) !important; }
+html[data-tema=claro] .mat-row .total-auto{ color:var(--txt2); }
+@media (max-width:900px){ html[data-tema=claro] #mob-tabs{ background:rgba(255,255,255,.96) !important; } html[data-tema=claro] #mob-sum{ background:#fff !important; } html[data-tema=claro] #mob-sum b{ color:var(--txt) !important; } }

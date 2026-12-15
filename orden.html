@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="/assets/logo.png">
 <title>Forvik – Orden de trabajo</title>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script defer src="/assets/vendor/supabase-2.120.1.js"></script>
 <style>
 @font-face { font-family:'Poppins'; font-weight:900; font-display:swap; src:url('/assets/fonts/Poppins-Black.woff2') format('woff2'); }
 @font-face { font-family:'Poppins'; font-weight:600; font-display:swap; src:url('/assets/fonts/Poppins-SemiBold.woff2') format('woff2'); }
@@ -72,7 +72,7 @@ tr.done td input[type=text]{ text-decoration:line-through; color:#888; }
   @page{ size:A4; margin:12mm; }
 }
 </style>
-<link rel="stylesheet" href="/assets/tema.css">
+<link rel="stylesheet" href="/assets/tema.css?v=20261215c">
 </head>
 <body>
 <div class="top">
@@ -295,5 +295,6 @@ async function subir(ev, tipo){
 window.addEventListener('beforeunload', e => { if (dirty){ guardar(); } });
 document.addEventListener('DOMContentLoaded', boot);
 </script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
 </body>
 </html>
