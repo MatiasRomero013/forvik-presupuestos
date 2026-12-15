@@ -71,9 +71,12 @@ module.exports = async (req, res) => {
       if (!pixel) return res.status(400).json({ error: 'Falta el ID del píxel' });
       if (b.token) {
         // probar el token antes de guardarlo
-        const r = await fetch(`https://graph.facebook.com/${V}/${pixel}?fields=name&access_token=${encodeURIComponent(b.token)}`);
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) return res.status(200).json({ error: 'Meta no aceptó el ID o el token: ' + (j.error?.message || r.status) });
+        // El token del Administrador de eventos solo sirve para MANDAR eventos (no para leer el píxel),
+        // así que se prueba mandando un evento de prueba, que Meta muestra solo en "Probar eventos" y no cuenta en los anuncios.
+        try {
+          await enviar(pixel, String(b.token).trim(), [{ event_name: 'PageView', event_time: Math.floor(Date.now() / 1000), action_source: 'system_generated',
+            event_id: 'prueba-conexion-' + Date.now(), user_data: { external_id: [sha('prueba-forvik')] } }], 'TEST' + String(Date.now()).slice(-5));
+        } catch (e) { return res.status(200).json({ error: 'Meta no aceptó el ID o el token: ' + e.message }); }
         const s = await L.db('secretos?on_conflict=clave', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ clave: 'meta_capi_token', valor: String(b.token).trim(), updated_at: new Date().toISOString() }) });
         if (!s.ok) return res.status(200).json({ error: 'Falta correr supabase/06_pixel.sql en Supabase' });
       } else if (!(await secreto('meta_capi_token'))) return res.status(400).json({ error: 'Falta el token' });
