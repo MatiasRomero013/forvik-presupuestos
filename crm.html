@@ -2053,7 +2053,7 @@ async function addSegSug(){
 function renderTpls(){
   const faltaSeg = SEG_SUG.some(x => !plantillas.some(p => p.nombre === x.nombre));
   $('tplList').innerHTML = (faltaSeg ? `<button class="btn sm" style="margin-bottom:8px" onclick="addSegSug()">${ic('mas1')}Agregar seguimientos 2 y 3 sugeridos</button>` : '') + plantillas.map(p => `<div class="tpl">
-    <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':p.estado_meta==='rechazada'?'bad':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span>${['borrador','rechazada',null,undefined,''].includes(p.estado_meta) ? `<button class="btn sm pri" style="flex:0" onclick="enviarTpl(${p.id})">Enviar a Meta</button>` : ''}<button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
+    <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':p.estado_meta==='rechazada'?'bad':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span>${['borrador','rechazada',null,undefined,''].includes(p.estado_meta) ? `<button class="btn sm pri" style="flex:0" onclick="enviarTpl(${p.id}, this)">Enviar a Meta</button>` : ''}<button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
     <textarea style="margin-top:6px;min-height:64px" onchange="updTpl(${p.id}, 'texto', this.value)">${esc(p.texto)}</textarea></div>`).join('');
 }
 async function apiWA(path, body){
@@ -2061,10 +2061,18 @@ async function apiWA(path, body){
   const r = await fetch(path, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error'); return j;
 }
-async function enviarTpl(id){
+let tplEnviando = new Set();
+async function enviarTpl(id, btn){
+  if (tplEnviando.has(id)) return;
   if (!confirm('¿Mandar esta plantilla a Meta para que la aprueben? Después no se puede editar el texto (habría que crear otra).')) return;
-  try { await apiWA('/api/wa-plantillas', { accion:'enviar', id }); const p = plantillas.find(x => x.id === id); p.estado_meta = 'en revisión'; renderTpls(); toast('Enviada ✔ Meta suele aprobarlas en minutos u horas', 5000); }
-  catch(e){ toast('No se pudo: ' + e.message, 6000); }
+  tplEnviando.add(id); if (btn){ btn.disabled = true; btn.textContent = 'Enviando…'; }
+  try {
+    const j = await apiWA('/api/wa-plantillas', { accion:'enviar', id });
+    const p = plantillas.find(x => x.id === id); p.estado_meta = j.estado || 'en revisión'; renderTpls();
+    toast(j.yaExistia ? `Ya estaba enviada a Meta · estado: ${p.estado_meta}` : 'Enviada ✔ Meta suele aprobarlas en minutos u horas', 5000);
+  }
+  catch(e){ toast('No se pudo: ' + e.message, 6000); if (btn){ btn.disabled = false; btn.textContent = 'Enviar a Meta'; } }
+  finally { tplEnviando.delete(id); }
 }
 async function syncTpl(){
   try { const j = await apiWA('/api/wa-plantillas', { accion:'sync' }); const { data } = await sb.from('plantillas').select('*').order('id'); plantillas = data || plantillas; renderTpls(); toast(`Estados actualizados (${j.actualizadas})`); }
