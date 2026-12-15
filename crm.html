@@ -251,12 +251,14 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .trab-i b{ flex:1 1 100%; font-weight:500; }
 .trab-bar{ padding:6px 12px; border-bottom:1px solid var(--line); font-size:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .trab-bar a{ color:inherit; text-decoration:none; }
-.seg{ display:inline-flex; background:var(--bg2, #1a1a1a); border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; }
-.seg button{ border:0; background:transparent; color:var(--mut); font:inherit; font-size:12px; padding:5px 12px; border-radius:999px; cursor:pointer; }
-.seg button.on{ background:var(--txt); color:#111; font-weight:600; }
+.quien{ display:inline-flex; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; }
+.quien button{ border:0; background:transparent; color:var(--mut); font:inherit; font-size:12px; padding:5px 12px; border-radius:999px; cursor:pointer; }
+.quien button.on{ background:var(--txt); color:var(--bg); font-weight:600; }
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
+<link rel="stylesheet" href="/assets/tema.css">
+<script src="/assets/iconos.js"></script>
 </head>
 <body>
 
@@ -278,17 +280,17 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   <div class="top">
     <a class="brand" href="/"><img src="/assets/logo.png" alt="">FORVIK</a>
     <nav class="tabs" id="tabs">
-      <a href="/">📄 Presupuestos</a>
-      <a href="#embudo" data-v="embudo">🧲 Embudo</a>
-      <a href="#clientes" data-v="clientes">👥 Clientes</a>
-      <a href="#chats" data-v="chats">💬 Chats<span class="badge hidden" id="bChats"></span></a>
-      <a href="#agenda" data-v="agenda">📅 Agenda</a>
-      <a href="#precios" data-v="precios">🏷 Precios</a>
-      <a href="#stats" data-v="stats">📊 Estadísticas</a>
-      <a href="#finanzas" data-v="finanzas" class="soloAdmin">💰 Finanzas</a>
-      <a href="#ajustes" data-v="ajustes">⚙ Bot y ajustes</a>
+      <a href="/"><i data-ic="presup"></i>Presupuestos</a>
+      <a href="#embudo" data-v="embudo"><i data-ic="embudo"></i>Embudo</a>
+      <a href="#clientes" data-v="clientes"><i data-ic="clientes"></i>Clientes</a>
+      <a href="#chats" data-v="chats"><i data-ic="chat"></i>Chats<span class="badge hidden" id="bChats"></span></a>
+      <a href="#agenda" data-v="agenda"><i data-ic="agenda"></i>Agenda</a>
+      <a href="#precios" data-v="precios"><i data-ic="precios"></i>Precios</a>
+      <a href="#stats" data-v="stats"><i data-ic="stats"></i>Estadísticas</a>
+      <a href="#finanzas" data-v="finanzas" class="soloAdmin"><i data-ic="finanzas"></i>Finanzas</a>
+      <a href="#ajustes" data-v="ajustes"><i data-ic="ajustes"></i>Bot y ajustes</a>
     </nav>
-    <div class="user"><button class="btn sm hidden" id="btnAvisos" onclick="pedirAvisos()">🔔 Activar avisos</button><span class="email" id="uEmail"></span><button class="btn sm" onclick="logout()">Salir</button></div>
+    <div class="user"><button class="btn sm hidden" id="btnAvisos" onclick="pedirAvisos()"><i data-ic="bell"></i>Activar avisos</button><span class="email" id="uEmail"></span><button class="btn sm ghost" onclick="logout()" title="Salir"><i data-ic="salir"></i><span class="hm">Salir</span></button></div>
   </div>
   <div id="setupWarn" class="setup-warn hidden"></div>
   <main id="main">
@@ -296,9 +298,9 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-embudo">
       <div class="view-h">
         <h2>Embudo de clientes</h2>
-        <div class="seg seg-quien hidden"></div>
-        <input type="search" id="bSearch" placeholder="🔎 Buscar..." oninput="renderBoard()">
-        <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
+        <div class="quien seg-quien hidden"></div>
+        <input type="search" id="bSearch" placeholder="Buscar..." oninput="renderBoard()">
+        <button class="btn pri" onclick="nuevoCliente()"><i data-ic="mas1"></i>Cliente</button>
       </div>
       <div id="segBox" class="panel hidden" style="border-color:#6b5220;background:#241f14"></div>
       <div class="board" id="board"></div>
@@ -309,7 +311,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div class="view-h">
         <h2>Agenda</h2>
         <select id="agVer" onchange="renderAgenda()"><option value="prox">Próximas</option><option value="pend">Pasadas sin hacer</option><option value="todas">Todas</option></select>
-        <button class="btn pri" onclick="nuevaVisita({})">＋ Visita</button>
+        <button class="btn pri" onclick="nuevaVisita({})"><i data-ic="mas1"></i>Visita</button>
       </div>
       <div id="agList"></div>
     </section>
@@ -318,8 +320,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-precios">
       <div class="view-h">
         <h2>Lista de precios</h2>
-        <input type="search" id="prQ" placeholder="🔎 Buscar material..." oninput="renderPrecios()">
-        <button class="btn pri" onclick="nuevoPrecio()">＋ Material</button>
+        <input type="search" id="prQ" placeholder="Buscar material..." oninput="renderPrecios()">
+        <button class="btn pri" onclick="nuevoPrecio()"><i data-ic="mas1"></i>Material</button>
       </div>
       <div class="set-grid">
         <div class="panel">
@@ -353,8 +355,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span>💰</span><b>Finanzas</b></a>
         <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
         <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
-        <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span>🔔</span><b>Activar avisos</b></a>
-        <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span>🧪</span><b>Probar aviso</b></a>
+        <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span><i data-ic="bell"></i></span><b>Activar avisos</b></a>
+        <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span><i data-ic="probar"></i></span><b>Probar aviso</b></a>
       </div>
     </section>
 
@@ -362,10 +364,10 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-clientes">
       <div class="view-h">
         <h2>Clientes</h2>
-        <div class="seg seg-quien hidden"></div>
+        <div class="quien seg-quien hidden"></div>
         <select id="lEstado" onchange="renderList()"><option value="">Todos los estados</option></select>
-        <input type="search" id="lSearch" placeholder="🔎 Nombre, teléfono, trabajo..." oninput="renderList()">
-        <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
+        <input type="search" id="lSearch" placeholder="Nombre, teléfono, trabajo..." oninput="renderList()">
+        <button class="btn pri" onclick="nuevoCliente()"><i data-ic="mas1"></i>Cliente</button>
       </div>
       <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="hm">Estado</th><th class="hm">Km</th><th class="hm">Presupuesto</th><th class="hm">Alta</th></tr></thead><tbody id="lBody"></tbody></table>
     </section>
@@ -374,7 +376,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="hidden" id="v-chats">
       <div class="chats" id="chatsWrap">
         <div class="c-list">
-          <div class="search"><div class="seg seg-quien hidden" style="margin-bottom:8px"></div><input type="search" id="cSearch" placeholder="🔎 Buscar chat..." oninput="renderChatList()"></div>
+          <div class="search"><div class="quien seg-quien hidden" style="margin-bottom:8px"></div><input type="search" id="cSearch" placeholder="Buscar chat..." oninput="renderChatList()"></div>
           <div id="cList"></div>
         </div>
         <div class="conv" id="conv">
@@ -417,7 +419,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <h2>Finanzas</h2>
         <input type="month" id="fiMes" onchange="renderFinanzas()" style="min-width:150px">
         <div class="qbtns">
-          <button class="btn pri" onclick="nuevoMov('ingreso')">＋ Ingreso</button>
+          <button class="btn pri" onclick="nuevoMov('ingreso')"><i data-ic="mas1"></i>Ingreso</button>
           <button class="btn red" onclick="nuevoMov('egreso')">－ Gasto</button>
           <button class="btn" onclick="nuevoMov('transferencia')">⇄ Pasar entre cuentas</button>
           <button class="btn" onclick="$('dictModal').classList.add('on');$('dcText').focus()">🎤 Dictar</button>
@@ -434,7 +436,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <h3 style="margin:0;margin-right:auto">Movimientos</h3>
           <select id="fiCuenta" onchange="renderFinanzas()" style="min-width:140px"><option value="">Todas las cuentas</option></select>
           <select id="fiCat" onchange="renderFinanzas()" style="min-width:140px"><option value="">Todas las categorías</option></select>
-          <input type="search" id="fiQ" placeholder="🔎 Buscar..." oninput="renderFinanzas()" style="min-width:140px">
+          <input type="search" id="fiQ" placeholder="Buscar..." oninput="renderFinanzas()" style="min-width:140px">
           <button class="btn sm" onclick="exportCSV()">⬇ Excel/CSV</button>
         </div>
         <table class="tbl mov"><thead><tr><th>Fecha</th><th>Detalle</th><th class="hm">Categoría</th><th class="hm">Cuenta</th><th class="n">Monto</th></tr></thead><tbody id="fiList"></tbody></table>
@@ -456,7 +458,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div class="view-h"><h2>Bot y ajustes</h2></div>
       <div class="set-grid">
         <div class="panel">
-          <h3>🤖 Cerebro del bot de WhatsApp</h3>
+          <h3>Cerebro del bot de WhatsApp</h3>
           <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
           <div id="botLog" class="mut" style="font-size:12px;margin:-4px 0 10px"></div>
           <p class="mut" style="font-size:11px;margin-top:4px">Prendido: responde solo a clientes nuevos y a los que están "juntando datos". Se pausa solo cuando tiene todo, cuando alguien del equipo escribe, o si lo apagás en el chat de ese cliente.</p>
@@ -474,13 +476,13 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         </div>
         <div>
           <div class="panel">
-            <h3>📨 Plantillas (para escribir después de 24 h)</h3>
+            <h3>Plantillas (para escribir después de 24 h)</h3>
             <p class="mut" style="font-size:11px;margin-bottom:8px">{{1}} se reemplaza por el nombre del cliente. Meta las tiene que aprobar antes de usarlas (lo hacemos al conectar WhatsApp).</p>
             <div id="tplList"></div>
-            <div class="row"><button class="btn" onclick="addTpl()">＋ Nueva plantilla</button><button class="btn" onclick="syncTpl()">🔄 Ver si Meta las aprobó</button></div>
+            <div class="row"><button class="btn" onclick="addTpl()"><i data-ic="mas1"></i>Nueva plantilla</button><button class="btn" onclick="syncTpl()"><i data-ic="refrescar"></i>Ver si Meta las aprobó</button></div>
           </div>
           <div class="panel">
-            <h3>💳 Datos de pago (seña)</h3>
+            <h3>Datos de pago para la seña</h3>
             <div class="grid2">
               <div><label class="l">Titular (nombre de la cuenta)</label><input id="pgTitular" placeholder="Matías Romero"></div>
               <div><label class="l">Banco / cuenta</label><input id="pgBanco" placeholder="Mercado Pago"></div>
@@ -493,7 +495,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <button class="btn pri" style="width:100%;margin-top:8px" onclick="savePagos()">Guardar datos de pago</button>
           </div>
           <div class="panel">
-            <h3>🔔 Seguimiento de presupuestos</h3>
+            <h3>Seguimiento de presupuestos</h3>
             <div class="grid2">
               <div><label class="l">Avisar a los (días) de enviado</label><input id="sgDias" inputmode="numeric"></div>
               <div><label class="l">Máximo de seguimientos</label><input id="sgMax" inputmode="numeric"></div>
@@ -503,14 +505,14 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
           </div>
           <div class="panel">
-            <h3>📍 Taller (para calcular km)</h3>
+            <h3>Dirección del taller (para calcular km)</h3>
             <label class="l">Dirección</label><input id="tallerDir">
             <div class="row" style="margin-top:8px"><button class="btn" onclick="saveTaller()">Guardar y ubicar</button><span class="mut" id="tallerPos" style="font-size:11px"></span></div>
           </div>
           <div class="panel soloAdmin">
             <h3>👥 Equipo (usuarios de la app)</h3>
             <div id="eqList" class="mut" style="font-size:12px">Cargando...</div>
-            <button class="btn pri" style="width:100%;margin-top:8px" onclick="$('userModal').classList.add('on');$('uNombre').focus()">＋ Agregar usuario</button>
+            <button class="btn pri" style="width:100%;margin-top:8px" onclick="$('userModal').classList.add('on');$('uNombre').focus()"><i data-ic="mas1"></i>Agregar usuario</button>
           </div>
           <div class="panel">
             <h3>📱 Números de WhatsApp</h3>
@@ -522,11 +524,11 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     </section>
   </main>
   <nav id="mnav">
-    <a href="/"><span class="mi">📄</span>Presup.</a>
-    <a href="#embudo" data-v="embudo"><span class="mi">🧲</span>Embudo</a>
-    <a href="#chats" data-v="chats"><span class="mi">💬</span>Chats<span class="badge hidden" id="bChatsM"></span></a>
-    <a href="#agenda" data-v="agenda"><span class="mi">📅</span>Agenda</a>
-    <a href="#mas" data-v="mas"><span class="mi">☰</span>Más</a>
+    <a href="/"><i data-ic="presup"></i>Presupuestos</a>
+    <a href="#embudo" data-v="embudo"><i data-ic="embudo"></i>Embudo</a>
+    <a href="#chats" data-v="chats"><i data-ic="chat"></i>Chats<span class="badge hidden" id="bChatsM"></span></a>
+    <a href="#agenda" data-v="agenda"><i data-ic="agenda"></i>Agenda</a>
+    <a href="#mas" data-v="mas"><i data-ic="mas"></i>Más</a>
   </nav>
 </div>
 
@@ -534,7 +536,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 <div id="fichaBg" onclick="closeFicha()"></div>
 <aside id="ficha">
   <div class="f-h">
-    <button class="btn sm" onclick="closeFicha()">✕</button>
+    <button class="btn sm icon" onclick="closeFicha()" title="Cerrar"><i data-ic="x"></i></button>
     <h3 id="fTitle">Cliente</h3>
     <select id="fEstado" style="width:auto" onchange="fichaDirty()"></select>
   </div>
@@ -555,7 +557,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 
     <div class="sec">Ubicación</div>
     <label class="l">Dirección</label>
-    <div class="row"><input id="fDir" placeholder="Calle, número, departamento" oninput="fichaDirty()"><button class="btn" style="flex:0" onclick="calcKm()">📍 Calcular km</button></div>
+    <div class="row"><input id="fDir" placeholder="Calle, número, departamento" oninput="fichaDirty()"><button class="btn" style="flex:0" onclick="calcKm()"><i data-ic="pin"></i>Calcular km</button></div>
     <div class="row" style="margin-top:6px"><span id="fKm" class="mut" style="font-size:12px"></span><a id="fMap" target="_blank" rel="noopener" class="hidden" style="flex:0;white-space:nowrap;font-size:12px">Ver en mapa ↗</a></div>
 
     <div class="sec">Fotos (tocá la etiqueta para cambiar: lugar · diseño · antes · después)</div>
@@ -582,21 +584,21 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div><label class="l">Número de WhatsApp</label><select id="fCanal" onchange="fichaDirty()"></select></div>
     </div>
     <label class="l">Notas internas</label><textarea id="fNotas" style="min-height:54px" oninput="fichaDirty()"></textarea>
-    <label class="toggle"><input type="checkbox" id="fBot" onchange="fichaDirty()"> 🤖 Bot activo para este cliente</label>
+    <label class="toggle"><input type="checkbox" id="fBot" onchange="fichaDirty()"> Bot activo para este cliente</label>
     <div class="mut" style="font-size:10px;margin-top:10px" id="fMeta"></div>
   </div>
   <div class="f-f">
-    <button class="btn pri" id="fSave" onclick="saveFicha()">💾 Guardar</button>
-    <button class="btn" onclick="presupuestar()">📄 Presupuestar</button>
-    <button class="btn" onclick="abrirChat()">💬 Chat</button>
-    <a class="btn" id="fWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">WhatsApp ↗</a>
-    <button class="btn red" style="flex:0" onclick="borrarCliente()" title="Borrar">🗑</button>
+    <button class="btn pri" id="fSave" onclick="saveFicha()">Guardar</button>
+    <button class="btn" onclick="presupuestar()"><i data-ic="presup"></i>Presupuestar</button>
+    <button class="btn" onclick="abrirChat()"><i data-ic="chat"></i>Chat</button>
+    <a class="btn" id="fWa" target="_blank" rel="noopener" style="text-align:center;text-decoration:none"><i data-ic="telefono"></i>WhatsApp</a>
+    <button class="btn red" style="flex:0" onclick="borrarCliente()" title="Borrar"><i data-ic="borrar"></i></button>
   </div>
 </aside>
 <div id="movModal" onclick="if(event.target===this)this.classList.remove('on')">
   <div class="mbox">
     <h3 id="mvTitle">Movimiento</h3>
-    <div class="seg"><button id="mvIng" onclick="mvTipo('ingreso')">＋ Ingreso</button><button id="mvEgr" onclick="mvTipo('egreso')">－ Gasto</button><button id="mvTra" onclick="mvTipo('transferencia')">⇄ Pase</button></div>
+    <div class="seg"><button id="mvIng" onclick="mvTipo('ingreso')"><i data-ic="mas1"></i>Ingreso</button><button id="mvEgr" onclick="mvTipo('egreso')">－ Gasto</button><button id="mvTra" onclick="mvTipo('transferencia')">⇄ Pase</button></div>
     <label class="l">Monto $</label><input id="mvMonto" class="big-monto" inputmode="decimal" placeholder="0">
     <div class="grid2">
       <div><label class="l">Fecha</label><input id="mvFecha" type="date"></div>
@@ -609,7 +611,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <label class="l">Comprobante (foto del ticket o transferencia)</label>
     <div class="row"><input type="file" id="mvFile" accept="image/*"><a id="mvVer" target="_blank" rel="noopener" class="hidden" style="flex:0;white-space:nowrap">Ver actual ↗</a></div>
     <div class="row" style="margin-top:14px">
-      <button class="btn red hidden" id="mvDel" style="flex:0" onclick="delMov()">🗑</button>
+      <button class="btn red hidden" id="mvDel" style="flex:0" onclick="delMov()" title="Borrar"><i data-ic="borrar"></i></button>
       <button class="btn" onclick="$('movModal').classList.remove('on')">Cancelar</button>
       <button class="btn pri" id="mvSave" onclick="saveMov()">Guardar</button>
     </div>
@@ -649,7 +651,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <label class="l">Quién va</label><input id="agQuien" placeholder="Ej: Matías y Lucas">
     <label class="l">Notas</label><textarea id="agNotas" style="min-height:54px" placeholder="Ej: llevar escalera, tocar timbre 2"></textarea>
     <div class="row" style="margin-top:14px">
-      <button class="btn red hidden" id="agDel" style="flex:0" onclick="delVisita()">🗑</button>
+      <button class="btn red hidden" id="agDel" style="flex:0" onclick="delVisita()" title="Borrar"><i data-ic="borrar"></i></button>
       <button class="btn" onclick="$('agModal').classList.remove('on')">Cancelar</button>
       <button class="btn pri" onclick="saveVisita()">Guardar</button>
     </div>
@@ -949,13 +951,13 @@ function matchQ(c, q){ if (!q) return true; return norm([c.nombre, c.telefono, c
 function cardHtml(c){
   const fotos = (c.fotos||[]).length;
   return `<div class="card" draggable="true" data-id="${c.id}">
-    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ' <span class="chip" title="Este cliente tiene más de un trabajo">🧰</span>' : ''}</span><span class="n-r">${respChip(c)}${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</span></div>
+    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ` <span class="chip" title="Este cliente tiene más de un trabajo">${ic('trabajos')}</span>` : ''}</span><span class="n-r">${respChip(c)}${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</span></div>
     <div class="d">${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · ') || c.descripcion || '—')}</div>
     <div class="m">
-      ${c.km != null ? `<span class="chip">📍 ${esc(Math.round(c.km))} km</span>` : ''}
-      ${fotos ? `<span class="chip">📷 ${fotos}</span>` : ''}
+      ${c.km != null ? `<span class="chip">${ic('pin')}${esc(Math.round(c.km))} km</span>` : ''}
+      ${fotos ? `<span class="chip">${ic('foto')}${fotos}</span>` : ''}
       ${c.monto_cerrado ? `<span class="chip ok">${fmt0(c.monto_cerrado)}</span>` : c.monto_presupuesto ? `<span class="chip">${fmt0(c.monto_presupuesto)}</span>` : ''}
-      ${c.bot_activo && ['nuevo','datos'].includes(c.estado) ? '<span class="chip blue">🤖</span>' : ''}
+      ${c.bot_activo && ['nuevo','datos'].includes(c.estado) ? `<span class="chip blue" title="Lo está atendiendo el bot">${ic('bot')}</span>` : ''}
       <span class="t">${hace(c.ultimo_msg || c.created_at)}</span>
     </div></div>`;
 }
@@ -1018,7 +1020,7 @@ function renderList(){
 
 // ═══════════════ FICHA ═══════════════
 let fc = null, dirty = false;
-function fichaDirty(){ dirty = true; $('fSave').textContent = '💾 Guardar *'; $('fPerdidoBox').classList.toggle('hidden', $('fEstado').value !== 'perdido'); }
+function fichaDirty(){ dirty = true; $('fSave').textContent = 'Guardar cambios'; $('fPerdidoBox').classList.toggle('hidden', $('fEstado').value !== 'perdido'); }
 async function nuevoCliente(){
   const { data, error } = await sb.from('clientes').insert({ estado:'nuevo', canal_id: canales[0]?.id || null, bot_activo:false, origen:'Carga manual', ...(hayResp ? { responsable: miId() } : {}) }).select().single();
   if (error){ toast('Error: ' + error.message); return; }
@@ -1043,7 +1045,7 @@ function openFicha(id){
   $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
   $('fRespRow').classList.toggle('hidden', !hayResp || !equipo.length); $('fResp').innerHTML = respOptions(fc.responsable);
   showKm(); calcGan(); renderFotos(); renderFichaAgenda(); renderTrabajos();
-  dirty = false; $('fSave').textContent = '💾 Guardar';
+  dirty = false; $('fSave').textContent = 'Guardar';
   $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
 }
 // ── Varios trabajos para un mismo cliente ──
@@ -1051,12 +1053,12 @@ function trabajosDe(c){ const base = c.padre_id ? (clientes.find(x => x.id === c
 function renderTrabajos(){
   const box = $('fTrab'); if (!fc){ box.innerHTML = ''; return; }
   const ts = trabajosDe(fc);
-  box.innerHTML = (ts.length > 1 ? `<div class="mut" style="font-size:12px;margin-bottom:6px">🧰 Trabajos de este cliente</div>` + ts.map((t, i) => `
+  box.innerHTML = (ts.length > 1 ? `<div class="mut" style="font-size:12px;margin-bottom:6px">Trabajos de este cliente</div>` + ts.map((t, i) => `
     <div class="trab-i ${t.id === fc.id ? 'on' : ''}" onclick="${t.id === fc.id ? '' : `if(!dirty||confirm('Hay cambios sin guardar. ¿Cambiar igual?')){dirty=false;openFicha(${t.id})}`}">
       <b>${i + 1}. ${esc([t.tipo_trabajo, t.medidas].filter(Boolean).join(' · ') || t.descripcion || 'Trabajo sin describir')}</b>
       <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span>${t.monto_presupuesto ? ` <span class="chip">${fmt0(t.monto_presupuesto)}</span>` : ''}
     </div>`).join('') : '') +
-    (fc.nombre || fc.telefono ? `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">➕ Otro trabajo para este cliente</button>` : `<div class="mut" style="font-size:12px;margin-bottom:8px">💡 Si es un cliente que ya tenés, elegilo en <b>Nombre</b> y se suma como otro trabajo suyo.</div>`) +
+    (fc.nombre || fc.telefono ? `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">${ic('mas1')}Otro trabajo para este cliente</button>` : `<div class="mut" style="font-size:12px;margin-bottom:8px">💡 Si es un cliente que ya tenés, elegilo en <b>Nombre</b> y se suma como otro trabajo suyo.</div>`) +
     (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">💬 Ver chat</button>` : '');
 }
 // En una ficha nueva (sin chat), elegir un cliente que ya existe convierte esta tarjeta en otro trabajo de ese cliente
@@ -1137,7 +1139,7 @@ async function saveFicha(){
   const { data, error } = await sb.from('clientes').update(patch).eq('id', fc.id).select().single();
   $('fSave').disabled = false;
   if (error){ toast('Error al guardar: ' + error.message, 4000); return; }
-  Object.assign(fc, data); dirty = false; $('fSave').textContent = '💾 Guardar'; $('fTitle').textContent = fc.nombre || fc.telefono || 'Cliente';
+  Object.assign(fc, data); dirty = false; $('fSave').textContent = 'Guardar'; $('fTitle').textContent = fc.nombre || fc.telefono || 'Cliente';
   showKm(); refreshView(); toast('Guardado ✔');
   if (patch.direccion && fc.km == null) calcKm();
 }
@@ -1171,8 +1173,8 @@ async function renderFotos(){
   $('fFotos').innerHTML = fotos.map((f, i) => `<div class="foto">
       <img src="${esc(signed.get(f.path) || '')}" onclick="lightbox('${esc(f.path)}')" alt="">
       <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${{diseno:'🎨 Diseño', lugar:'📍 Lugar', antes:'⏮ Antes', despues:'✨ Después'}[f.tipo] || '📷 Otra'}</span>
-      <button class="fx" onclick="quitarFoto(${i})" title="Quitar">✕</button></div>`).join('')
-    + `<div class="add-foto" onclick="$('fFotoIn').click()">＋<br>Agregar fotos</div>`;
+      <button class="fx" onclick="quitarFoto(${i})" title="Quitar">${ic('x')}</button></div>`).join('')
+    + `<div class="add-foto" onclick="$('fFotoIn').click()">${ic('foto')}<br>Agregar fotos</div>`;
 }
 function lightbox(path){ $('lbImg').src = signed.get(path) || ''; $('lightbox').classList.add('on'); }
 async function subirFotos(ev){
@@ -1272,25 +1274,26 @@ async function openChat(id){
   $('chatsWrap').classList.add('open'); renderChatList();
   $('conv').innerHTML = `
     <div class="conv-h">
-      <button class="btn sm" onclick="location.hash='#chats'">←</button>
+      <button class="btn sm icon" onclick="location.hash='#chats'" title="Volver">${ic('atras')}</button>
       <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
-      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> 🤖 Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
+      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
       <div class="acts">
-        <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">🤖 Responder</button>
-        <button class="btn sm" onclick="openDatos(${c.id})">✏️ Datos</button>
-        <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">📅 Agendar</button>
-        <button class="btn sm" onclick="openFicha(${c.id})">📋 Ficha</button>
-        <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">📄 Presupuestar</button>
+        <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">${ic('bot')}Responder</button>
+        <button class="btn sm" onclick="openDatos(${c.id})">${ic('editar')}Datos</button>
+        <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">${ic('agenda')}Agendar</button>
+        <button class="btn sm" onclick="openFicha(${c.id})">${ic('ficha')}Ficha</button>
+        <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">${ic('presup')}Presupuestar</button>
       </div>
     </div>
-    ${trabajosDe(c).length > 1 ? `<div class="trab-bar">🧰 ${trabajosDe(c).map((t, i) => `<a href="#" onclick="openFicha(${t.id});return false">${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')} <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></a>`).join('')}</div>` : ''}
+    ${trabajosDe(c).length > 1 ? `<div class="trab-bar">${ic('trabajos')} ${trabajosDe(c).map((t, i) => `<a href="#" onclick="openFicha(${t.id});return false">${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')} <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></a>`).join('')}</div>` : ''}
     <div class="msgs" id="msgs"><div class="empty">Cargando...</div></div>
     <div class="win" id="win"></div>
     <div class="composer">
-      <select id="cTpl" class="tplsel" onchange="usarPlantilla()"><option value="">📨 Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
-<button class="btn" style="flex:0" title="Datos de pago" onclick="insertarPago()">💳</button>
+      <div class="emo-wrap"><button class="btn icon" title="Emojis" onclick="toggleEmo(event)">${ic('emoji')}</button><div class="emo" id="emo"></div></div>
+      <select id="cTpl" class="tplsel" title="Plantillas" onchange="usarPlantilla()"><option value="">Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
+<button class="btn icon" title="Datos de pago" onclick="insertarPago()">${ic('pago')}</button>
       <textarea id="cText" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!('ontouchstart' in window)){event.preventDefault();enviar();}"></textarea>
-      <button class="btn pri" style="flex:0" onclick="enviar()">Enviar</button>
+      <button class="btn pri" onclick="enviar()" title="Enviar">${ic('enviar')}<span class="hm">Enviar</span></button>
     </div>`;
   const { data } = await sb.from('mensajes').select('*').eq('cliente_id', id).order('created_at').limit(1000);
   chatMsgs = data || []; renderMsgs(); renderWin(c);
@@ -1419,11 +1422,11 @@ function renderSeguimiento(){
   const list = paraSeguir(), box = $('segBox');
   box.classList.toggle('hidden', !list.length);
   if (!list.length) return;
-  box.innerHTML = `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><h3 style="margin:0;flex:2">🔔 ${list.length} presupuesto${list.length>1?'s':''} esperando respuesta</h3>
-      <button class="btn pri" style="flex:0" onclick="seguirTodos()">📨 Enviar seguimiento a todos</button></div>`
+  box.innerHTML = `<div class="row" style="margin-bottom:8px;flex-wrap:wrap"><h3 style="margin:0;flex:2">${list.length} presupuesto${list.length>1?'s':''} esperando respuesta</h3>
+      <button class="btn pri" style="flex:0" onclick="seguirTodos()">${ic('enviar')}Enviar seguimiento a todos</button></div>`
     + list.map(c => `<div class="row" style="margin-bottom:6px;flex-wrap:wrap;font-size:12px">
       <span style="flex:2;min-width:150px;cursor:pointer" onclick="openFicha(${c.id})"><b style="font-weight:600">${esc(c.nombre || c.telefono || '')}</b> · ${esc(c.tipo_trabajo || '')} ${c.monto_presupuesto ? '· ' + fmt0(c.monto_presupuesto) : ''}<br><span class="mut">Enviado hace ${hace(c.enviado_at || c.updated_at)}${c.seguimientos ? ` · ya se le escribió ${c.seguimientos} vez` : ''}</span></span>
-      <button class="btn sm pri" style="flex:0" onclick="seguir(${c.id})">📨 Enviar</button>
+      <button class="btn sm pri" style="flex:0" onclick="seguir(${c.id})">${ic('enviar')}Enviar</button>
       <button class="btn sm" style="flex:0" onclick="posponer(${c.id})">⏰ +${diasSeg()} días</button>
       <button class="btn sm red" style="flex:0" onclick="moverEstado(${c.id}, 'perdido')">Perdido</button></div>`).join('');
 }
@@ -1495,7 +1498,7 @@ let agEdit = null;
 const BOT_SKIP = { 'bot apagado': 'El bot general está apagado (Bot y ajustes)', 'cliente sin bot': 'El bot está pausado para este cliente o ya no está en "Nuevo"/"Juntando datos"',
   'nada que responder': 'El último mensaje no es del cliente: no hay nada que responder', 'sin texto': 'La IA no armó respuesta' };
 async function botResponder(id){
-  const btn = $('btnBotRun'); if (btn){ btn.disabled = true; btn.textContent = '🤖 Pensando…'; }
+  const btn = $('btnBotRun'); if (btn){ btn.disabled = true; btn.innerHTML = ic('bot') + 'Pensando…'; }
   try {
     const { data: s } = await sb.auth.getSession();
     const r = await fetch('/api/bot-run', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify({ cliente_id: id }) });
@@ -1504,8 +1507,20 @@ async function botResponder(id){
     else if (j.texto && j.ok === false) toast('⚠ El bot escribió pero WhatsApp no lo mandó. Mirá el mensaje en el chat', 6000);
     else toast('🤖 No respondió: ' + (j.error || BOT_SKIP[j.skip] || j.skip || 'error'), 8000);
   } catch(e){ toast('Error: ' + e.message); }
-  if (btn){ btn.disabled = false; btn.textContent = '🤖 Responder'; }
+  if (btn){ btn.disabled = false; btn.innerHTML = ic('bot') + 'Responder'; }
 }
+// ── Emojis en el chat ──
+const EMOJIS = { 'Más usados':'😊 🙂 😄 😉 🙌 👍 👌 🙏 💪 👏 ✅ 🔥 ⭐ 🤝 😅 🤔', 'Trabajo':'🔧 🔨 🛠️ ⚙️ 🏠 🏡 🚪 🏗️ 📐 📏 📍 📷 📄 📅 ⏰ 🚚', 'Plata':'💰 💵 💳 🧾 📈 💸 🎁 ✨', 'Caras':'😀 😁 😂 🤗 😍 😎 🥳 😮 😬 😔 😢 😡 🤞 ✌️ 👋 ❤️' };
+function toggleEmo(e){
+  e.stopPropagation(); const box = $('emo');
+  if (!box.innerHTML) box.innerHTML = Object.entries(EMOJIS).map(([t, l]) => `<small>${t}</small><div class="g">${l.split(' ').map(x => `<button type="button" onclick="ponerEmoji('${x}')">${x}</button>`).join('')}</div>`).join('');
+  box.classList.toggle('on');
+}
+function ponerEmoji(x){
+  const t = $('cText'); const i = t.selectionStart ?? t.value.length, j = t.selectionEnd ?? i;
+  t.value = t.value.slice(0, i) + x + t.value.slice(j); t.focus(); t.selectionStart = t.selectionEnd = i + x.length;
+}
+document.addEventListener('click', e => { const b = $('emo'); if (b && !e.target.closest('.emo-wrap')) b.classList.remove('on'); });
 let dId = null;
 function openDatos(id){
   const c = clientes.find(x => x.id === id); if (!c) return; dId = id;
@@ -1586,7 +1601,7 @@ function renderPrecios(){
       <td class="n"><input value="${p.precio_base}" inputmode="decimal" onchange="updPrecio(${p.id}, 'precio_base', parseNum(this.value))" style="padding:6px 8px;max-width:120px;text-align:right"></td>
       <td class="n"><b class="pos">${fmt0(precioVenta(p.precio_base))}</b></td>
       <td class="hm"><span class="chip ${viejo ? 'warn' : 'ok'}">${viejo ? '⚠ ' : ''}${fecha(p.actualizado_at)}</span></td>
-      <td style="width:30px"><button class="btn sm" onclick="delPrecio(${p.id})">✕</button></td></tr>`; }).join('')
+      <td style="width:30px"><button class="btn sm" onclick="delPrecio(${p.id})" title="Borrar">${ic('x')}</button></td></tr>`; }).join('')
     || '<tr><td colspan="6" class="empty">Todavía no hay materiales. Cargalos de a uno o pegá la lista entera en “Cargar o actualizar muchos”.</td></tr>';
 }
 async function traerAlumetal(){
@@ -1786,7 +1801,7 @@ async function addSegSug(){
 }
 function renderTpls(){
   const faltaSeg = SEG_SUG.some(x => !plantillas.some(p => p.nombre === x.nombre));
-  $('tplList').innerHTML = (faltaSeg ? `<button class="btn sm" style="margin-bottom:8px" onclick="addSegSug()">＋ Agregar seguimientos 2 y 3 sugeridos</button>` : '') + plantillas.map(p => `<div class="tpl">
+  $('tplList').innerHTML = (faltaSeg ? `<button class="btn sm" style="margin-bottom:8px" onclick="addSegSug()">${ic('mas1')}Agregar seguimientos 2 y 3 sugeridos</button>` : '') + plantillas.map(p => `<div class="tpl">
     <div class="row"><input value="${esc(p.titulo || '')}" placeholder="Título" onchange="updTpl(${p.id}, 'titulo', this.value)"><span class="chip ${p.estado_meta==='aprobada'?'ok':p.estado_meta==='rechazada'?'bad':'warn'}" style="flex:0">${esc(p.estado_meta || 'borrador')}</span>${['borrador','rechazada',null,undefined,''].includes(p.estado_meta) ? `<button class="btn sm pri" style="flex:0" onclick="enviarTpl(${p.id})">Enviar a Meta</button>` : ''}<button class="btn sm" style="flex:0" onclick="delTpl(${p.id})">✕</button></div>
     <textarea style="margin-top:6px;min-height:64px" onchange="updTpl(${p.id}, 'texto', this.value)">${esc(p.texto)}</textarea></div>`).join('');
 }
@@ -1841,8 +1856,8 @@ async function renderEquipo(){
       <span style="flex:2;min-width:150px"><b style="font-weight:600;color:var(--txt)">${esc(m.nombre || '')}</b><br>${esc(m.email)}</span>
       <select style="flex:1;min-width:110px" onchange="cambiarRol(${m.id}, this.value)" ${m.email === user.email ? 'disabled' : ''}><option value="empleado" ${m.rol==='empleado'?'selected':''}>Empleado</option><option value="admin" ${m.rol==='admin'?'selected':''}>Admin</option></select>
       <label class="toggle" style="flex:1;min-width:150px;margin:0" title="Le llegan clientes nuevos en el reparto"><input type="checkbox" ${m.recibe !== false ? 'checked' : ''} onchange="cambiarRecibe(${m.id}, this.checked)"> Recibe clientes</label>
-      <button class="btn sm" style="flex:0" onclick="cambiarClave(${m.id})">🔑</button>
-      ${m.email === user.email ? '' : `<button class="btn sm red" style="flex:0" onclick="borrarUsuario(${m.id})">✕</button>`}
+      <button class="btn sm" style="flex:0" onclick="cambiarClave(${m.id})" title="Cambiar contraseña">${ic('llave')}</button>
+      ${m.email === user.email ? '' : `<button class="btn sm red" style="flex:0" onclick="borrarUsuario(${m.id})" title="Borrar usuario">${ic('borrar')}</button>`}
     </div>`).join('');
 }
 async function crearUsuario(e){

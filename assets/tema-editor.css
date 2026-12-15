@@ -1,0 +1,81 @@
+/* Forvik · editor de presupuestos con el mismo tema que el CRM ("chapa y acero").
+   Solo toca el panel de edición: la hoja del presupuesto (el PDF) queda igual. */
+@font-face { font-family:'Poppins'; font-weight:400; font-display:swap; src:url('/assets/fonts/Poppins-Regular.woff2') format('woff2'); }
+@font-face { font-family:'Poppins'; font-weight:500; font-display:swap; src:url('/assets/fonts/Poppins-Medium.woff2') format('woff2'); }
+:root{ --bg:#15171a; --bg2:#1a1d21; --panel:#1d2024; --card:#24282d; --card2:#2b3036; --line:#30353c; --line2:#3b4149;
+  --txt:#ecebe6; --txt2:#c4c6c9; --mut:#8b9199; --acc:#e8b931; --acc-ink:#1b1a14; --ok:#62b884; --warn:#e3913d; --bad:#e3685b; }
+
+#editor{ background:var(--panel); color:var(--txt); font-size:13.5px; font-weight:400; padding:22px 22px 28px; gap:12px; border-right:1px solid var(--line); -webkit-font-smoothing:antialiased; }
+#editor h2{ font-weight:900; letter-spacing:4px; font-size:15px; color:var(--txt); }
+#editor h3{ font-weight:600; font-size:13px; color:var(--txt); text-transform:none; letter-spacing:0; margin-top:14px; border-top:1px solid var(--line); padding-top:16px; }
+#editor label{ font-size:11.5px; color:var(--mut); font-weight:500; margin:10px 0 5px; }
+#editor input, #editor textarea, #editor select{ background:var(--bg2); border:1px solid var(--line); border-radius:8px; color:var(--txt); font-size:13.5px; font-weight:400; padding:10px 11px; transition:border-color .15s, box-shadow .15s; }
+#editor input::placeholder, #editor textarea::placeholder{ color:#6c727a; }
+#editor input:focus, #editor textarea:focus, #editor select:focus{ outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(232,185,49,.14); }
+#editor input[type=checkbox]{ accent-color:var(--acc); }
+.ed-status{ color:var(--mut); font-size:11px; }
+.ed-status b{ color:#8fd3a8; }
+
+.btn-sm{ background:var(--card); border:1px solid var(--line2); color:var(--txt2); border-radius:8px; padding:7px 11px; font-size:12px; font-weight:500; transition:background .15s, color .15s; }
+.btn-sm:hover{ background:var(--card2); color:var(--txt); }
+.btn-add{ background:transparent; border:1.5px dashed var(--line2); border-radius:8px; color:var(--mut); padding:10px; font-size:12.5px; font-weight:500; }
+.btn-add:hover{ background:transparent; border-color:var(--acc); color:var(--acc); }
+.btn-del{ color:#e3685b; }
+
+/* asistente con IA */
+.ai-card{ background:var(--bg2); border:1px solid var(--line); border-radius:14px; padding:14px; }
+.ai-card .ai-title{ color:var(--txt); font-size:13px; }
+.ai-card .ai-sub{ color:var(--mut); font-size:11.5px; }
+.ai-card textarea{ background:var(--panel) !important; border-color:var(--line) !important; }
+.btn-ai{ background:var(--card); border:1px solid var(--line2); color:var(--txt); border-radius:8px; padding:10px; font-size:12.5px; font-weight:500; }
+.btn-ai:hover{ background:var(--card2); }
+.btn-ai.rec{ background:#5a2a25; border-color:#7a3a33; }
+.ai-result{ border-top-color:var(--line); }
+.ai-item{ border-bottom-color:var(--line); font-size:12px; }
+.ai-item .q{ color:var(--acc); }
+.ai-item .p{ color:var(--mut); }
+.ai-item input[type=checkbox]{ accent-color:var(--acc); }
+
+/* materiales y totales */
+.mat-header span{ font-size:11px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--mut); }
+.mat-row input{ font-size:12.5px !important; padding:8px 8px !important; }
+.mat-row .total-auto{ background:transparent; border:1px solid transparent; color:var(--txt2); font-size:12.5px; padding:8px 6px; font-variant-numeric:tabular-nums; }
+.mat-sum{ color:var(--txt2); font-size:13px; }
+.mat-sum b{ color:var(--txt); }
+.resumen div{ background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:10px 8px; }
+.resumen span{ font-size:11px; text-transform:none; letter-spacing:0; color:var(--mut); }
+.resumen b{ font-size:14px; font-variant-numeric:tabular-nums; }
+.resumen .fin{ border-color:rgba(232,185,49,.45); }
+.resumen .fin b{ color:var(--acc); }
+
+/* la acción principal: generar el PDF */
+.btn-pdf{ background:var(--acc); color:var(--acc-ink); border-radius:10px; font-size:14.5px; font-weight:600; letter-spacing:0; padding:14px; }
+.btn-pdf:hover{ background:#f0c547; }
+
+/* ventanas (Guardados, Google Sheet) */
+.sheet-box{ background:var(--panel); color:var(--txt); border:1px solid var(--line2); border-radius:18px; }
+.sheet-box textarea, .sheet-box input{ background:var(--bg2); border-color:var(--line); border-radius:8px; font-size:13px; }
+.sheet-box .tabs button{ background:var(--bg2); border-color:var(--line); border-radius:8px; color:var(--mut); }
+.sheet-box .tabs button.on{ background:var(--acc); color:var(--acc-ink); border-color:var(--acc); font-weight:600; }
+
+#editor{ scrollbar-width:thin; scrollbar-color:#3a4047 transparent; }
+@media (max-width:900px){ #editor{ padding:calc(16px + env(safe-area-inset-top)) 14px 24px; } #editor input, #editor textarea, #editor select{ font-size:16px; } }
+.ic{ width:16px; height:16px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+.btn-sm, .btn-ai, .btn-pdf, .btn-save{ display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#editor h2{ letter-spacing:1.5px; font-size:16px; }
+#editor label{ margin:8px 0 5px; }
+.btn-save{ background:var(--card); border:1px solid var(--line2); color:var(--txt); border-radius:8px; font-weight:600; padding:11px; }
+.btn-save:hover{ background:var(--card2); color:var(--txt); }
+.btn-save.alt{ background:transparent; color:var(--txt2); border:1px solid var(--line2); }
+#editor details > summary{ color:var(--txt) !important; text-transform:none !important; letter-spacing:0 !important; font-size:13px !important; border-top-color:var(--line) !important; }
+@media (max-width:900px){
+  #mob-tabs{ background:rgba(21,23,26,.96) !important; border-top:1px solid var(--line) !important; backdrop-filter:blur(12px); padding-bottom:env(safe-area-inset-bottom); }
+  #mob-sum{ background:var(--panel) !important; border-top:1px solid var(--line) !important; color:var(--mut) !important; }
+  #mob-sum .f b{ color:var(--acc) !important; }
+  .mob-tab{ color:#7d838b; text-transform:none; letter-spacing:0; font-size:11px; font-weight:500; }
+  .mob-tab .ic{ width:23px; height:23px; }
+  .mob-tab.active{ color:var(--txt); } .mob-tab.active .ic{ color:var(--acc); }
+  .mob-tab.active-red{ color:var(--acc); }
+}
+@media (max-width:520px){ .ed-top{ flex-wrap:wrap; } .ed-top > div:last-child{ width:100%; } .ed-top > div:last-child > *{ flex:1; } }
+#crmBox{ background:var(--bg2) !important; border-color:var(--line2) !important; }

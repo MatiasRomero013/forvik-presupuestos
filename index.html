@@ -302,6 +302,8 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
+<link rel="stylesheet" href="/assets/tema-editor.css">
+<script src="/assets/iconos.js"></script>
 </head>
 <body>
 
@@ -320,7 +322,7 @@ button{ font-family:'Poppins',sans-serif; }
 <!-- ═══════════════ MODAL GUARDADOS ═══════════════ -->
 <div id="guardModal" class="modal" onclick="if(event.target===this)closeModal('guardModal')">
   <div class="pm-box sheet-box">
-    <h3>📂 Presupuestos guardados</h3>
+    <h3>Presupuestos guardados</h3>
     <p><b>Abrir</b> = seguir editando ese presupuesto. <b>Usar de base</b> = copia con los mismos materiales y precios, para un cliente nuevo.</p>
     <input id="gmSearch" type="search" placeholder="🔎 Buscar por cliente, trabajo o N°..." oninput="renderGuardModal()">
     <div id="gmList" style="margin-top:10px;max-height:55vh;overflow-y:auto"></div>
@@ -331,7 +333,7 @@ button{ font-family:'Poppins',sans-serif; }
 <!-- ═══════════════ MODAL GOOGLE SHEET ═══════════════ -->
 <div id="sheetModal" class="modal" onclick="if(event.target===this)closeModal('sheetModal')">
   <div class="pm-box sheet-box">
-    <h3>📊 Importar materiales de Google Sheet</h3>
+    <h3>Importar materiales de Google Sheet</h3>
     <p>Usá siempre la misma plantilla: columnas <b>Material | Cantidad | Precio unitario</b>. Si ponés una fila <b>"Mano de obra"</b>, se carga sola. Los <b>datos del presupuesto</b> (N°, cliente, teléfono, trabajo, fecha) también se completan solos.</p>
     <div class="tabs">
       <button id="impTabLink" class="on" onclick="impTab('link')">🔗 Desde el link</button>
@@ -373,9 +375,9 @@ button{ font-family:'Poppins',sans-serif; }
       <div class="ed-status" id="edStatus">Nuevo presupuesto</div>
     </div>
     <div style="display:flex;gap:6px">
-      <button class="btn-sm" onclick="openGuardados()">📂 Guardados</button>
-      <a class="btn-sm" href="/crm" style="text-decoration:none">🧲 CRM</a>
-      <button class="btn-sm" onclick="nuevoPresupuesto()">＋ Nuevo</button>
+      <button class="btn-sm" onclick="openGuardados()"><i data-ic="ficha"></i>Guardados</button>
+      <a class="btn-sm" href="/crm" style="text-decoration:none"><i data-ic="embudo"></i>CRM</a>
+      <button class="btn-sm" onclick="nuevoPresupuesto()"><i data-ic="mas1"></i>Nuevo</button>
     </div>
   </div>
 
@@ -391,25 +393,25 @@ button{ font-family:'Poppins',sans-serif; }
 
   <!-- ASISTENTE -->
   <div class="ai-card">
-    <div class="ai-title">✨ Carga rápida de materiales</div>
+    <div class="ai-title">Carga rápida de materiales</div>
     <div class="ai-sub">Dictá o escribí la lista como la anotás en el cuaderno, o sacale una foto. La IA la ordena y busca tus precios.</div>
     <textarea id="aiText" placeholder="Ej: 7 caños 60x40 de 1.2, 2 caños 80x40 1.6, medio planchuela de 1 pulgada, 2 ruedas de 100, cerradura para corredizo, 2 litros de pintura triple acción..."></textarea>
     <div class="row-btns">
-      <button class="btn-ai" id="btnMic" onclick="toggleMic()">🎤 Dictar</button>
-      <button class="btn-ai" onclick="document.getElementById('aiPhoto').click()">📷 Foto</button>
-      <button class="btn-ai" id="btnAi" onclick="procesarIA()">✨ Procesar</button>
+      <button class="btn-ai" id="btnMic" onclick="toggleMic()"><i data-ic="audio"></i>Dictar</button>
+      <button class="btn-ai" onclick="document.getElementById('aiPhoto').click()"><i data-ic="foto"></i>Foto</button>
+      <button class="btn-ai" id="btnAi" onclick="procesarIA()"><i data-ic="ia"></i>Procesar</button>
     </div>
     <input id="aiPhoto" type="file" accept="image/*" style="display:none" onchange="aiPhotoChosen(event)">
     <div id="aiPhotoInfo" class="ai-sub" style="display:none;margin-top:6px"></div>
     <div class="row-btns">
-      <button class="btn-sm" onclick="openSheetModal()">📊 Importar Google Sheet</button>
+      <button class="btn-sm" onclick="openSheetModal()">Importar desde Google Sheet</button>
       <button class="btn-sm" id="btnMiSheet" onclick="traerMiSheet()" style="display:none">🔄 Traer de mi Sheet</button>
     </div>
     <div id="aiResult" class="ai-result"></div>
   </div>
 
   <details id="cfgDetails">
-    <summary style="cursor:pointer;user-select:none;font-weight:600;font-size:12px;color:#bbb;text-transform:uppercase;letter-spacing:.5px;border-top:1px solid #333;padding-top:10px;margin-top:4px">⚙ Configuración del negocio</summary>
+    <summary style="cursor:pointer;user-select:none;font-weight:600;font-size:12px;color:#bbb;text-transform:uppercase;letter-spacing:.5px;border-top:1px solid #333;padding-top:10px;margin-top:4px">Configuración del negocio</summary>
     <label>Nombre del negocio</label>
     <input id="eCfgNombre" type="text" placeholder="Ej: Forvik Metalúrgica" oninput="saveConfigDebounced()">
     <label>Rubro / Subtítulo</label>
@@ -469,11 +471,11 @@ button{ font-family:'Poppins',sans-serif; }
 
   <h3>Características</h3>
   <div class="ai-card" style="margin-bottom:6px">
-    <div class="ai-sub" style="margin-top:0">✨ Contale cómo va a ser el trabajo y la IA arma las características (usa también los materiales cargados).</div>
+    <div class="ai-sub" style="margin-top:0">Contale cómo va a ser el trabajo y la IA arma las características (usa también los materiales cargados).</div>
     <textarea id="caractText" style="min-height:54px !important" placeholder="Ej: portón corredizo de 3,50 x 2, diseño horizontal con caño 70x30, pintado negro mate, con puerta de escape y cerradura..."></textarea>
     <div class="row-btns">
-      <button class="btn-ai" id="btnMicC" onclick="toggleMic('caractText','btnMicC')">🎤 Dictar</button>
-      <button class="btn-ai" id="btnCaractAI" onclick="armarCaracteristicas()">✨ Armar características</button>
+      <button class="btn-ai" id="btnMicC" onclick="toggleMic('caractText','btnMicC')"><i data-ic="audio"></i>Dictar</button>
+      <button class="btn-ai" id="btnCaractAI" onclick="armarCaracteristicas()"><i data-ic="ia"></i>Armar características</button>
     </div>
   </div>
   <div id="caracteristicasContainer"></div>
@@ -498,13 +500,13 @@ button{ font-family:'Poppins',sans-serif; }
 
   <h3>Presupuestos guardados</h3>
   <div class="row-btns" style="margin-top:2px">
-    <button class="btn-save" id="btnSave" onclick="savePresupuesto(false)">💾 Guardar</button>
+    <button class="btn-save" id="btnSave" onclick="savePresupuesto(false)">Guardar</button>
     <button class="btn-save alt" id="btnSaveNew" onclick="savePresupuesto(true)" style="display:none">Guardar como nuevo</button>
   </div>
   <input id="savedSearch" type="search" placeholder="🔎 Buscar por cliente o trabajo..." oninput="filterSaved()" style="margin-top:6px">
   <div id="savedList"></div>
 
-  <button class="btn-pdf" id="btnPDF" onclick="openPrintModal()">📄 Generar PDF</button>
+  <button class="btn-pdf" id="btnPDF" onclick="openPrintModal()"><i data-ic="presup"></i>Generar PDF</button>
 </div>
 
 <!-- ═══════════════ PREVIEW ═══════════════ -->
@@ -517,9 +519,9 @@ button{ font-family:'Poppins',sans-serif; }
   <span class="f">Final<b id="msFinal">$0</b></span>
 </div>
 <div id="mob-tabs">
-  <button class="mob-tab active" data-tab="editar" onclick="mobTab('editar')"><span class="mi">✏️</span>Editar</button>
-  <button class="mob-tab" data-tab="preview" onclick="mobTab('preview')"><span class="mi">👁</span>Vista</button>
-  <button class="mob-tab active-red" data-tab="pdf" onclick="openPrintModal()"><span class="mi">📄</span>PDF</button>
+  <button class="mob-tab active" data-tab="editar" onclick="mobTab('editar')"><i data-ic="editar"></i>Editar</button>
+  <button class="mob-tab" data-tab="preview" onclick="mobTab('preview')"><i data-ic="presup"></i>Vista previa</button>
+  <button class="mob-tab active-red" data-tab="pdf" onclick="openPrintModal()"><i data-ic="enviar"></i>PDF</button>
 </div>
 <div id="toast"></div>
 
@@ -938,7 +940,7 @@ async function generarPDF(modo){
     alert('Error al generar el PDF: ' + e.message);
   } finally {
     holder.remove();
-    btn.textContent='📄 Generar PDF'; btn.disabled=false;
+    btn.innerHTML=ic('presup')+'Generar PDF'; btn.disabled=false;
   }
 }
 
@@ -986,7 +988,7 @@ function applyData(d){
 function setCurrent(id, label){
   currentId = id; currentLabel = label || '';
   $('edStatus').innerHTML = id ? `Editando: <b>${esc(label)}</b>` : 'Nuevo presupuesto';
-  $('btnSave').textContent = id ? '💾 Actualizar' : '💾 Guardar';
+  $('btnSave').textContent = id ? 'Actualizar' : 'Guardar';
   $('btnSaveNew').style.display = id ? 'block' : 'none';
   filterSaved();
 }
@@ -1271,7 +1273,7 @@ function toggleMic(targetId='aiText', btnId='btnMic'){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR){ toast('Tu navegador no permite dictado acá. Usá el micrófono del teclado del celu.', 4000); $(targetId).focus(); return; }
   if (recOn){ rec.stop(); return; }
-  const target = $(targetId); recBtn = $(btnId); recLabel = recBtn.textContent;
+  const target = $(targetId); recBtn = $(btnId); recLabel = recBtn.innerHTML;
   rec = new SR(); rec.lang='es-AR'; rec.continuous=true; rec.interimResults=true;
   recBase = target.value ? target.value.trim() + ' ' : '';
   rec.onresult = e => {
@@ -1279,9 +1281,9 @@ function toggleMic(targetId='aiText', btnId='btnMic'){
     for (let i=0;i<e.results.length;i++){ (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); }
     target.value = recBase + fin + tmp;
   };
-  rec.onend = () => { recOn=false; recBtn.classList.remove('rec'); recBtn.textContent=recLabel; };
+  rec.onend = () => { recOn=false; recBtn.classList.remove('rec'); recBtn.innerHTML=recLabel; };
   rec.onerror = e => { if (e.error==='not-allowed') toast('Dale permiso al micrófono'); };
-  rec.start(); recOn=true; recBtn.classList.add('rec'); recBtn.textContent='⏹ Parar';
+  rec.start(); recOn=true; recBtn.classList.add('rec'); recBtn.innerHTML=ic('x')+'Parar';
 }
 
 async function aiPhotoChosen(ev){
@@ -1322,7 +1324,7 @@ async function armarCaracteristicas(){
     renderCaract(); $('caractText').value='';
     toast(`${caract.length} características cargadas. Podés editarlas abajo.`, 3500);
   } catch(e){ alert('No se pudo: ' + e.message); }
-  finally { btn.disabled=false; btn.textContent='✨ Armar características'; }
+  finally { btn.disabled=false; btn.innerHTML=ic('ia')+'Armar características'; }
 }
 
 let aiSug = null;
@@ -1345,7 +1347,7 @@ async function procesarIA(){
   } catch(e){
     alert('No se pudo procesar: ' + e.message);
   } finally {
-    btn.disabled=false; btn.textContent='✨ Procesar';
+    btn.disabled=false; btn.innerHTML=ic('ia')+'Procesar';
   }
 }
 
@@ -1474,7 +1476,7 @@ async function cargarClienteCRM(id, prefill){
     history.replaceState(null, '', '/');
   }
   $('crmBox').style.display = 'block';
-  $('crmTitle').textContent = '🧲 ' + (cli.nombre || cli.telefono || 'Cliente') + (cli.km != null ? ` · ${Math.round(cli.km)} km` : '');
+  $('crmTitle').textContent = (cli.nombre || cli.telefono || 'Cliente') + (cli.km != null ? ` · ${Math.round(cli.km)} km` : '');
   $('crmInfo').textContent = [cli.tipo_trabajo && cli.medidas ? `${cli.tipo_trabajo} · ${cli.medidas}` : (cli.tipo_trabajo || cli.medidas),
     cli.descripcion, cli.diseno && 'Diseño: ' + cli.diseno, cli.direccion && '📍 ' + cli.direccion].filter(Boolean).join('\n');
   $('crmLink').href = '/crm#chats/' + cli.id;
