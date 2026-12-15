@@ -389,7 +389,6 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-stats">
       <div class="view-h">
         <h2>Estadísticas</h2>
-        <button class="btn sm admin-only" onclick="traerMeta()" id="btnMeta" title="Trae el gasto diario por campaña desde tu cuenta publicitaria">Traer gasto de Meta</button>
         <select id="sPeriodo" onchange="renderStats()">
           <option value="mes">Este mes</option><option value="mesant">Mes pasado</option>
           <option value="90">Últimos 90 días</option><option value="anio">Este año</option><option value="todo">Todo</option>
@@ -408,7 +407,13 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
       <div class="panel">
         <h3>Inversión en publicidad</h3>
-        <p class="mut" style="font-size:11px;margin-bottom:8px">Sale de <b>💰 Finanzas</b>: cargá lo que pagás de anuncios como <b>gasto</b> con la categoría <b>Publicidad</b>. Más adelante lo traemos directo de tu cuenta de Meta.</p>
+        <p class="mut" style="font-size:12px;margin-bottom:10px">Cargá lo que gastaste en cada campaña (por ejemplo, una vez por semana) y en la tabla de campañas ves cuánto te cuesta cada consulta. Los gastos de Finanzas con la categoría Publicidad también se suman acá.</p>
+        <div class="row admin-gasto" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <input type="date" id="gFecha" style="flex:0 0 150px">
+          <input id="gCamp" list="gCampList" placeholder="Campaña (ej: Portones diciembre)" style="flex:2 1 200px"><datalist id="gCampList"></datalist>
+          <input id="gMonto" inputmode="decimal" placeholder="Monto $" style="flex:1 1 110px">
+          <button class="btn pri" style="flex:0" onclick="addGasto()">Agregar gasto</button>
+        </div>
         <table class="tbl"><tbody id="gList"></tbody></table>
       </div>
     </section>
@@ -1700,7 +1705,6 @@ function rango(){
 }
 const inR = (iso, [a, b]) => { if (!iso) return false; const d = new Date(iso); return d >= a && d < b; };
 function renderStats(){
-  $('btnMeta').classList.toggle('hidden', rol !== 'admin');
   const R = rango();
   const nuevos = clientes.filter(c => !c.padre_id && inR(c.created_at, R));
   const enviados = nuevos.filter(c => ['enviado','perdido', ...VENDIDO].includes(c.estado) || c.monto_presupuesto);
@@ -1738,25 +1742,30 @@ function renderStats(){
   $('sCerrados').innerHTML = cerrados.map(c => { const cob = parseNum(c.monto_cerrado || c.monto_presupuesto), m = parseNum(c.costo_materiales);
     return `<tr onclick="openFicha(${c.id})"><td>${esc(c.nombre || '')}</td><td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td><td class="n">${fmt0(cob)}</td><td class="n hm">${m ? fmt0(m) : '—'}</td><td class="n" style="color:var(--acc)">${fmt0(cob - m)}</td></tr>`; }).join('')
     || '<tr><td colspan="5" class="empty">Sin trabajos vendidos en este período</td></tr>';
-  const porCamp = {};
+  if (!$('gFecha').value) $('gFecha').value = new Date().toISOString().slice(0, 10);
+  $('gCampList').innerHTML = [...new Set([...clientes.map(c => c.campana), ...gastos.map(g => g.campana)].filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
+  const porCamp = {}; gCamps = [];
   gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).forEach(g => { const x = (porCamp[(g.campana || 'Sin campaña') + '|' + (g.plataforma === 'meta-auto' ? 'auto' : 'man')] ||= { c: g.campana || 'Sin campaña', auto: g.plataforma === 'meta-auto', m: 0, d1: g.fecha, d2: g.fecha }); x.m += parseNum(g.monto); if (g.fecha < x.d1) x.d1 = g.fecha; if (g.fecha > x.d2) x.d2 = g.fecha; });
-  const ms = ajustes.meta_ads_sync;
-  $('gList').innerHTML = [...Object.values(porCamp).sort((a, b) => b.m - a.m).map(x => `<tr><td>${x.d1 === x.d2 ? fecha(x.d1 + 'T12:00:00') : fecha(x.d1 + 'T12:00:00') + ' – ' + fecha(x.d2 + 'T12:00:00')}</td><td>${esc(x.c)}${x.auto ? ' <span class="chip blue" title="Traído de Meta Ads">Meta</span>' : ''}</td><td class="n">${fmt0(x.m)}</td></tr>`),
+  $('gList').innerHTML = [...Object.values(porCamp).sort((a, b) => b.m - a.m).map(x => `<tr><td>${x.d1 === x.d2 ? fecha(x.d1 + 'T12:00:00') : fecha(x.d1 + 'T12:00:00') + ' – ' + fecha(x.d2 + 'T12:00:00')}</td><td>${esc(x.c)}</td><td class="n">${fmt0(x.m)} <button class="btn sm ghost icon" title="Borrar" onclick="delGasto(${gCamps.push(x.c) - 1})">${ic('borrar')}</button></td></tr>`),
     ...pubMovs.map(m => `<tr><td>${fecha(m.fecha + 'T12:00:00')}</td><td>${esc(m.descripcion || 'Publicidad')}</td><td class="n">${fmt0(m.monto)}</td></tr>`)].join('')
-    + (ms ? `<tr><td colspan="3" class="mut" style="font-size:11px">Meta Ads actualizado ${hace(ms.fecha)}</td></tr>` : '')
+    || '<tr><td colspan="3" class="empty">Todavía no cargaste gastos de publicidad en este período</td></tr>'
     || `<tr><td class="empty">${rol === 'admin' ? 'Sin gastos de publicidad en este período' : 'Lo carga un administrador en Finanzas'}</td></tr>`;
 }
-async function traerMeta(){
-  const b = $('btnMeta'); b.disabled = true; b.textContent = 'Trayendo…';
-  try {
-    const { data: ss } = await sb.auth.getSession();
-    const r = await fetch('/api/meta-ads', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (ss.session?.access_token || '') }, body: JSON.stringify({ dias: 90 }) });
-    const j = await r.json().catch(() => ({}));
-    if (j.falta) alert('Para traer el gasto automático falta conectar tu cuenta de Meta Ads.\n\nEn Vercel → Settings → Environment Variables cargá:\n• META_ADS_TOKEN: token del usuario del sistema (Business Manager → Configuración → Usuarios del sistema → Generar token, permiso ads_read)\n• META_AD_ACCOUNT: el número de tu cuenta publicitaria\n\nDespués hacé Redeploy.');
-    else if (j.error) toast('⚠ ' + j.error, 8000);
-    else { const g = await sb.from('gastos_publicidad').select('*').order('fecha', { ascending:false }).limit(3000); if (!g.error) gastos = g.data; renderStats(); toast(`Listo ✔ ${j.filas} días/campañas · ${fmt0(j.total)} en los últimos 90 días`, 6000); }
-  } catch(e){ toast('Error: ' + e.message); }
-  b.disabled = false; b.textContent = 'Traer gasto de Meta';
+async function addGasto(){
+  const monto = parseNum($('gMonto').value), campana = $('gCamp').value.trim() || 'Sin campaña', fecha = $('gFecha').value || new Date().toISOString().slice(0, 10);
+  if (!(monto > 0)){ toast('Poné el monto gastado'); return; }
+  const { data, error } = await sb.from('gastos_publicidad').insert({ fecha, campana, monto, plataforma: 'manual' }).select().single();
+  if (error){ toast('Error: ' + error.message); return; }
+  gastos.unshift(data); $('gMonto').value = ''; renderStats(); toast('Gasto agregado ✔');
+}
+let gCamps = [];
+async function delGasto(n){
+  const campana = gCamps.at(n);
+  if (!confirm(`¿Borrar los gastos cargados de "${campana}" en este período?`)) return;
+  const R = rango(), ids = gastos.filter(g => (g.campana || 'Sin campaña') === campana && inR(g.fecha + 'T12:00:00', R)).map(g => g.id);
+  const { error } = await sb.from('gastos_publicidad').delete().in('id', ids);
+  if (error){ toast('Error: ' + error.message); return; }
+  gastos = gastos.filter(g => !ids.includes(g.id)); renderStats(); toast('Borrado');
 }
 // ═══════════════ AJUSTES ═══════════════
 function renderAjustes(){
