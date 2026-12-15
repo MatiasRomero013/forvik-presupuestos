@@ -251,6 +251,11 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .trab-i b{ flex:1 1 100%; font-weight:500; }
 .trab-bar{ padding:6px 12px; border-bottom:1px solid var(--line); font-size:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .trab-bar a{ color:inherit; text-decoration:none; }
+.seg{ display:inline-flex; background:var(--bg2, #1a1a1a); border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; }
+.seg button{ border:0; background:transparent; color:var(--mut); font:inherit; font-size:12px; padding:5px 12px; border-radius:999px; cursor:pointer; }
+.seg button.on{ background:var(--txt); color:#111; font-weight:600; }
+.resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
+.n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
 </head>
 <body>
@@ -291,6 +296,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-embudo">
       <div class="view-h">
         <h2>Embudo de clientes</h2>
+        <div class="seg seg-quien hidden"></div>
         <input type="search" id="bSearch" placeholder="🔎 Buscar..." oninput="renderBoard()">
         <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
       </div>
@@ -356,6 +362,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-clientes">
       <div class="view-h">
         <h2>Clientes</h2>
+        <div class="seg seg-quien hidden"></div>
         <select id="lEstado" onchange="renderList()"><option value="">Todos los estados</option></select>
         <input type="search" id="lSearch" placeholder="🔎 Nombre, teléfono, trabajo..." oninput="renderList()">
         <button class="btn pri" onclick="nuevoCliente()">＋ Cliente</button>
@@ -367,7 +374,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="hidden" id="v-chats">
       <div class="chats" id="chatsWrap">
         <div class="c-list">
-          <div class="search"><input type="search" id="cSearch" placeholder="🔎 Buscar chat..." oninput="renderChatList()"></div>
+          <div class="search"><div class="seg seg-quien hidden" style="margin-bottom:8px"></div><input type="search" id="cSearch" placeholder="🔎 Buscar chat..." oninput="renderChatList()"></div>
           <div id="cList"></div>
         </div>
         <div class="conv" id="conv">
@@ -536,6 +543,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div><label class="l">Nombre</label><div class="cli-wrap"><input id="fNombre" autocomplete="off" oninput="fichaDirty();sugFicha()" onfocus="sugFicha()" onblur="setTimeout(()=>$('fSug').classList.remove('on'),200)"><div id="fSug" class="cli-sug"></div></div></div>
       <div><label class="l">Teléfono</label><input id="fTel" type="tel" oninput="fichaDirty()"></div>
     </div>
+    <div id="fRespRow" class="hidden"><label class="l">Atiende</label><select id="fResp" onchange="fichaDirty()"></select></div>
     <div class="grid2">
       <div><label class="l">Trabajo</label>
         <select id="fTipo" onchange="fichaDirty()"><option value="">—</option><option>Techo</option><option>Portón</option><option>Reja</option><option>Frente de reja</option><option>Puerta</option><option>Otro</option></select></div>
@@ -612,6 +620,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <div class="grid2">
       <div><label class="l">Nombre</label><input id="dNombre" placeholder="Ej: Enrique Gómez"></div>
       <div><label class="l">Teléfono</label><input id="dTel" inputmode="tel"></div>
+      <div id="dRespRow" class="hidden" style="grid-column:1/-1"><label class="l">Atiende</label><select id="dResp"></select></div>
       <div><label class="l">Trabajo</label><select id="dTipo"><option value="">—</option><option>Techo</option><option>Portón</option><option>Reja</option><option>Puerta</option><option>Frente</option><option>Estructura</option><option>Otro</option></select></div>
       <div><label class="l">Etapa</label><select id="dEstado"></select></div>
     </div>
@@ -728,6 +737,28 @@ let sb, user = null;
 let clientes = [], canales = [], plantillas = [], gastos = [], ajustes = {};
 let schemaOk = true;
 let rol = 'admin', cuentas = [], movs = [], equipoList = [], agenda = [], precios = [];
+// ── Reparto entre el equipo ──
+let equipo = [], hayResp = false;                       // hayResp: ya se corrió el SQL del reparto
+let quien = (() => { try { return localStorage.getItem('quien') || ''; } catch { return ''; } })();
+const miId = () => user?.id || null;
+function miembro(uid){ return equipo.find(m => m.user_id === uid) || null; }
+function nombreResp(uid){ const m = miembro(uid); return m ? (m.nombre || m.email.split('@')[0]) : ''; }
+function iniciales(uid){ const n = nombreResp(uid); return n ? n.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase() : ''; }
+function deQuien(c){
+  const resp = c.responsable ?? (c.padre_id ? clientes.find(x => x.id === c.padre_id)?.responsable : null);
+  if (quien === 'mios') return resp === miId();
+  if (quien === 'libres') return !resp;
+  return true;
+}
+function setQuien(q){ quien = q; try { localStorage.setItem('quien', q); } catch {} renderSegs(); refreshView(); }
+function renderSegs(){
+  document.querySelectorAll('.seg-quien').forEach(el => {
+    el.classList.toggle('hidden', !hayResp || equipo.length < 2);
+    el.innerHTML = [['todos','Todos'],['mios','Míos'],['libres','Sin asignar']].map(([k, t]) => `<button class="${quien === k ? 'on' : ''}" onclick="setQuien('${k}')">${t}</button>`).join('');
+  });
+}
+function respOptions(sel){ return '<option value="">Sin asignar</option>' + equipo.filter(m => m.user_id && m.activo !== false).map(m => `<option value="${m.user_id}" ${m.user_id === sel ? 'selected' : ''}>${esc(m.nombre || m.email)}</option>`).join(''); }
+function respChip(c){ const i = iniciales(c.responsable); return i && equipo.length > 1 ? `<span class="resp" title="Atiende: ${esc(nombreResp(c.responsable))}">${esc(i)}</span>` : ''; }
 
 function waitLib(){ return new Promise(r => { if (window.supabase) return r(); const h = setInterval(() => { if (window.supabase){ clearInterval(h); r(); } }, 40); }); }
 
@@ -758,6 +789,10 @@ async function startApp(){
   $('fiMes').value = new Date().toISOString().slice(0,7);
   await cargarRol();
   await loadAll();
+  try { const { data } = await sb.from('equipo').select('*').order('id'); equipo = data || []; } catch { equipo = []; }
+  hayResp = clientes.length ? ('responsable' in clientes[0]) : true;
+  if (!quien) quien = rol === 'admin' ? 'todos' : 'mios';
+  renderSegs();
   subscribe();
   route();
 }
@@ -913,7 +948,7 @@ function matchQ(c, q){ if (!q) return true; return norm([c.nombre, c.telefono, c
 function cardHtml(c){
   const fotos = (c.fotos||[]).length;
   return `<div class="card" draggable="true" data-id="${c.id}">
-    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ' <span class="chip" title="Este cliente tiene más de un trabajo">🧰</span>' : ''}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</div>
+    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ' <span class="chip" title="Este cliente tiene más de un trabajo">🧰</span>' : ''}</span><span class="n-r">${respChip(c)}${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</span></div>
     <div class="d">${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · ') || c.descripcion || '—')}</div>
     <div class="m">
       ${c.km != null ? `<span class="chip">📍 ${esc(Math.round(c.km))} km</span>` : ''}
@@ -926,7 +961,7 @@ function cardHtml(c){
 function renderBoard(){
   const q = norm($('bSearch').value);
   $('board').innerHTML = ESTADOS.map(e => {
-    const list = clientes.filter(c => c.estado === e.id && matchQ(c, q));
+    const list = clientes.filter(c => c.estado === e.id && matchQ(c, q) && deQuien(c));
     const tot = list.reduce((s, c) => s + (parseNum(VENDIDO.includes(e.id) ? (c.monto_cerrado || c.monto_presupuesto) : c.monto_presupuesto) || 0), 0);
     return `<div class="col" data-estado="${e.id}">
       <div class="col-h"><b><span class="dot" style="background:${e.c==='ok'?'var(--ok)':e.c==='warn'?'var(--warn)':e.c==='bad'?'var(--bad)':e.c==='blue'?'var(--blue)':'#888'}"></span> ${e.t} <span class="mut">(${list.length})</span></b><span class="sum">${tot ? fmt0(tot) : ''}</span></div>
@@ -970,7 +1005,7 @@ function patchEstado(c, estado){
 // ═══════════════ LISTA ═══════════════
 function renderList(){
   const q = norm($('lSearch').value), est = $('lEstado').value;
-  const list = clientes.filter(c => (!est || c.estado === est) && matchQ(c, q));
+  const list = clientes.filter(c => (!est || c.estado === est) && matchQ(c, q) && deQuien(c));
   $('lBody').innerHTML = list.map(c => `<tr onclick="openFicha(${c.id})">
     <td><b style="font-weight:600">${esc(c.nombre || 'Sin nombre')}</b><br><span class="mut" style="font-size:11px">${esc(c.telefono || '')}</span></td>
     <td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td>
@@ -984,7 +1019,7 @@ function renderList(){
 let fc = null, dirty = false;
 function fichaDirty(){ dirty = true; $('fSave').textContent = '💾 Guardar *'; $('fPerdidoBox').classList.toggle('hidden', $('fEstado').value !== 'perdido'); }
 async function nuevoCliente(){
-  const { data, error } = await sb.from('clientes').insert({ estado:'nuevo', canal_id: canales[0]?.id || null, bot_activo:false, origen:'Carga manual' }).select().single();
+  const { data, error } = await sb.from('clientes').insert({ estado:'nuevo', canal_id: canales[0]?.id || null, bot_activo:false, origen:'Carga manual', ...(hayResp ? { responsable: miId() } : {}) }).select().single();
   if (error){ toast('Error: ' + error.message); return; }
   clientes.unshift(data); refreshView(); openFicha(data.id); setTimeout(() => $('fNombre').focus(), 250);
 }
@@ -1005,6 +1040,7 @@ function openFicha(id){
   const tel = String(fc.telefono||'').replace(/\D/g,'');
   $('fWa').href = tel ? 'https://wa.me/' + tel : '#'; $('fWa').classList.toggle('hidden', !tel);
   $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
+  $('fRespRow').classList.toggle('hidden', !hayResp || !equipo.length); $('fResp').innerHTML = respOptions(fc.responsable);
   showKm(); calcGan(); renderFotos(); renderFichaAgenda(); renderTrabajos();
   dirty = false; $('fSave').textContent = '💾 Guardar';
   $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
@@ -1092,6 +1128,7 @@ async function saveFicha(){
     motivo_perdido: $('fMotivo').value.trim() || null, origen: $('fOrigen').value.trim() || null, campana: $('fCampana').value.trim() || null, notas: $('fNotas').value.trim() || null,
     canal_id: +$('fCanal').value || null, bot_activo: $('fBot').checked, updated_at: new Date().toISOString(),
   };
+  if (hayResp) patch.responsable = $('fResp').value || null;
   if (fc.padre_id){ delete patch.canal_id; patch.bot_activo = false; }
   if (estado !== fc.estado) Object.assign(patch, patchEstado(fc, estado));
   if (patch.direccion !== fc.direccion){ patch.lat = null; patch.lng = null; patch.km = null; }
@@ -1219,11 +1256,11 @@ async function calcKm(){
 let chatId = null, chatMsgs = [];
 function renderChatList(){
   const q = norm($('cSearch').value);
-  const list = clientes.filter(c => !c.padre_id && (c.telefono || c.ultimo_msg)).filter(c => matchQ(c, q))
+  const list = clientes.filter(c => !c.padre_id && (c.telefono || c.ultimo_msg)).filter(c => matchQ(c, q) && deQuien(c))
     .sort((a, b) => new Date(b.ultimo_msg || b.created_at) - new Date(a.ultimo_msg || a.created_at));
   $('cList').innerHTML = list.map(c => `<div class="c-item ${c.id===chatId?'on':''}" onclick="location.hash='#chats/${c.id}'">
       <div class="avatar">${esc((c.nombre || '?').trim().charAt(0).toUpperCase())}</div>
-      <div class="ci"><div class="cn"><span>${esc(c.nombre || c.telefono)}</span><small>${hace(c.ultimo_msg || c.created_at)}</small></div>
+      <div class="ci"><div class="cn"><span>${esc(c.nombre || c.telefono)}</span><small>${respChip(c)} ${hace(c.ultimo_msg || c.created_at)}</small></div>
       <div class="cl"><span>${esc(estadoT(c.estado))}${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}</span>${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}${c.bot_activo ? '<span>🤖</span>' : ''}</div></div></div>`).join('')
     || '<div class="empty">Todavía no hay chats.<br>Cuando conectemos tu WhatsApp, las conversaciones van a aparecer acá.</div>';
 }
@@ -1475,6 +1512,7 @@ function openDatos(id){
   $('dNombre').value = c.nombre || ''; $('dTel').value = c.telefono || ''; $('dTipo').value = c.tipo_trabajo || ''; $('dEstado').value = c.estado || 'nuevo';
   if (c.tipo_trabajo && $('dTipo').value !== c.tipo_trabajo){ $('dTipo').insertAdjacentHTML('beforeend', `<option>${esc(c.tipo_trabajo)}</option>`); $('dTipo').value = c.tipo_trabajo; }
   $('dMedidas').value = c.medidas || ''; $('dDesc').value = c.descripcion || ''; $('dDir').value = c.direccion || ''; $('dNotas').value = c.notas || '';
+  $('dRespRow').classList.toggle('hidden', !hayResp || !equipo.length); $('dResp').innerHTML = respOptions(c.responsable);
   $('dModal').classList.add('on'); setTimeout(() => $('dNombre').focus(), 50);
 }
 async function saveDatos(){
@@ -1482,6 +1520,7 @@ async function saveDatos(){
   const v = id => $(id).value.trim() || null;
   const patch = { nombre: v('dNombre'), telefono: v('dTel'), tipo_trabajo: v('dTipo'), estado: $('dEstado').value, medidas: v('dMedidas'),
     descripcion: v('dDesc'), direccion: v('dDir'), notas: v('dNotas'), updated_at: new Date().toISOString() };
+  if (hayResp) patch.responsable = $('dResp').value || null;
   if (patch.direccion !== (c.direccion || null)){ patch.lat = null; patch.lng = null; patch.km = null; }
   const { error } = await sb.from('clientes').update(patch).eq('id', c.id);
   if (error){ toast('Error: ' + error.message); return; }
@@ -1780,6 +1819,7 @@ async function renderEquipo(){
   $('eqList').innerHTML = equipoList.map(m => `<div class="row" style="margin-bottom:6px;flex-wrap:wrap">
       <span style="flex:2;min-width:150px"><b style="font-weight:600;color:var(--txt)">${esc(m.nombre || '')}</b><br>${esc(m.email)}</span>
       <select style="flex:1;min-width:110px" onchange="cambiarRol(${m.id}, this.value)" ${m.email === user.email ? 'disabled' : ''}><option value="empleado" ${m.rol==='empleado'?'selected':''}>Empleado</option><option value="admin" ${m.rol==='admin'?'selected':''}>Admin</option></select>
+      <label class="toggle" style="flex:1;min-width:150px;margin:0" title="Le llegan clientes nuevos en el reparto"><input type="checkbox" ${m.recibe !== false ? 'checked' : ''} onchange="cambiarRecibe(${m.id}, this.checked)"> Recibe clientes</label>
       <button class="btn sm" style="flex:0" onclick="cambiarClave(${m.id})">🔑</button>
       ${m.email === user.email ? '' : `<button class="btn sm red" style="flex:0" onclick="borrarUsuario(${m.id})">✕</button>`}
     </div>`).join('');
@@ -1793,6 +1833,7 @@ async function crearUsuario(e){
   } catch(err){ toast('No se pudo: ' + err.message, 5000); }
   $('uBtn').disabled = false;
 }
+async function cambiarRecibe(id, v){ try { await apiUsuarios({ accion:'recibe', id, recibe:v }); const m = equipo.find(x => x.id === id); if (m) m.recibe = v; toast(v ? 'Entra en el reparto de clientes nuevos' : 'Ya no recibe clientes nuevos'); } catch(e){ toast(e.message); renderEquipo(); } }
 async function cambiarRol(id, r){ try { await apiUsuarios({ accion:'rol', id, rol:r }); toast('Permisos actualizados'); } catch(e){ toast(e.message); renderEquipo(); } }
 async function cambiarClave(id){
   const m = equipoList.find(x => x.id === id); const p = prompt(`Nueva contraseña para ${m.email} (mínimo 6):`); if (!p) return;

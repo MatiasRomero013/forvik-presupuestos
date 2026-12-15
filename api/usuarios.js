@@ -88,6 +88,10 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true });
   }
 
+  if (accion === 'recibe') {
+    await rest(`equipo?id=eq.${m.id}`, { method: 'PATCH', body: JSON.stringify({ recibe: !!body.recibe }) });
+    return res.status(200).json({ ok: true });
+  }
   if (accion === 'borrar') {
     if (esYo) return res.status(400).json({ error: 'No podés borrarte a vos mismo' });
     const id = await authId();

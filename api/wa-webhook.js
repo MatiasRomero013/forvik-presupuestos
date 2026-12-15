@@ -40,11 +40,14 @@ async function clientePara(telCliente, canal, perfil, referral) {
   let cli = await unificar(tel);
   if (!cli) {
     const bot = await L.ajuste('bot');
-    const nuevo = await L.dbInsert('clientes', {
+    const responsable = await L.elegirResponsable();
+    const fila = {
       telefono: tel, canal_id: canal.id, nombre: perfil?.name || null, estado: 'nuevo', bot_activo: bot.activo !== false,
       origen: referral ? 'Anuncio de WhatsApp' : 'WhatsApp',
       campana: referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
-    });
+    };
+    let nuevo = await L.dbInsert('clientes', responsable ? { ...fila, responsable } : fila);
+    if (!nuevo && responsable) nuevo = await L.dbInsert('clientes', fila);   // por si todavía no se corrió el SQL del reparto
     if (!nuevo) { await L.sleep(300); cli = await unificar(tel); }   // otro proceso lo creó en el mismo instante
     else { await L.sleep(400); cli = await unificar(tel) || nuevo; } // si otro proceso lo creó antes, usamos ese
     if (cli && nuevo && cli.id === nuevo.id) cli._nuevo = true;
@@ -103,8 +106,8 @@ async function entrante(ev) {
   const que = fila.texto || { image: '📷 Foto', audio: '🎤 Audio', video: '🎬 Video', document: '📄 Documento', location: '📍 Ubicación' }[fila.tipo] || 'Mensaje nuevo';
   const botCfg = await L.ajuste('bot');
   const atiendeBot = botCfg.activo !== false && cli.bot_activo && ['nuevo', 'datos'].includes(patch.estado || cli.estado);
-  if (cli._nuevo) await P.avisar('🆕 Nueva consulta: ' + nom, que + (atiendeBot ? ' · el bot ya la está atendiendo' : ''), `/crm#chats/${cli.id}`, 'chat-' + cli.id);
-  else if (!atiendeBot) await P.avisar('💬 ' + nom, que, `/crm#chats/${cli.id}`, 'chat-' + cli.id);
+  if (cli._nuevo) await P.avisar('🆕 Nueva consulta: ' + nom, que + (atiendeBot ? ' · el bot ya la está atendiendo' : ''), `/crm#chats/${cli.id}`, 'chat-' + cli.id, cli.responsable);
+  else if (!atiendeBot) await P.avisar('💬 ' + nom, que, `/crm#chats/${cli.id}`, 'chat-' + cli.id, cli.responsable);
 
   // Bot: esperar unos segundos por si manda varios mensajes seguidos; responde solo la última ejecución
   const seg = Math.min(50, Math.max(3, Number((await L.ajuste('bot')).espera) || ESPERA_DEF));

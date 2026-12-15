@@ -18,10 +18,16 @@ async function vapid() {
 }
 
 // Manda un aviso a todos los celulares suscriptos. Nunca tira error (los avisos no deben frenar nada).
-async function avisar(titulo, cuerpo, url, tag) {
+// para: usuario responsable (le llega a él y a los administradores). Sin responsable, le llega a todos.
+async function avisar(titulo, cuerpo, url, tag, para) {
   try {
     if (!(await vapid())) return;
-    const subs = await L.dbGet('push_subs?select=*');
+    let subs = await L.dbGet('push_subs?select=*');
+    if (para) {
+      const admins = new Set((await L.dbGet('equipo?rol=eq.admin&select=user_id')).map(m => m.user_id));
+      const dirigidas = subs.filter(x => x.user_id === para || admins.has(x.user_id) || !x.user_id);
+      if (dirigidas.length) subs = dirigidas;
+    }
     const datos = JSON.stringify({ titulo, cuerpo: String(cuerpo || '').slice(0, 180), url: url || '/crm', tag });
     await Promise.all(subs.map(async s => {
       try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, datos, { TTL: 3600 }); }

@@ -73,4 +73,17 @@ async function transcribir(buffer, type) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-module.exports = { SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };
+// Reparto: el cliente nuevo va al integrante del equipo que recibe clientes y tiene menos clientes abiertos
+async function elegirResponsable() {
+  try {
+    const eq = (await dbGet('equipo?activo=eq.true&select=*')).filter(m => m.user_id && m.recibe !== false);
+    if (!eq.length) return null;
+    const abiertos = await dbGet('clientes?estado=in.(nuevo,datos,visita,listo,enviado)&responsable=not.is.null&select=responsable,created_at');
+    const carga = id => abiertos.filter(c => c.responsable === id).length;
+    const ultimo = id => Math.max(0, ...abiertos.filter(c => c.responsable === id).map(c => new Date(c.created_at).getTime()));
+    eq.sort((a, b) => carga(a.user_id) - carga(b.user_id) || ultimo(a.user_id) - ultimo(b.user_id));
+    return eq[0].user_id;
+  } catch { return null; }
+}
+
+module.exports = { elegirResponsable, SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };

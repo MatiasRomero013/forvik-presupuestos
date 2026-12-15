@@ -212,7 +212,7 @@ async function correrBot(clienteId, canal) {
     const P = require('./_push'), nom = cli.nombre || cli.telefono || 'Cliente';
     const t = { completo: ['✅ Listo para presupuestar', nom + (cli.tipo_trabajo ? ' · ' + cli.tipo_trabajo : '') + (cli.medidas ? ' ' + cli.medidas : '')],
       visita: ['📍 Pide visita', nom + (cli.direccion ? ' · ' + cli.direccion : '')], humano: ['🙋 Quiere hablar con vos', nom] }[cli._cierre.tipo];
-    if (t) await P.avisar(t[0], t[1], `/crm#chats/${cli.id}`, 'cierre-' + cli.id);
+    if (t) await P.avisar(t[0], t[1], `/crm#chats/${cli.id}`, 'cierre-' + cli.id, cli.responsable);
   }
   return { ok: env.ok, texto, cierre: cli._cierre?.tipo };
 }

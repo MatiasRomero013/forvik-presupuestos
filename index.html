@@ -1524,8 +1524,10 @@ async function asegurarClienteCRM(){
     const { data: can } = await c.from('canales').select('id').order('id').limit(1);
     const trabajo = $('eNombreTrabajo').value.trim();
     const tipo = (['Techo','Portón','Reja','Puerta'].find(t => normName(trabajo).includes(normName(t))) || (/porton/i.test(normName(trabajo)) ? 'Portón' : null));
-    const { data, error } = await c.from('clientes').insert({ nombre: nombre || null, telefono: tel, estado:'listo', bot_activo:false, datos_completos:true,
-      descripcion: trabajo || null, tipo_trabajo: tipo, origen:'Presupuesto directo', canal_id: can?.[0]?.id || null }).select().single();
+    const fila = { nombre: nombre || null, telefono: tel, estado:'listo', bot_activo:false, datos_completos:true,
+      descripcion: trabajo || null, tipo_trabajo: tipo, origen:'Presupuesto directo', canal_id: can?.[0]?.id || null };
+    let { data, error } = await c.from('clientes').insert({ ...fila, responsable: ses.session.user.id }).select().single();
+    if (error && /responsable/.test(error.message)) ({ data, error } = await c.from('clientes').insert(fila).select().single());   // sin el SQL del reparto
     if (error){ console.warn(error); return false; }
     cli = data; cliCache = null; toast('Cliente creado en el CRM ✔');
   } else {

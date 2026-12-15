@@ -344,3 +344,6 @@ create table if not exists push_subs (
 );
 -- Solo el servidor (clave secreta) puede leer estas tablas: RLS activado y sin políticas
 alter table push_config enable row level security;
+alter table clientes add column if not exists responsable uuid;           -- usuario que atiende al cliente
+create index if not exists clientes_resp_idx on clientes(responsable);
+alter table equipo add column if not exists recibe boolean not null default true;   -- entra en el reparto de clientes nuevos
