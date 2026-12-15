@@ -300,8 +300,8 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215d">
-<script src="/assets/iconos.js?v=20261215d"></script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215e">
+<script src="/assets/iconos.js?v=20261215e"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; } catch(e) {}</script>
 </head>
 <body>
@@ -757,7 +757,7 @@ function sheetHeader(titleBold, titleLight, pag){
 function sheetFooter(pageTxt){
   return `<div class="footer-brand"><div>
       <div class="fb-name"><b>${esc(brand.nombre)}</b> ${esc(brand.rubroCase || '')}</div>
-      <div class="fb-sub">${esc($('eValidez').value)}</div></div>
+      <div class="fb-sub">${esc($('eValidez').value)}</div>${brand.contacto ? `<div class="fb-sub">${esc(brand.contacto)}</div>` : ''}</div>
       ${pageTxt ? `<div class="fb-page">${pageTxt}</div>` : ''}</div>`;
 }
 
@@ -1381,13 +1381,16 @@ function aiApply(replace){
 }
 
 // ════════════════════ CONFIGURACIÓN DEL NEGOCIO ════════════════════
+let configFull = {};
 function applyConfig(cfg){
-  brand = { nombre: cfg.nombre || 'FORVIK', rubro: cfg.rubro || 'METALÚRGICA', rubroCase: cfg.rubro || 'Metalúrgica', logo: cfg.logo || DEFAULT_LOGO };
+  brand = { nombre: cfg.nombre || 'FORVIK', rubro: cfg.rubro || 'METALÚRGICA', rubroCase: cfg.rubro || 'Metalúrgica', logo: cfg.logo || DEFAULT_LOGO,
+    contacto: [cfg.telefono, cfg.email, cfg.web, [cfg.direccion, cfg.ciudad].filter(Boolean).join(', ')].filter(Boolean).join('  ·  ') };
+  configFull = cfg;
   $('editor-title').textContent = cfg.nombre || 'Presupuesto';
   renderPreviewDebounced();
 }
 async function saveConfig(){
-  const cfg = { nombre: $('eCfgNombre').value, rubro: $('eCfgRubro').value, logo: configLogo };
+  const cfg = { ...configFull, nombre: $('eCfgNombre').value, rubro: $('eCfgRubro').value, logo: configLogo };
   applyConfig(cfg);
   try { await sb()?.from('config').upsert({ id:1, data:cfg }); } catch(e){}
 }
@@ -1616,8 +1619,9 @@ async function init(){
   await loadConfig();
   await loadSaved();
   await cargarListaPrecios();
-  const qCli = +new URLSearchParams(location.search).get('cliente');
-  if (qCli) await cargarClienteCRM(qCli, true);
+  const qs = new URLSearchParams(location.search), qCli = +qs.get('cliente'), qAbrir = +qs.get('abrir'), qCopia = +qs.get('copia');
+  if (qAbrir || qCopia){ await loadPresupuesto(qAbrir || qCopia, !!qCopia); history.replaceState(null, '', '/'); }
+  else if (qCli) await cargarClienteCRM(qCli, true);
   else if (draft?.clienteCRM) await cargarClienteCRM(draft.clienteCRM, false);
   update();
 }

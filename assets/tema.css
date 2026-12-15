@@ -376,3 +376,7 @@ html[data-tema=claro] .brand img, html[data-tema=claro] .brand-m img{ filter:non
 @media (max-width:520px){ .kpis4 .kpi b{ font-size:22px; } .pms{ grid-template-columns:1fr 1fr; } .fun-e{ min-width:0; width:100% !important; } }
 
 /* Editor: botones de arriba más visibles */
+.neg-logo{ display:flex; gap:16px; align-items:center; margin:8px 0 6px; }
+.neg-img{ width:84px; height:84px; flex:0 0 84px; border-radius:16px; border:1.5px dashed var(--line2); background:var(--bg2); display:grid; place-items:center; cursor:pointer; overflow:hidden; color:var(--mut); font-size:11px; }
+.neg-img img{ max-width:72px; max-height:72px; object-fit:contain; }
+.neg-img:hover{ border-color:var(--acc); }

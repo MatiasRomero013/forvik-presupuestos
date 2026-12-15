@@ -49,7 +49,8 @@ function faltantes(cli, fotos) {
 
 function sistema(cfg, cli, fotos, primera) {
   const hoy = new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/San_Juan', weekday: 'long', day: 'numeric', month: 'long' });
-  return `Sos el ${cfg.nombre_asistente || 'asistente de Forvik'}, por WhatsApp, de Forvik Metalúrgica (San Juan, Argentina). Hoy es ${hoy}.
+  const neg = cfg._negocio || {}, nombreNeg = neg.nombre || 'Forvik Metalúrgica', lugar = neg.ciudad || (neg.nombre ? '' : 'San Juan, Argentina');
+  return `Sos el ${cfg.nombre_asistente || 'asistente de ' + nombreNeg}, por WhatsApp, de ${nombreNeg}${lugar ? ` (${lugar})` : ''}. Hoy es ${hoy}.
 Trabajos que hacemos: ${cfg.trabajos || 'techos, portones, rejas, frentes y puertas'}.
 Tu objetivo: juntar la información para que el equipo arme un PRESUPUESTO ESTIMATIVO. No das precios ni plazos.
 
@@ -145,6 +146,7 @@ async function aplicar(cli, tool, input, canal) {
 
 async function correrBot(clienteId, canal) {
   const cfg = await L.ajuste('bot');
+  try { const n = await L.dbOne('config?id=eq.1&select=data'); cfg._negocio = n?.data || {}; delete cfg._negocio.logo; } catch {}
   if (!cfg.activo || !process.env.ANTHROPIC_API_KEY) return { skip: 'bot apagado' };
   const cli = await L.dbOne(`clientes?id=eq.${clienteId}`);
   if (!cli || !cli.bot_activo || !['nuevo', 'datos'].includes(cli.estado)) return { skip: 'cliente sin bot' };

@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215d">
-<script src="/assets/iconos.js?v=20261215d"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215e">
+<script src="/assets/iconos.js?v=20261215e"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -282,6 +282,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <a class="brand" href="/"><img src="/assets/logo.png" alt=""><span class="t"><b>FORVIK</b><small>Metalúrgica</small></span></a>
     <nav class="tabs" id="tabs">
       <a href="/" title="Presupuestos"><i data-ic="presup"></i><span class="t">Presupuestos</span></a>
+      <a href="#guardados" data-v="guardados" title="Presupuestos guardados"><i data-ic="ficha"></i><span class="t">Guardados</span></a>
       <a href="#embudo" data-v="embudo" title="Embudo"><i data-ic="embudo"></i><span class="t">Embudo</span></a>
       <a href="#clientes" data-v="clientes" title="Clientes"><i data-ic="clientes"></i><span class="t">Clientes</span></a>
       <a href="#chats" data-v="chats" title="Chats"><i data-ic="chat"></i><span class="t">Chats</span><span class="badge hidden" id="bChats"></span></a>
@@ -315,6 +316,16 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   </div>
   <div id="setupWarn" class="setup-warn hidden"></div>
   <main id="main">
+    <!-- PRESUPUESTOS GUARDADOS -->
+    <section class="view hidden" id="v-guardados">
+      <div class="view-h">
+        <h2>Presupuestos guardados</h2>
+        <input type="search" id="gdSearch" placeholder="Buscar por cliente, trabajo o número..." oninput="renderGuardados()">
+        <button class="btn pri" onclick="location.href='/'"><i data-ic="mas1"></i>Nuevo presupuesto</button>
+      </div>
+      <table class="tbl"><thead><tr><th>Fecha</th><th>Cliente</th><th class="hm">Trabajo</th><th class="n">Total</th><th class="hm">Etapa</th><th></th></tr></thead><tbody id="gdList"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table>
+    </section>
+
     <!-- EMBUDO -->
     <section class="view hidden" id="v-embudo">
       <div class="view-h">
@@ -385,6 +396,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <a class="kpi" href="#stats" style="text-decoration:none;color:inherit"><span>📊</span><b>Estadísticas</b></a>
         <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span>💰</span><b>Finanzas</b></a>
         <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
+        <a class="kpi" href="#guardados" style="text-decoration:none;color:inherit"><span><i data-ic="ficha"></i></span><b>Presupuestos guardados</b></a>
         <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
         <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span><i data-ic="bell"></i></span><b>Activar avisos</b></a>
         <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span><i data-ic="probar"></i></span><b>Probar aviso</b></a>
@@ -501,7 +513,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <button data-g="cobros" onclick="setGrupo('cobros')"><i data-ic="pago"></i>Cobros</button>
         <button data-g="equipo" onclick="setGrupo('equipo')" class="soloAdmin"><i data-ic="clientes"></i>Equipo</button>
         <button data-g="conexiones" onclick="setGrupo('conexiones')"><i data-ic="refrescar"></i>Conexiones</button>
-        <button data-g="taller" onclick="setGrupo('taller')"><i data-ic="pin"></i>Taller</button>
+        <button data-g="taller" onclick="setGrupo('taller')"><i data-ic="trabajos"></i>Mi negocio</button>
       </div>
       <div class="set-grid set-uno">
         <div class="panel" data-g="bot">
@@ -561,6 +573,26 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <label class="toggle"><input type="checkbox" id="sgSolo24"> 🛡 No mandar plantillas ni seguimientos automáticos (fuera de las 24 h escribís desde WhatsApp con el botón Enviar)</label>
             <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
+          </div>
+          <div class="panel" data-g="taller">
+            <h3>Identidad del negocio</h3>
+            <p class="mut" style="font-size:12px;margin-bottom:6px">Sale en los presupuestos (PDF), en el menú de la app y el bot se presenta con este nombre.</p>
+            <div class="neg-logo">
+              <div class="neg-img" onclick="$('ngLogoIn').click()" title="Cambiar logo"><img id="ngLogo" alt=""><span id="ngLogoTxt">Subir logo</span></div>
+              <div style="flex:1;min-width:0"><b style="font-size:13px">Logo</b><div class="mut" style="font-size:12px;margin:2px 0 8px">PNG o JPG, mejor con fondo transparente.</div><button class="btn sm" onclick="$('ngLogoIn').click()"><i data-ic="foto"></i>Elegir imagen</button></div>
+              <input id="ngLogoIn" type="file" accept="image/*" class="hidden" onchange="ngSubirLogo(event)">
+            </div>
+            <div class="grid2">
+              <div><label class="l">Nombre del negocio</label><input id="ngNombre" placeholder="Ej: Forvik Metalúrgica"></div>
+              <div><label class="l">Rubro o subtítulo</label><input id="ngRubro" placeholder="Ej: Metalúrgica"></div>
+              <div><label class="l">Teléfono / WhatsApp</label><input id="ngTel" inputmode="tel" placeholder="Ej: 264 523-3546"></div>
+              <div><label class="l">Email</label><input id="ngEmail" type="email" placeholder="Ej: hola@forvik.com"></div>
+              <div><label class="l">Dirección comercial</label><input id="ngDir" placeholder="Ej: Pasaje Patria 153 Sur, Villa Krause"></div>
+              <div><label class="l">Ciudad y provincia</label><input id="ngCiudad" placeholder="Ej: Rawson, San Juan"></div>
+              <div><label class="l">Web o Instagram</label><input id="ngWeb" placeholder="Ej: @forvik.metalurgica"></div>
+              <div><label class="l">CUIT (opcional)</label><input id="ngCuit" inputmode="numeric"></div>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="btn pri" style="flex:0" onclick="ngGuardar()">Guardar identidad</button></div>
           </div>
           <div class="panel" data-g="taller">
             <h3>Dirección del taller (para calcular km)</h3>
@@ -844,7 +876,7 @@ async function logout(){ await sb.auth.signOut(); location.hash = ''; }
 async function startApp(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); setTimeout(medirTop, 0);
   $('uEmail').textContent = user?.email || '';
-  pintarTema(); renderNotifs();
+  pintarTema(); renderNotifs(); cargarNegocio();
   estadoAvisos();
   $('fEstado').innerHTML = ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
   $('lEstado').innerHTML += ESTADOS.map(e => `<option value="${e.id}">${e.t}</option>`).join('');
@@ -1006,7 +1038,7 @@ function updateBadges(){
 let view = 'embudo';
 function route(){
   view = (location.hash || '#embudo').slice(1).split('/')[0] || 'embudo';
-  if (!['embudo','clientes','chats','stats','finanzas','ajustes','agenda','precios','mas'].includes(view)) view = 'embudo';
+  if (!['guardados','embudo','clientes','chats','stats','finanzas','ajustes','agenda','precios','mas'].includes(view)) view = 'embudo';
   if (view === 'finanzas' && rol !== 'admin') view = 'embudo';
   document.querySelectorAll('section[id^="v-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + view));
   document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view));
@@ -1025,6 +1057,7 @@ function refreshView(){
   if (view === 'finanzas') renderFinanzas();
   if (view === 'agenda') renderAgenda();
   if (view === 'precios') renderPrecios();
+  if (view === 'guardados'){ guardados = null; renderGuardados(); }
   if (view === 'embudo') renderSeguimiento();
 }
 window.addEventListener('hashchange', route);
@@ -1927,7 +1960,55 @@ function setGrupo(g){
   document.querySelectorAll('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
   document.querySelectorAll('#v-ajustes .panel[data-g]').forEach(p => p.classList.toggle('g-off', p.dataset.g !== g));
 }
+// ── Identidad del negocio (tabla config, la misma que usa el editor de presupuestos) ──
+let negocio = {};
+async function cargarNegocio(){ try { const { data } = await sb.from('config').select('data').eq('id', 1).maybeSingle(); negocio = data?.data || {}; } catch { negocio = {}; } pintarMarca(); }
+function pintarMarca(){
+  const n = negocio.nombre || 'Forvik Metalúrgica', partes = n.trim().split(/\s+/);
+  document.querySelector('.side .brand b').textContent = (partes[0] || n).toUpperCase();
+  document.querySelector('.side .brand small').textContent = negocio.rubro || partes.slice(1).join(' ') || '';
+  if (negocio.logo) document.querySelectorAll('.side .brand img, .brand-m img').forEach(i => i.src = negocio.logo);
+}
+function ngLlenar(){
+  const v = (id, k) => $(id).value = negocio[k] || '';
+  v('ngNombre','nombre'); v('ngRubro','rubro'); v('ngTel','telefono'); v('ngEmail','email'); v('ngDir','direccion'); v('ngCiudad','ciudad'); v('ngWeb','web'); v('ngCuit','cuit');
+  $('ngLogo').src = negocio.logo || '/assets/logo.png'; $('ngLogoTxt').classList.toggle('hidden', true);
+}
+async function ngSubirLogo(ev){
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const img = await new Promise(ok => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => ok(im); im.src = r.result; }; r.readAsDataURL(f); });
+  const k = Math.min(1, 400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  negocio.logo = c.toDataURL('image/png'); $('ngLogo').src = negocio.logo; toast('Logo listo: tocá "Guardar identidad"');
+}
+async function ngGuardar(){
+  const v = id => $(id).value.trim();
+  negocio = { ...negocio, nombre: v('ngNombre'), rubro: v('ngRubro'), telefono: v('ngTel'), email: v('ngEmail'), direccion: v('ngDir'), ciudad: v('ngCiudad'), web: v('ngWeb'), cuit: v('ngCuit') };
+  const { error } = await sb.from('config').upsert({ id: 1, data: negocio });
+  if (error){ toast('Error: ' + error.message); return; }
+  pintarMarca(); toast('Identidad guardada ✔ Ya sale en los presupuestos');
+}
+// ── Presupuestos guardados ──
+let guardados = null;
+async function cargarGuardados(){
+  const { data, error } = await sb.from('presupuestos').select('id, nombre, created_at, cliente:data->>cliente, trabajo:data->>nombreTrabajo, numero:data->>numero, fecha:data->>fecha, mats:data->mats, mano:data->>manoObra').order('created_at', { ascending:false }).limit(1000);
+  guardados = error ? [] : data; renderGuardados();
+}
+function totalPres(p){ return (p.mats || []).reduce((s, m) => s + parseNum(m.cantidad) * parseNum(m.precioUnit), 0) + parseNum(p.mano); }
+function renderGuardados(){
+  if (!guardados){ cargarGuardados(); return; }
+  const q = norm($('gdSearch').value);
+  const list = guardados.filter(p => !q || norm([p.cliente, p.trabajo, p.numero, p.nombre].join(' ')).includes(q));
+  $('gdList').innerHTML = list.map(p => { const c = clientes.find(x => x.presupuesto_id === p.id); const f = p.fecha ? p.fecha + 'T12:00:00' : p.created_at;
+    return `<tr><td>${fecha(f)}${p.numero ? `<div class="mut" style="font-size:11px">${esc(p.numero)}</div>` : ''}</td>
+      <td><b style="font-weight:600">${esc(p.cliente && p.cliente !== 'Sin nombre' ? p.cliente : '—')}</b></td>
+      <td class="hm">${esc(p.trabajo || '')}</td><td class="n">${fmt0(totalPres(p))}</td>
+      <td class="hm">${c ? `<a href="#" onclick="openFicha(${c.id});return false"><span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></a>` : '<span class="mut">—</span>'}</td>
+      <td style="white-space:nowrap;text-align:right"><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a> <a class="btn sm ghost" href="/?copia=${p.id}" title="Usar de base para uno nuevo">${ic('mas1')}<span class="hm">Copia</span></a></td></tr>`; }).join('')
+    || '<tr><td colspan="6" class="empty">Todavía no hay presupuestos guardados. Los que guardes desde Presupuestos aparecen acá.</td></tr>';
+}
 function renderAjustes(){
+  ngLlenar();
   setGrupo(grupoAj);
   estadoPixel();
   const b = ajustes.bot || {};
