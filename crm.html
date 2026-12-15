@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215e">
-<script src="/assets/iconos.js?v=20261215e"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215f">
+<script src="/assets/iconos.js?v=20261215f"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -291,6 +291,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <a href="#stats" data-v="stats" title="Estadísticas"><i data-ic="stats"></i><span class="t">Estadísticas</span></a>
       <a href="#finanzas" data-v="finanzas" class="soloAdmin" title="Finanzas"><i data-ic="finanzas"></i><span class="t">Finanzas</span></a>
       <a href="#ajustes" data-v="ajustes" title="Bot y ajustes"><i data-ic="ajustes"></i><span class="t">Bot y ajustes</span></a>
+      <a href="#academia" data-v="academia" title="Academia y ayuda"><i data-ic="academia"></i><span class="t">Academia y ayuda</span><span class="badge hidden" id="bPasos"></span></a>
     </nav>
     <div class="side-foot">
       <span class="av" id="uAv"></span>
@@ -328,6 +329,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 
     <!-- EMBUDO -->
     <section class="view hidden" id="v-embudo">
+      <div id="ppBanner" class="pp-banner hidden"></div>
       <div class="view-h">
         <h2>Embudo de clientes</h2>
         <div class="quien seg-quien hidden"></div>
@@ -398,6 +400,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
         <a class="kpi" href="#guardados" style="text-decoration:none;color:inherit"><span><i data-ic="ficha"></i></span><b>Presupuestos guardados</b></a>
         <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
+        <a class="kpi" href="#academia" style="text-decoration:none;color:inherit"><span><i data-ic="academia"></i></span><b>Academia y ayuda</b></a>
         <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span><i data-ic="bell"></i></span><b>Activar avisos</b></a>
         <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span><i data-ic="probar"></i></span><b>Probar aviso</b></a>
       </div>
@@ -504,6 +507,43 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
     </section>
 
+    <!-- ACADEMIA Y AYUDA -->
+    <section class="view hidden" id="v-academia">
+      <div class="view-h"><h2>Academia y ayuda</h2></div>
+      <div class="ac-top">
+        <div class="panel ac-pasos">
+          <div class="ac-h"><h3>Primeros pasos</h3><span class="mut" id="ppCuenta"></span></div>
+          <div class="pp-barra"><i id="ppBarra"></i></div>
+          <div id="ppList"></div>
+        </div>
+        <div class="ac-ayuda">
+          <a class="panel ac-btn" id="acSoporte" target="_blank" rel="noopener"><i data-ic="whatsapp"></i><span><b>Hablar con soporte</b><small>Te respondemos por WhatsApp</small></span></a>
+          <a class="panel ac-btn" id="acReunion" target="_blank" rel="noopener"><i data-ic="agenda"></i><span><b>Agendar reunión de arranque</b><small>30 minutos por videollamada para dejar todo andando</small></span></a>
+          <div class="panel soloAdmin ac-cfg">
+            <h3>Datos de soporte</h3>
+            <label class="l">WhatsApp de soporte</label><input id="soWa" inputmode="tel" placeholder="Ej: 264 523 3546">
+            <label class="l">Link para agendar (Calendly o Google Calendar)</label><input id="soAgenda" placeholder="https://calendly.com/...">
+            <button class="btn" style="width:100%;margin-top:8px" onclick="guardarSoporte()">Guardar</button>
+          </div>
+        </div>
+      </div>
+      <div class="ac-h" style="margin-top:6px"><h3 class="ac-tit"><i data-ic="novedad"></i>Novedades</h3></div>
+      <div id="acNov"></div>
+      <div class="ac-h"><h3 class="ac-tit"><i data-ic="play"></i>Clases</h3></div>
+      <div id="acClases" class="ac-grid"></div>
+      <div class="panel soloAdmin" style="margin-top:16px">
+        <h3 id="acFormT">Agregar clase o novedad</h3>
+        <div class="grid2">
+          <div><label class="l">Tipo</label><select id="acTipo"><option value="clase">Clase</option><option value="novedad">Novedad</option></select></div>
+          <div><label class="l">Video (YouTube, Loom o Vimeo, opcional)</label><input id="acVideo" placeholder="https://youtu.be/..."></div>
+        </div>
+        <label class="l">Título</label><input id="acTitulo">
+        <label class="l">Texto</label><textarea id="acTexto" style="min-height:80px"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:0" onclick="guardarAcad()">Guardar</button><button class="btn" style="flex:0" onclick="limpiarAcad()">Cancelar</button></div>
+      </div>
+      <div id="acFalta" class="setup-warn hidden" style="margin-top:12px">Para ver clases y novedades falta correr <b>supabase/07_academia.sql</b> en Supabase → SQL Editor.</div>
+    </section>
+
     <!-- AJUSTES -->
     <section class="view hidden" id="v-ajustes">
       <div class="view-h"><h2>Bot y ajustes</h2></div>
@@ -606,6 +646,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           </div>
           <div class="panel" data-g="conexiones">
             <h3>Números de WhatsApp</h3>
+            <button class="btn pri" style="width:100%;margin-bottom:10px" onclick="conectarWA()" id="btnConWA"><i data-ic="whatsapp"></i>Conectar WhatsApp (escaneando un QR)</button>
+            <div id="conWAinfo" class="mut" style="font-size:12px;margin:-2px 0 10px"></div>
             <div id="canList"></div>
             <div class="row" style="margin-top:8px"><input id="canNombre" placeholder="Nombre (ej. Instalaciones)"><button class="btn" style="flex:0" onclick="addCanal()">Agregar</button></div>
           </div>
@@ -889,6 +931,7 @@ async function startApp(){
   renderSegs();
   subscribe();
   route();
+  cargarAcademia();
 }
 
 async function loadAll(){
@@ -958,7 +1001,7 @@ function guardarNotifs(){ try { localStorage.setItem('notifs', JSON.stringify(no
 function renderNotifs(){
   const sin = notifs.filter(n => !n.leido).length;
   $('bellDot').classList.toggle('hidden', !sin); $('bellDot').textContent = sin > 9 ? '9+' : sin;
-  $('notifList').innerHTML = notifs.slice(0, 30).map((n, i) => `<a class="ni ${n.leido ? '' : 'nuevo'}" href="${n.c ? '#chats/' + n.c : '#embudo'}" onclick="abrirNotif(${i})"><b>${esc(n.t)}</b><span>${esc(n.b || '')}</span><small>${hace(n.f)}</small></a>`).join('')
+  $('notifList').innerHTML = notifs.slice(0, 30).map((n, i) => `<a class="ni ${n.leido ? '' : 'nuevo'}" href="${n.u || (n.c ? '#chats/' + n.c : '#embudo')}" onclick="abrirNotif(${i})"><b>${esc(n.t)}</b><span>${esc(n.b || '')}</span><small>${hace(n.f)}</small></a>`).join('')
     || '<div class="empty" style="padding:18px 6px">Sin avisos por ahora. Acá vas a ver las consultas nuevas, los mensajes y los clientes listos para presupuestar.</div>';
 }
 function toggleNotif(e){ e.stopPropagation(); $('notif').classList.toggle('on'); renderNotifs(); }
@@ -1038,7 +1081,7 @@ function updateBadges(){
 let view = 'embudo';
 function route(){
   view = (location.hash || '#embudo').slice(1).split('/')[0] || 'embudo';
-  if (!['guardados','embudo','clientes','chats','stats','finanzas','ajustes','agenda','precios','mas'].includes(view)) view = 'embudo';
+  if (!['academia','guardados','embudo','clientes','chats','stats','finanzas','ajustes','agenda','precios','mas'].includes(view)) view = 'embudo';
   if (view === 'finanzas' && rol !== 'admin') view = 'embudo';
   document.querySelectorAll('section[id^="v-"]').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + view));
   document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view));
@@ -1058,6 +1101,8 @@ function refreshView(){
   if (view === 'agenda') renderAgenda();
   if (view === 'precios') renderPrecios();
   if (view === 'guardados'){ guardados = null; renderGuardados(); }
+  if (view === 'academia') renderAcademia();
+  if (view === 'embudo') renderPasos();
   if (view === 'embudo') renderSeguimiento();
 }
 window.addEventListener('hashchange', route);
@@ -2091,6 +2136,148 @@ async function addCanal(){
   const nombre = $('canNombre').value.trim(); if (!nombre) return;
   const { data, error } = await sb.from('canales').insert({ nombre }).select().single();
   if (error){ toast('Error: ' + error.message); return; } canales.push(data); $('canNombre').value=''; renderCanales();
+}
+
+// ═══════════════ ACADEMIA, PRIMEROS PASOS Y SOPORTE ═══════════════
+let acad = null, acadFalta = false, acEdit = null, nPres = null;
+async function cargarAcademia(){
+  const [a, pr] = await Promise.all([
+    sb.from('academia').select('*').order('orden').order('id'),
+    sb.from('presupuestos').select('id', { count:'exact', head:true }),
+  ]);
+  acadFalta = !!a.error; acad = a.error ? [] : (a.data || []);
+  nPres = pr.error ? 0 : (pr.count || 0);
+  // novedades nuevas → campanita (la primera vez, solo la última)
+  let vista = 0; try { vista = +localStorage.getItem('novVista') || 0; } catch {}
+  const nov = acad.filter(x => x.tipo === 'novedad').sort((x, y) => y.id - x.id);
+  const nuevas = nov.filter(x => x.id > vista).slice(0, vista ? 5 : 1);
+  if (nuevas.length){
+    nuevas.reverse().forEach(n => notifs.unshift({ t: '📣 ' + n.titulo, b: String(n.texto || '').slice(0, 110), u: '#academia', f: n.created_at }));
+    try { localStorage.setItem('novVista', String(nov[0].id)); } catch {}
+    guardarNotifs(); renderNotifs();
+  }
+  renderPasos(); if (view === 'academia') renderAcademia();
+}
+function pasos(){
+  const b = ajustes.bot || {}, pg = ajustes.pagos || {};
+  const L = [
+    { t:'Cargá tu logo y los datos del negocio', d:'Salen en cada presupuesto y el bot se presenta con ese nombre', ok: !!(negocio.nombre && negocio.logo), ir:"irAjuste('taller')" },
+    { t:'Conectá tu WhatsApp', d:'Las consultas entran solas al CRM', ok: canales.some(c => c.telefono), ir:"irAjuste('conexiones')" },
+    { t:'Configurá y prendé el bot', d:'Junta medidas, fotos y dirección por vos', ok: !!b.activo, ir:"irAjuste('bot')" },
+    { t:'Cargá tus datos de cobro', d:'Alias o CBU para pedir la seña', ok: !!(pg.alias_mp || pg.cbu), ir:"irAjuste('cobros')" },
+    { t:'Hacé tu primer presupuesto', d:'Con tu logo, listo para mandar en PDF', ok: (nPres || 0) > 0, ir:"location.href='/'" },
+    { t:'Mandá tus plantillas a Meta', d:'Para poder escribir pasadas las 24 h', ok: plantillas.some(p => p.estado_meta && p.estado_meta !== 'borrador'), ir:"irAjuste('mensajes')" },
+    { t:'Activá los avisos en el celular', d:'Te llega cada consulta nueva al instante', ok: pushOn(), ir:'pedirAvisos()' },
+  ];
+  if (rol === 'admin') L.push({ t:'Sumá a tu equipo (opcional)', d:'Los clientes nuevos se reparten solos', ok: equipo.length > 1, ir:"irAjuste('equipo')", opc:true });
+  return L;
+}
+function irAjuste(g){ location.hash = '#ajustes'; setTimeout(() => setGrupo(g), 60); }
+function ocultarPasos(){ try { localStorage.setItem('ppOculto', '1'); } catch {} renderPasos(); toast('Los primeros pasos quedan en Academia y ayuda', 4000); }
+function renderPasos(){
+  if (nPres === null) return;
+  const L = pasos(), base = L.filter(p => !p.opc), hechos = base.filter(p => p.ok).length, tot = base.length, pct = Math.round(hechos / tot * 100);
+  const bd = $('bPasos'); if (bd){ bd.textContent = `${hechos}/${tot}`; bd.classList.toggle('hidden', hechos >= tot); }
+  let oculto = false; try { oculto = localStorage.getItem('ppOculto') === '1'; } catch {}
+  const sig = base.find(p => !p.ok), ban = $('ppBanner');
+  ban.classList.toggle('hidden', !sig || oculto);
+  if (sig) ban.innerHTML = `<div class="pp-b-txt"><b>Primeros pasos · ${hechos} de ${tot}</b><span>Siguiente: ${esc(sig.t)}</span></div><div class="pp-barra"><i style="width:${pct}%"></i></div><div class="pp-b-acc"><button class="btn sm pri" onclick="${sig.ir}">Hacerlo</button><a class="btn sm" href="#academia">Ver todos</a><button class="btn sm ghost icon" title="Ocultar" onclick="ocultarPasos()">${ic('x')}</button></div>`;
+  $('ppCuenta').textContent = hechos >= tot ? '¡Listo! ✔' : `${hechos} de ${tot}`; $('ppBarra').style.width = pct + '%';
+  $('ppList').innerHTML = L.map(p => `<div class="pp ${p.ok ? 'ok' : ''}"><span class="pp-c">${p.ok ? ic('check') : ''}</span><span class="pp-t"><b>${esc(p.t)}</b><small>${esc(p.d)}</small></span>${p.ok ? '' : `<button class="btn sm" onclick="${p.ir}">Hacerlo</button>`}</div>`).join('');
+}
+function embedVideo(u){
+  u = String(u || '').trim(); let m;
+  if ((m = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/))) return { src:`https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&rel=0`, img:`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
+  if ((m = u.match(/loom\.com\/(?:share|embed)\/(\w+)/))) return { src:`https://www.loom.com/embed/${m[1]}?autoplay=1` };
+  if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/))) return { src:`https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+  return null;
+}
+function videoHtml(a){
+  if (!a.video_url) return '';
+  const e = embedVideo(a.video_url);
+  if (!e) return `<a class="ac-vid" href="${esc(a.video_url)}" target="_blank" rel="noopener">${ic('play')}<span>Ver video</span></a>`;
+  return `<button class="ac-vid" data-src="${esc(e.src)}" onclick="verVideo(this)"${e.img ? ` style="background-image:url('${e.img}')"` : ''}>${ic('play')}<span>Ver clase</span></button>`;
+}
+function verVideo(el){ const f = document.createElement('iframe'); f.src = el.dataset.src; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.className = 'ac-vid'; el.replaceWith(f); }
+function acAdm(a){ return rol === 'admin' ? `<div class="ac-adm"><button class="btn sm ghost" onclick="editarAcad(${a.id})">${ic('editar')}Editar</button><button class="btn sm ghost" onclick="borrarAcad(${a.id})">${ic('borrar')}</button></div>` : ''; }
+function waSoporte(){ const d = String((ajustes.soporte || {}).whatsapp || '').replace(/\D/g, ''); return d ? (d.startsWith('54') ? d : '549' + d.replace(/^0/, '')) : ''; }
+function renderAcademia(){
+  renderPasos();
+  const so = ajustes.soporte || {}, wa = waSoporte();
+  $('acSoporte').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Hola! Necesito ayuda con el sistema' + (negocio.nombre ? ' (' + negocio.nombre + ')' : ''))}` : '#academia';
+  $('acSoporte').classList.toggle('off', !wa); $('acReunion').href = so.agenda || '#academia'; $('acReunion').classList.toggle('off', !so.agenda);
+  $('soWa').value = so.whatsapp || ''; $('soAgenda').value = so.agenda || '';
+  if (acad === null){ $('acClases').innerHTML = '<div class="empty">Cargando…</div>'; return; }
+  $('acFalta').classList.toggle('hidden', !acadFalta);
+  const f = d => new Date(d).toLocaleDateString('es-AR', { day:'numeric', month:'short' });
+  const nov = acad.filter(a => a.tipo === 'novedad').sort((a, b) => b.id - a.id);
+  $('acNov').innerHTML = nov.slice(0, 8).map(n => `<div class="panel ac-nov"><div class="ac-nov-h"><b>${esc(n.titulo)}</b><small class="mut">${f(n.created_at)}</small></div><p>${esc(n.texto || '')}</p>${videoHtml(n)}${acAdm(n)}</div>`).join('') || '<div class="empty">Todavía no hay novedades.</div>';
+  $('acClases').innerHTML = acad.filter(a => a.tipo === 'clase').map(c => `<div class="panel ac-clase">${videoHtml(c)}<b>${esc(c.titulo)}</b><p>${esc(c.texto || '')}</p>${acAdm(c)}</div>`).join('') || '<div class="empty">Todavía no hay clases.</div>';
+}
+document.addEventListener('click', e => { const a = e.target.closest('#acSoporte.off, #acReunion.off'); if (!a) return; e.preventDefault(); toast(rol === 'admin' ? 'Cargá el dato abajo, en "Datos de soporte"' : 'Todavía no está cargado. Pedíselo al administrador.', 4000); });
+async function guardarSoporte(){
+  ajustes.soporte = { whatsapp: $('soWa').value.trim(), agenda: $('soAgenda').value.trim() };
+  const { error } = await sb.from('ajustes').upsert({ clave:'soporte', valor: ajustes.soporte });
+  toast(error ? 'Error: ' + error.message : 'Datos de soporte guardados ✔'); renderAcademia();
+}
+function editarAcad(id){
+  const a = acad.find(x => x.id === id); if (!a) return; acEdit = id;
+  $('acTipo').value = a.tipo; $('acTitulo').value = a.titulo || ''; $('acTexto').value = a.texto || ''; $('acVideo').value = a.video_url || '';
+  $('acFormT').textContent = 'Editar ' + (a.tipo === 'clase' ? 'clase' : 'novedad'); $('acTitulo').scrollIntoView({ behavior:'smooth', block:'center' }); $('acTitulo').focus();
+}
+function limpiarAcad(){ acEdit = null; ['acTitulo','acTexto','acVideo'].forEach(i => $(i).value = ''); $('acFormT').textContent = 'Agregar clase o novedad'; }
+async function guardarAcad(){
+  const d = { tipo: $('acTipo').value, titulo: $('acTitulo').value.trim(), texto: $('acTexto').value.trim() || null, video_url: $('acVideo').value.trim() || null };
+  if (!d.titulo){ toast('Poné un título'); return; }
+  if (d.video_url && !/^https?:\/\//.test(d.video_url)){ toast('El video tiene que ser un link que empiece con https://'); return; }
+  if (!acEdit) d.orden = Math.max(0, ...acad.filter(a => a.tipo === d.tipo).map(a => a.orden || 0)) + 1;
+  const q = acEdit ? sb.from('academia').update(d).eq('id', acEdit).select().single() : sb.from('academia').insert(d).select().single();
+  const { data, error } = await q;
+  if (error){ toast('Error: ' + error.message, 5000); return; }
+  if (acEdit) acad = acad.map(a => a.id === acEdit ? data : a); else acad.push(data);
+  if (!acEdit && d.tipo === 'novedad') try { localStorage.setItem('novVista', String(data.id)); } catch {}
+  toast(acEdit ? 'Guardado ✔' : (d.tipo === 'novedad' ? 'Novedad publicada ✔ La ven todos en la campanita' : 'Clase agregada ✔')); limpiarAcad(); renderAcademia();
+}
+async function borrarAcad(id){
+  if (!confirm('¿Borrar esto de la Academia?')) return;
+  const { error } = await sb.from('academia').delete().eq('id', id);
+  if (error){ toast('Error: ' + error.message); return; } acad = acad.filter(a => a.id !== id); renderAcademia();
+}
+
+// ── Conectar WhatsApp con QR (Embedded Signup de Meta, coexistencia) ──
+function cargarJS(src){ return new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`) && window.FB) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar Meta')); document.head.appendChild(s); }); }
+async function conectarWA(){
+  const { data: s } = await sb.auth.getSession(); const H = { Authorization: 'Bearer ' + (s.session?.access_token || '') };
+  let cfg = {}; try { cfg = await (await fetch('/api/wa-conectar', { headers: H })).json(); } catch {}
+  if (!cfg.listo){
+    $('conWAinfo').innerHTML = 'La conexión con QR se habilita cuando Meta apruebe la cuenta de socio. Mientras tanto la conectamos juntos por videollamada: <a href="#academia">pedí ayuda a soporte</a>.';
+    return;
+  }
+  const btn = $('btnConWA');
+  try { await cargarJS('https://connect.facebook.net/es_LA/sdk.js'); } catch(e){ toast(e.message); return; }
+  FB.init({ appId: cfg.appId, autoLogAppEvents: true, xfbml: false, version: 'v21.0' });
+  let info = {};
+  const oyente = e => {
+    try { if (!/(^|\.)facebook\.com$/.test(new URL(e.origin).hostname)) return; } catch { return; }
+    try { const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (d?.type === 'WA_EMBEDDED_SIGNUP'){ if (String(d.event).startsWith('FINISH')) info = d.data || {}; else if (d.event === 'CANCEL') info.cancel = true; } } catch {}
+  };
+  window.addEventListener('message', oyente);
+  FB.login(function(r){
+    window.removeEventListener('message', oyente);
+    const code = r?.authResponse?.code;
+    if (!code){ toast(info.cancel ? 'Se cerró la ventana de Meta antes de terminar' : 'No se completó la conexión', 5000); return; }
+    btn.disabled = true; btn.textContent = 'Conectando…';
+    (async () => {
+      try {
+        const r2 = await fetch('/api/wa-conectar', { method:'POST', headers:{ ...H, 'Content-Type':'application/json' }, body: JSON.stringify({ code, waba_id: info.waba_id, phone_number_id: info.phone_number_id }) });
+        const j = await r2.json().catch(() => ({})); if (!r2.ok) throw new Error(j.error || 'Error ' + r2.status);
+        toast('WhatsApp conectado ✔ ' + (j.telefono || ''), 6000);
+        const { data } = await sb.from('canales').select('*').order('id'); canales = data || canales; renderCanales(); renderPasos();
+      } catch(e){ toast(e.message, 8000); }
+      btn.disabled = false; btn.innerHTML = ic('whatsapp') + 'Conectar WhatsApp (escaneando un QR)';
+    })();
+  }, { config_id: cfg.configId, response_type: 'code', override_default_response_type: true, extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' } });
 }
 
 // ═══════════════ ROL Y EQUIPO ═══════════════
