@@ -4,7 +4,7 @@ const L = require('./_lib');
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
   if (!process.env.YCLOUD_API_KEY) return res.status(500).json({ error: 'WhatsApp todavía no está conectado (falta YCLOUD_API_KEY en Vercel)' });
-  const u = await L.usuario(req); if (!u) return res.status(401).json({ error: 'Sesión vencida, volvé a entrar' });
+  const u = await L.miembro(req); if (!u) return res.status(401).json({ error: 'Sesión vencida, volvé a entrar' });
   let body = req.body; if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   const msg = await L.dbOne(`mensajes?id=eq.${Number(body.mensaje_id)}`);
   if (!msg) return res.status(404).json({ error: 'Mensaje no encontrado' });

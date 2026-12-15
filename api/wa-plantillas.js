@@ -5,7 +5,7 @@ const MAPA = { APPROVED: 'aprobada', REJECTED: 'rechazada', PENDING: 'en revisi�
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
   if (!process.env.YCLOUD_API_KEY) return res.status(500).json({ error: 'Falta YCLOUD_API_KEY en Vercel' });
-  const u = await L.usuario(req); if (!u) return res.status(401).json({ error: 'Sesión vencida' });
+  const u = await L.miembro(req); if (!u) return res.status(401).json({ error: 'Sesión vencida' });
   let body = req.body; if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   const canal = await L.dbOne('canales?waba_id=not.is.null&order=id.asc');
   if (!canal) return res.status(400).json({ error: 'Todavía no entró ningún mensaje por WhatsApp (de ahí sale el ID de tu cuenta). Mandate un mensaje de prueba primero.' });

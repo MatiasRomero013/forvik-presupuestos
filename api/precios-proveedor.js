@@ -187,8 +187,8 @@ async function guardar(prov, productos) {
 
 module.exports = async (req, res) => {
   const auth = String(req.headers.authorization || '');
-  const esCron = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (!process.env.CRON_SECRET && /vercel-cron/i.test(req.headers['user-agent'] || ''));
-  if (!esCron && !(await L.usuario(req))) return res.status(401).json({ error: 'Iniciá sesión en la app' });
+  const esCron = L.esCron(req);
+  if (!esCron && !(await L.miembro(req))) return res.status(401).json({ error: 'Iniciá sesión en la app' });
   let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } } b = b || {};
 
   const guardados = (await L.ajuste('proveedores')).lista;

@@ -153,7 +153,7 @@ async function plantilla(ev) {
 module.exports = async (req, res) => {
   if (req.method === 'GET') return res.status(200).send('ok');
   const tok = process.env.WA_WEBHOOK_TOKEN;
-  if (tok && req.query?.k !== tok) return res.status(401).json({ error: 'token' });
+  if (!tok || !L.igualSeguro(req.query?.k, tok)) return res.status(401).json({ error: 'token' });
   let ev = req.body; if (typeof ev === 'string') { try { ev = JSON.parse(ev); } catch { ev = {}; } }
   const tipo = ev?.type || '';
   const trabajo = (async () => {

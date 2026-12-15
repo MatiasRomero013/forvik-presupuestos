@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15171a">
+<title>Panel de plataforma</title>
+<link rel="icon" href="/assets/logo.png">
+<script defer src="/assets/vendor/supabase-2.120.1.js"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215h">
+<script src="/assets/iconos.js?v=20261215h"></script>
+<script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; } catch(e) {}</script>
+<style>
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{ font-family:'Poppins',system-ui,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; overflow-x:hidden; }
+.hidden{ display:none !important; }
+.ad-top{ position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; padding:calc(12px + env(safe-area-inset-top)) 20px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+.ad-top b{ font-weight:600; font-size:15px; flex:1; }
+.ad-top small{ color:var(--mut); font-size:12px; }
+.wrap{ max-width:980px; margin:0 auto; padding:20px 16px 60px; }
+h2{ font-size:20px; font-weight:600; margin:8px 0 4px; }
+.sub{ color:var(--mut); font-size:13px; margin-bottom:18px; line-height:1.5; }
+.panel{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px; }
+.panel h3{ font-size:15px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.panel h3 .ic{ color:var(--acc); }
+label.l{ display:block; font-size:12px; color:var(--mut); font-weight:500; margin:10px 0 5px; }
+input, textarea, select{ width:100%; font:inherit; font-size:14px; color:var(--txt); background:var(--bg2); border:1px solid var(--line2); border-radius:10px; padding:10px 12px; }
+textarea{ min-height:90px; resize:vertical; }
+input:focus, textarea:focus, select:focus{ outline:none; border-color:var(--acc); }
+.btn{ display:inline-flex; align-items:center; justify-content:center; gap:7px; font:inherit; font-size:13px; font-weight:500; color:var(--txt); background:var(--card); border:1px solid var(--line2); border-radius:10px; padding:9px 14px; cursor:pointer; text-decoration:none; }
+.btn:hover{ background:var(--card2); }
+.btn.pri{ background:var(--acc); border-color:var(--acc); color:var(--acc-ink); font-weight:600; }
+.btn.sm{ padding:6px 10px; font-size:12px; }
+.btn.red{ color:var(--bad); }
+.row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.grid2{ display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+.tabs{ display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+.tabs button{ font:inherit; font-size:13px; border:1px solid var(--line2); background:transparent; color:var(--mut); padding:7px 14px; border-radius:999px; cursor:pointer; }
+.tabs button.on{ background:var(--txt); color:var(--bg); border-color:var(--txt); font-weight:600; }
+.it{ display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line); }
+.it:first-child{ border-top:0; }
+.it .t{ flex:1; min-width:0; }
+.it .t b{ font-weight:600; display:block; }
+.it .t p{ color:var(--txt2); font-size:13px; margin-top:3px; white-space:pre-line; }
+.it .t small{ color:var(--mut); font-size:12px; }
+.it .acc{ display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+.chip{ display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--card2); color:var(--txt2); margin-left:6px; }
+.empty, .msg{ color:var(--mut); padding:30px 10px; text-align:center; }
+.ic{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+#toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px); background:var(--txt); color:var(--bg); padding:10px 16px; border-radius:10px; font-size:13px; transition:transform .25s; z-index:50; max-width:90vw; }
+#toast.on{ transform:translateX(-50%); }
+@media (max-width:640px){ .grid2{ grid-template-columns:1fr; } .it{ flex-wrap:wrap; } .it .acc{ width:100%; justify-content:flex-start; } }
+</style>
+</head>
+<body>
+<div class="ad-top">
+  <a class="btn sm" href="/crm" title="Volver a la app"><i data-ic="atras"></i>App</a>
+  <b>Panel de plataforma</b><small id="yo"></small>
+</div>
+<div class="wrap">
+  <div id="noAcc" class="msg hidden"></div>
+  <div id="panel" class="hidden">
+    <h2>Lo que ven todos los talleres</h2>
+    <p class="sub">Desde acá publicás las clases, las novedades y los datos de soporte. Solo vos (dueño de la plataforma) podés entrar a este panel: los talleres y sus empleados solo los leen en <b>Academia y ayuda</b>.</p>
+
+    <div class="panel">
+      <h3><i data-ic="academia"></i>Clases y novedades</h3>
+      <div class="tabs" id="tabs"><button data-t="clase" class="on" onclick="setTab('clase')">Clases</button><button data-t="novedad" onclick="setTab('novedad')">Novedades</button></div>
+      <div id="lista"></div>
+    </div>
+
+    <div class="panel" id="form">
+      <h3 id="fTit"><i data-ic="mas1"></i>Agregar</h3>
+      <div class="grid2">
+        <div><label class="l">Tipo</label><select id="fTipo"><option value="clase">Clase</option><option value="novedad">Novedad (llega a la campanita de todos)</option></select></div>
+        <div><label class="l">Video (YouTube, Loom o Vimeo, opcional)</label><input id="fVideo" placeholder="https://youtu.be/..."></div>
+      </div>
+      <label class="l">Título</label><input id="fTitulo" maxlength="140">
+      <label class="l">Texto</label><textarea id="fTexto" maxlength="4000"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn pri" onclick="guardar()" id="fBtn">Publicar</button><button class="btn" onclick="limpiar()">Cancelar</button></div>
+    </div>
+
+    <div class="panel">
+      <h3><i data-ic="ayuda"></i>Soporte</h3>
+      <div class="grid2">
+        <div><label class="l">WhatsApp de soporte</label><input id="soWa" inputmode="tel" placeholder="Ej: 264 523 3546"></div>
+        <div><label class="l">Link para agendar la reunión (Calendly o Google Calendar)</label><input id="soAgenda" placeholder="https://calendly.com/..."></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" onclick="guardarSoporte()">Guardar soporte</button></div>
+    </div>
+
+    <div class="panel">
+      <h3><i data-ic="clientes"></i>Talleres</h3>
+      <p class="sub" style="margin:0">Acá vas a ver cada taller que compre el sistema: plan, si pagó, cuándo vence la prueba y botones para pausar o entrar a ayudarlo. Se activa con la versión multi-taller.</p>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m, ms = 2800){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+let sb, items = [], tab = 'clase', edit = null;
+
+async function init(){
+  sb = supabase.createClient('https://jgnuriuppcejiwpgdpib.supabase.co', 'sb_publishable_VCYV5tMANEI7JUm-grFRzA_Qnd12EH_');
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session){ location.replace('/crm'); return; }
+  $('yo').textContent = s.session.user.email;
+  const { data: yo, error } = await sb.from('plataforma_admins').select('user_id').eq('user_id', s.session.user.id).maybeSingle();
+  if (error || !yo){
+    $('noAcc').innerHTML = error ? 'Falta correr <b>supabase/08_seguridad.sql</b> en Supabase.' : 'Este panel es solo para el dueño de la plataforma.<br><a class="btn" style="margin-top:14px" href="/crm">Volver a la app</a>';
+    $('noAcc').classList.remove('hidden'); return;
+  }
+  $('panel').classList.remove('hidden');
+  await cargar();
+  const { data: so } = await sb.from('plataforma').select('valor').eq('clave', 'soporte').maybeSingle();
+  $('soWa').value = so?.valor?.whatsapp || ''; $('soAgenda').value = so?.valor?.agenda || '';
+}
+async function cargar(){
+  const { data, error } = await sb.from('academia').select('*').order('orden').order('id');
+  if (error){ $('lista').innerHTML = `<div class="empty">Falta correr supabase/07_academia.sql (${esc(error.message)})</div>`; return; }
+  items = data || []; render();
+}
+function setTab(t){ tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); render(); }
+function render(){
+  let l = items.filter(a => a.tipo === tab);
+  if (tab === 'novedad') l = l.sort((a, b) => b.id - a.id);
+  $('lista').innerHTML = l.map((a, i) => `<div class="it"><div class="t"><b>${esc(a.titulo)}${a.video_url ? '<span class="chip">con video</span>' : ''}</b><p>${esc(a.texto || '')}</p><small>${new Date(a.created_at).toLocaleDateString('es-AR')}</small></div>
+    <div class="acc">${tab === 'clase' ? `<button class="btn sm" title="Subir" onclick="mover(${a.id},-1)" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" title="Bajar" onclick="mover(${a.id},1)" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}
+    <button class="btn sm" onclick="editar(${a.id})">${ic('editar')}Editar</button><button class="btn sm red" onclick="borrar(${a.id})">${ic('borrar')}</button></div></div>`).join('')
+    || `<div class="empty">Todavía no hay ${tab === 'clase' ? 'clases' : 'novedades'}.</div>`;
+}
+function editar(id){
+  const a = items.find(x => x.id === id); edit = id;
+  $('fTipo').value = a.tipo; $('fTitulo').value = a.titulo || ''; $('fTexto').value = a.texto || ''; $('fVideo').value = a.video_url || '';
+  $('fTit').innerHTML = ic('editar') + 'Editar'; $('fBtn').textContent = 'Guardar cambios'; $('form').scrollIntoView({ behavior:'smooth' });
+}
+function limpiar(){ edit = null; ['fTitulo','fTexto','fVideo'].forEach(i => $(i).value = ''); $('fTit').innerHTML = ic('mas1') + 'Agregar'; $('fBtn').textContent = 'Publicar'; }
+async function guardar(){
+  const d = { tipo: $('fTipo').value, titulo: $('fTitulo').value.trim(), texto: $('fTexto').value.trim() || null, video_url: $('fVideo').value.trim() || null };
+  if (!d.titulo){ toast('Poné un título'); return; }
+  if (d.video_url && !/^https:\/\//.test(d.video_url)){ toast('El video tiene que ser un link que empiece con https://'); return; }
+  if (!edit) d.orden = Math.max(0, ...items.filter(a => a.tipo === d.tipo).map(a => a.orden || 0)) + 1;
+  const { error } = edit ? await sb.from('academia').update(d).eq('id', edit) : await sb.from('academia').insert(d);
+  if (error){ toast('No se pudo: ' + error.message, 5000); return; }
+  toast(edit ? 'Guardado ✔' : d.tipo === 'novedad' ? 'Novedad publicada ✔ Les llega a todos a la campanita' : 'Clase publicada ✔');
+  limpiar(); setTab(d.tipo); await cargar();
+}
+async function borrar(id){ if (!confirm('¿Borrar? Deja de verse en todos los talleres.')) return; const { error } = await sb.from('academia').delete().eq('id', id); if (error) toast(error.message); await cargar(); }
+async function mover(id, dir){
+  const l = items.filter(a => a.tipo === 'clase'), i = l.findIndex(a => a.id === id), j = i + dir; if (j < 0 || j >= l.length) return;
+  const a = l[i], b = l[j], oa = a.orden ?? i, ob = b.orden ?? j;
+  await Promise.all([sb.from('academia').update({ orden: ob === oa ? j : ob }).eq('id', a.id), sb.from('academia').update({ orden: ob === oa ? i : oa }).eq('id', b.id)]);
+  await cargar();
+}
+async function guardarSoporte(){
+  const valor = { whatsapp: $('soWa').value.trim(), agenda: $('soAgenda').value.trim() };
+  if (valor.agenda && !/^https:\/\//.test(valor.agenda)){ toast('El link tiene que empezar con https://'); return; }
+  const { error } = await sb.from('plataforma').upsert({ clave:'soporte', valor, updated_at: new Date().toISOString() });
+  toast(error ? 'No se pudo: ' + error.message : 'Soporte guardado ✔');
+}
+document.addEventListener('DOMContentLoaded', () => { const w = () => window.supabase ? init() : setTimeout(w, 50); w(); });
+</script>
+</body>
+</html>

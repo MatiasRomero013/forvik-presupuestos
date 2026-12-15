@@ -300,8 +300,8 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215g">
-<script src="/assets/iconos.js?v=20261215g"></script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215h">
+<script src="/assets/iconos.js?v=20261215h"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro'){ document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').setAttribute('content', '#ffffff'); } else document.querySelector('meta[name=theme-color]').setAttribute('content', '#1d2024'); } catch(e) {}</script>
 </head>
 <body>
@@ -1616,6 +1616,7 @@ async function init(){
   }
   if (localStorage.getItem('forvik_sheet_url')) $('btnMiSheet').style.display='block';
   await waitLibs();
+  { const { data: ses } = await sb().auth.getSession(); if (!ses?.session){ location.replace('/crm'); return; } }   // sin sesión no se usa el editor
   await loadConfig();
   await loadSaved();
   await cargarListaPrecios();

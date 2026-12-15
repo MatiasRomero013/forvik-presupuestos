@@ -35,6 +35,22 @@ async function usuario(req) {
   return r.ok ? r.json() : null;
 }
 
+// Usuario logueado que además es del equipo (y está activo). Si no, null.
+async function miembro(req) {
+  const u = await usuario(req); if (!u?.email) return null;
+  const eq = await dbGet(`equipo?select=email,activo,rol,user_id`).catch(() => null);
+  if (!Array.isArray(eq)) return null;
+  const m = eq.find(e => String(e.email).toLowerCase() === String(u.email).toLowerCase());
+  if (!eq.length) return u;                 // instalación nueva: el primero entra
+  return m && m.activo !== false ? { ...u, rol: m.rol } : null;
+}
+// Compara textos sin filtrar por tiempo cuánto coinciden (tokens)
+function igualSeguro(a, b) {
+  const A = Buffer.from(String(a || '')), B = Buffer.from(String(b || ''));
+  return A.length === B.length && require('crypto').timingSafeEqual(A, B);
+}
+function esCron(req) { const s = process.env.CRON_SECRET; return !!s && igualSeguro(req.headers.authorization, 'Bearer ' + s); }
+
 // ── YCloud ──
 const telNorm = t => { const d = String(t || '').replace(/\D/g, ''); return d ? '+' + d : null; };
 async function ycloud(path, body, method = 'POST') {
@@ -86,4 +102,4 @@ async function elegirResponsable() {
   } catch { return null; }
 }
 
-module.exports = { elegirResponsable, SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };
+module.exports = { miembro, igualSeguro, esCron, elegirResponsable, SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };

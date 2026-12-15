@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215g">
-<script src="/assets/iconos.js?v=20261215g"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215h">
+<script src="/assets/iconos.js?v=20261215h"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -520,28 +520,13 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <div class="ac-ayuda">
           <a class="panel ac-btn" id="acSoporte" target="_blank" rel="noopener"><i data-ic="whatsapp"></i><span><b>Hablar con soporte</b><small>Te respondemos por WhatsApp</small></span></a>
           <a class="panel ac-btn" id="acReunion" target="_blank" rel="noopener"><i data-ic="agenda"></i><span><b>Agendar reunión de arranque</b><small>30 minutos por videollamada para dejar todo andando</small></span></a>
-          <div class="panel soloAdmin ac-cfg">
-            <h3>Datos de soporte</h3>
-            <label class="l">WhatsApp de soporte</label><input id="soWa" inputmode="tel" placeholder="Ej: 264 523 3546">
-            <label class="l">Link para agendar (Calendly o Google Calendar)</label><input id="soAgenda" placeholder="https://calendly.com/...">
-            <button class="btn" style="width:100%;margin-top:8px" onclick="guardarSoporte()">Guardar</button>
-          </div>
-        </div>
+          <a class="panel ac-btn hidden" id="acPanel" href="/admin"><i data-ic="ajustes"></i><span><b>Panel de plataforma</b><small>Subir clases, novedades y datos de soporte (solo vos)</small></span></a>
+                </div>
       </div>
       <div class="ac-h" style="margin-top:6px"><h3 class="ac-tit"><i data-ic="novedad"></i>Novedades</h3></div>
       <div id="acNov"></div>
       <div class="ac-h"><h3 class="ac-tit"><i data-ic="play"></i>Clases</h3></div>
       <div id="acClases" class="ac-grid"></div>
-      <div class="panel soloAdmin" style="margin-top:16px">
-        <h3 id="acFormT">Agregar clase o novedad</h3>
-        <div class="grid2">
-          <div><label class="l">Tipo</label><select id="acTipo"><option value="clase">Clase</option><option value="novedad">Novedad</option></select></div>
-          <div><label class="l">Video (YouTube, Loom o Vimeo, opcional)</label><input id="acVideo" placeholder="https://youtu.be/..."></div>
-        </div>
-        <label class="l">Título</label><input id="acTitulo">
-        <label class="l">Texto</label><textarea id="acTexto" style="min-height:80px"></textarea>
-        <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:0" onclick="guardarAcad()">Guardar</button><button class="btn" style="flex:0" onclick="limpiarAcad()">Cancelar</button></div>
-      </div>
       <div id="acFalta" class="setup-warn hidden" style="margin-top:12px">Para ver clases y novedades falta correr <b>supabase/07_academia.sql</b> en Supabase → SQL Editor.</div>
     </section>
 
@@ -2189,12 +2174,15 @@ async function addCanal(){
 }
 
 // ═══════════════ ACADEMIA, PRIMEROS PASOS Y SOPORTE ═══════════════
-let acad = null, acadFalta = false, acEdit = null, nPres = null;
+let acad = null, acadFalta = false, acEdit = null, nPres = null, soporte = null, superadmin = false;
 async function cargarAcademia(){
-  const [a, pr] = await Promise.all([
+  const [a, pr, so, sa] = await Promise.all([
     sb.from('academia').select('*').order('orden').order('id'),
     sb.from('presupuestos').select('id', { count:'exact', head:true }),
+    sb.from('plataforma').select('valor').eq('clave', 'soporte').maybeSingle(),
+    sb.from('plataforma_admins').select('user_id').eq('user_id', user?.id || '').maybeSingle(),
   ]);
+  soporte = so.data?.valor || ajustes.soporte || {}; superadmin = !!sa.data;
   acadFalta = !!a.error; acad = a.error ? [] : (a.data || []);
   nPres = pr.error ? 0 : (pr.count || 0);
   // novedades nuevas → campanita (la primera vez, solo la última)
@@ -2249,14 +2237,13 @@ function videoHtml(a){
   return `<button class="ac-vid" data-src="${esc(e.src)}" onclick="verVideo(this)"${e.img ? ` style="background-image:url('${e.img}')"` : ''}>${ic('play')}<span>Ver clase</span></button>`;
 }
 function verVideo(el){ const f = document.createElement('iframe'); f.src = el.dataset.src; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.className = 'ac-vid'; el.replaceWith(f); }
-function acAdm(a){ return rol === 'admin' ? `<div class="ac-adm"><button class="btn sm ghost" onclick="editarAcad(${a.id})">${ic('editar')}Editar</button><button class="btn sm ghost" onclick="borrarAcad(${a.id})">${ic('borrar')}</button></div>` : ''; }
-function waSoporte(){ const d = String((ajustes.soporte || {}).whatsapp || '').replace(/\D/g, ''); return d ? (d.startsWith('54') ? d : '549' + d.replace(/^0/, '')) : ''; }
+function acAdm(){ return ''; }
+function waSoporte(){ const d = String((soporte || {}).whatsapp || '').replace(/\D/g, ''); return d ? (d.startsWith('54') ? d : '549' + d.replace(/^0/, '')) : ''; }
 function renderAcademia(){
   renderPasos();
-  const so = ajustes.soporte || {}, wa = waSoporte();
+  const so = soporte || {}, wa = waSoporte(); $('acPanel').classList.toggle('hidden', !superadmin);
   $('acSoporte').href = wa ? `https://wa.me/${wa}?text=${encodeURIComponent('Hola! Necesito ayuda con el sistema' + (negocio.nombre ? ' (' + negocio.nombre + ')' : ''))}` : '#academia';
   $('acSoporte').classList.toggle('off', !wa); $('acReunion').href = so.agenda || '#academia'; $('acReunion').classList.toggle('off', !so.agenda);
-  $('soWa').value = so.whatsapp || ''; $('soAgenda').value = so.agenda || '';
   if (acad === null){ $('acClases').innerHTML = '<div class="empty">Cargando…</div>'; return; }
   $('acFalta').classList.toggle('hidden', !acadFalta);
   const f = d => new Date(d).toLocaleDateString('es-AR', { day:'numeric', month:'short' });
@@ -2264,36 +2251,7 @@ function renderAcademia(){
   $('acNov').innerHTML = nov.slice(0, 8).map(n => `<div class="panel ac-nov"><div class="ac-nov-h"><b>${esc(n.titulo)}</b><small class="mut">${f(n.created_at)}</small></div><p>${esc(n.texto || '')}</p>${videoHtml(n)}${acAdm(n)}</div>`).join('') || '<div class="empty">Todavía no hay novedades.</div>';
   $('acClases').innerHTML = acad.filter(a => a.tipo === 'clase').map(c => `<div class="panel ac-clase">${videoHtml(c)}<b>${esc(c.titulo)}</b><p>${esc(c.texto || '')}</p>${acAdm(c)}</div>`).join('') || '<div class="empty">Todavía no hay clases.</div>';
 }
-document.addEventListener('click', e => { const a = e.target.closest('#acSoporte.off, #acReunion.off'); if (!a) return; e.preventDefault(); toast(rol === 'admin' ? 'Cargá el dato abajo, en "Datos de soporte"' : 'Todavía no está cargado. Pedíselo al administrador.', 4000); });
-async function guardarSoporte(){
-  ajustes.soporte = { whatsapp: $('soWa').value.trim(), agenda: $('soAgenda').value.trim() };
-  const { error } = await sb.from('ajustes').upsert({ clave:'soporte', valor: ajustes.soporte });
-  toast(error ? 'Error: ' + error.message : 'Datos de soporte guardados ✔'); renderAcademia();
-}
-function editarAcad(id){
-  const a = acad.find(x => x.id === id); if (!a) return; acEdit = id;
-  $('acTipo').value = a.tipo; $('acTitulo').value = a.titulo || ''; $('acTexto').value = a.texto || ''; $('acVideo').value = a.video_url || '';
-  $('acFormT').textContent = 'Editar ' + (a.tipo === 'clase' ? 'clase' : 'novedad'); $('acTitulo').scrollIntoView({ behavior:'smooth', block:'center' }); $('acTitulo').focus();
-}
-function limpiarAcad(){ acEdit = null; ['acTitulo','acTexto','acVideo'].forEach(i => $(i).value = ''); $('acFormT').textContent = 'Agregar clase o novedad'; }
-async function guardarAcad(){
-  const d = { tipo: $('acTipo').value, titulo: $('acTitulo').value.trim(), texto: $('acTexto').value.trim() || null, video_url: $('acVideo').value.trim() || null };
-  if (!d.titulo){ toast('Poné un título'); return; }
-  if (d.video_url && !/^https?:\/\//.test(d.video_url)){ toast('El video tiene que ser un link que empiece con https://'); return; }
-  if (!acEdit) d.orden = Math.max(0, ...acad.filter(a => a.tipo === d.tipo).map(a => a.orden || 0)) + 1;
-  const q = acEdit ? sb.from('academia').update(d).eq('id', acEdit).select().single() : sb.from('academia').insert(d).select().single();
-  const { data, error } = await q;
-  if (error){ toast('Error: ' + error.message, 5000); return; }
-  if (acEdit) acad = acad.map(a => a.id === acEdit ? data : a); else acad.push(data);
-  if (!acEdit && d.tipo === 'novedad') try { localStorage.setItem('novVista', String(data.id)); } catch {}
-  toast(acEdit ? 'Guardado ✔' : (d.tipo === 'novedad' ? 'Novedad publicada ✔ La ven todos en la campanita' : 'Clase agregada ✔')); limpiarAcad(); renderAcademia();
-}
-async function borrarAcad(id){
-  if (!confirm('¿Borrar esto de la Academia?')) return;
-  const { error } = await sb.from('academia').delete().eq('id', id);
-  if (error){ toast('Error: ' + error.message); return; } acad = acad.filter(a => a.id !== id); renderAcademia();
-}
-
+document.addEventListener('click', e => { const a = e.target.closest('#acSoporte.off, #acReunion.off'); if (!a) return; e.preventDefault(); toast(superadmin ? 'Cargalo en el Panel de plataforma' : 'Todavía no está cargado', 4000); });
 // ── Conectar WhatsApp con QR (Embedded Signup de Meta, coexistencia) ──
 function cargarJS(src){ return new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`) && window.FB) return ok(); const s = document.createElement('script'); s.src = src; s.async = true; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar Meta')); document.head.appendChild(s); }); }
 async function conectarWA(){

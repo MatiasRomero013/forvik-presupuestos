@@ -4,7 +4,7 @@ const L = require('./_lib');
 const P = require('./_push');
 
 module.exports = async (req, res) => {
-  const u = await L.usuario(req); if (!u) return res.status(401).json({ error: 'Sesión vencida, volvé a entrar' });
+  const u = await L.miembro(req); if (!u) return res.status(401).json({ error: 'Sesión vencida, volvé a entrar' });
   const c = await P.vapid();
   if (!c) return res.status(500).json({ error: 'Falta correr supabase/04_avisos.sql en Supabase' });
   if (req.method === 'GET') return res.status(200).json({ publica: c.publica });

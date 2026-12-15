@@ -3,7 +3,7 @@ const L = require('./_lib');
 
 module.exports = async (req, res) => {
   const auth = String(req.headers.authorization || '');
-  const ok = (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) || (!process.env.CRON_SECRET && /vercel-cron/i.test(req.headers['user-agent'] || ''));
+  const ok = L.esCron(req);
   if (!ok) return res.status(401).json({ error: 'solo cron' });
   const cfg = await L.ajuste('seguimiento');
   if (!cfg.automatico || !process.env.YCLOUD_API_KEY) return res.status(200).json({ skip: 'apagado' });

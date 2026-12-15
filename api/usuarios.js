@@ -36,6 +36,7 @@ module.exports = async (req, res) => {
   if (!eqR.ok || !Array.isArray(eqR.data)) return res.status(500).json({ error: 'Falta correr el SQL del CRM en Supabase' });
   let equipo = eqR.data;
   let yo = equipo.find(e => e.email.toLowerCase() === String(me.email).toLowerCase());
+  if (!yo && equipo.length) return res.status(403).json({ error: 'Tu usuario no es parte de este equipo. Pedile acceso al administrador.' });
   if (!yo) {
     const ins = await rest('equipo', { method: 'POST', body: JSON.stringify({ email: me.email, user_id: me.id, nombre: me.user_metadata?.nombre || me.email.split('@')[0], rol: equipo.length ? 'empleado' : 'admin' }) });
     yo = ins.data?.[0]; equipo.push(yo);

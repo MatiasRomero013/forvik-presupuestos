@@ -16,7 +16,7 @@ async function graph(path, opts = {}) {
 }
 
 module.exports = async (req, res) => {
-  const u = await L.usuario(req); if (!u) return res.status(401).json({ error: 'Sesión vencida' });
+  const u = await L.miembro(req); if (!u) return res.status(401).json({ error: 'Sesión vencida' });
   const listo = !!(process.env.META_APP_ID && process.env.META_APP_SECRET && process.env.META_ES_CONFIG_ID);
 
   if (req.method === 'GET') {
