@@ -41,10 +41,18 @@ async function clientePara(telCliente, canal, perfil, referral) {
   if (!cli) {
     const bot = await L.ajuste('bot');
     const responsable = await L.elegirResponsable();
+    // Si vino de un anuncio y Meta Ads está conectado: guardar el nombre real de la campaña (así se cruza con el gasto)
+    let campReal = null;
+    if (referral?.source_id && process.env.META_ADS_TOKEN) {
+      try {
+        const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(referral.source_id)}?fields=campaign{name}&access_token=${process.env.META_ADS_TOKEN}`, { signal: AbortSignal.timeout(4000) });
+        const j = await r.json(); campReal = j?.campaign?.name || null;
+      } catch {}
+    }
     const fila = {
       telefono: tel, canal_id: canal.id, nombre: perfil?.name || null, estado: 'nuevo', bot_activo: bot.activo !== false,
       origen: referral ? 'Anuncio de WhatsApp' : 'WhatsApp',
-      campana: referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
+      campana: campReal || referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
     };
     let nuevo = await L.dbInsert('clientes', responsable ? { ...fila, responsable } : fila);
     if (!nuevo && responsable) nuevo = await L.dbInsert('clientes', fila);   // por si todavía no se corrió el SQL del reparto

@@ -28,6 +28,10 @@
     {
       "path": "/api/cron-seguimiento",
       "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/meta-ads",
+      "schedule": "30 9 * * *"
     }
   ],
   "functions": {
