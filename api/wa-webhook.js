@@ -45,14 +45,17 @@ async function clientePara(telCliente, canal, perfil, referral) {
       telefono: tel, canal_id: canal.id, nombre: perfil?.name || null, estado: 'nuevo', bot_activo: bot.activo !== false,
       origen: referral ? 'Anuncio de WhatsApp' : 'WhatsApp',
       campana: referral?.headline || null, anuncio_id: referral?.source_id || null, anuncio_titulo: referral?.headline || referral?.body || null,
+      ctwa_clid: referral?.ctwa_clid || referral?.ctwaClid || null,
     };
     let nuevo = await L.dbInsert('clientes', responsable ? { ...fila, responsable } : fila);
-    if (!nuevo && responsable) nuevo = await L.dbInsert('clientes', fila);   // por si todavía no se corrió el SQL del reparto
+    if (!nuevo) { const { ctwa_clid, ...basica } = fila; nuevo = await L.dbInsert('clientes', basica); }   // por si todavía no se corrieron los SQL nuevos
     if (!nuevo) { await L.sleep(300); cli = await unificar(tel); }   // otro proceso lo creó en el mismo instante
     else { await L.sleep(400); cli = await unificar(tel) || nuevo; } // si otro proceso lo creó antes, usamos ese
     if (cli && nuevo && cli.id === nuevo.id) cli._nuevo = true;
-  } else if (referral && !cli.campana) {
-    await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null });
+  } else if (referral && (!cli.campana || !cli.ctwa_clid)) {
+    const clid = referral.ctwa_clid || referral.ctwaClid || null;
+    const r = await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: cli.campana || referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null, ...(clid && !cli.ctwa_clid ? { ctwa_clid: clid } : {}) });
+    if (!r.ok && clid) await L.dbUpdate('clientes', `id=eq.${cli.id}`, { campana: cli.campana || referral.headline || null, anuncio_id: referral.source_id || null, anuncio_titulo: referral.headline || null });
   }
   return cli;
 }

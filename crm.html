@@ -337,11 +337,21 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <h3>Cargar o actualizar muchos de una vez</h3>
           <p class="mut" style="font-size:11px;margin-bottom:6px">Copiá de la planilla o del cotizador: <b>Material · Precio</b> (una fila por material). Si el material ya existe, se actualiza el precio.</p>
           <textarea id="prImp" placeholder="Caño 60x40x1.2&#9;42261,91&#10;Caño 80x40x1.6&#9;49648,85"></textarea>
-          <div class="row" style="margin-top:6px"><input id="prProv" value="Alumetal" placeholder="Proveedor"><button class="btn pri" style="flex:0" onclick="importarPrecios()">Importar</button></div>
-          <div class="kpi-mini" style="text-align:left;margin-top:10px"><span>🔌 Alumetal (alumetalsa.com.ar/presupuestador)</span>
-            <div style="font-size:11px;color:#bbb;margin:4px 0 6px">Se actualiza solo todos los días a las 6 h. Si cambiás el nombre de un material acá, se respeta: solo se actualiza el precio.</div>
-            <button class="btn pri" id="btnAlu" onclick="traerAlumetal()" style="width:100%">🔄 Traer precios de Alumetal ahora</button></div>
+          <div class="row" style="margin-top:6px"><input id="prProv" list="provList" placeholder="Proveedor (ej: Corralón Pérez)"><datalist id="provList"></datalist><button class="btn pri" style="flex:0" onclick="importarPrecios()">Importar</button></div>
         </div>
+      </div>
+      <div class="panel">
+        <h3>Proveedores que se actualizan solos</h3>
+        <p class="mut" style="font-size:12px;margin-bottom:10px">Pegá el link de la tienda online o la lista de precios de tu proveedor: una tienda (WooCommerce o Shopify), un Google Sheet compartido o cualquier página con precios, que la lee la IA. Todos los días a la mañana se actualizan los precios. Si le cambiás el nombre a un material, se respeta: solo cambia el precio.</p>
+        <div id="provBox"></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+          <input id="pvNombre" placeholder="Nombre (ej: Alumetal)" style="flex:1 1 150px">
+          <input id="pvUrl" placeholder="Link de la tienda, lista o Google Sheet" style="flex:3 1 260px">
+          <select id="pvTipo" style="flex:1 1 170px" title="Cómo leer los precios"><option value="auto">Detectar solo</option><option value="woocommerce">Tienda WooCommerce</option><option value="shopify">Tienda Shopify</option><option value="sheet">Google Sheet o CSV</option><option value="ia">Otra página (la lee la IA)</option></select>
+          <button class="btn" style="flex:0" onclick="probarProveedor()" id="pvProbar">Probar link</button>
+          <button class="btn pri" style="flex:0" onclick="agregarProveedor()">Agregar proveedor</button>
+        </div>
+        <div id="pvPrueba" class="mut" style="font-size:12px;margin-top:8px"></div>
       </div>
       <table class="tbl"><thead><tr><th>Material</th><th class="hm">Proveedor</th><th class="n">Precio proveedor</th><th class="n">Precio venta</th><th class="hm">Actualizado</th><th></th></tr></thead><tbody id="prList"></tbody></table>
     </section>
@@ -398,7 +408,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       <div class="panel"><h3>Embudo del período</h3><div id="funnel"></div></div>
       <div class="panel">
         <h3>Por campaña / origen</h3>
-        <table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n hm">Gasto</th><th class="n hm">Por consulta</th><th class="n">Facturado</th></tr></thead><tbody id="sCamp"></tbody></table>
+        <table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n hm">Gasto</th><th class="n hm">Por consulta</th><th class="n">Facturado</th><th class="n">ROAS</th></tr></thead><tbody id="sCamp"></tbody></table>
         <p class="mut" style="font-size:11px;margin-top:6px">Cuando conectemos WhatsApp, cada cliente que entra por un anuncio queda marcado solo con su campaña.</p>
       </div>
       <div class="panel">
@@ -485,6 +495,17 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <p class="mut" style="font-size:11px;margin-bottom:8px">{{1}} se reemplaza por el nombre del cliente. Meta las tiene que aprobar antes de usarlas (lo hacemos al conectar WhatsApp).</p>
             <div id="tplList"></div>
             <div class="row"><button class="btn" onclick="addTpl()"><i data-ic="mas1"></i>Nueva plantilla</button><button class="btn" onclick="syncTpl()"><i data-ic="refrescar"></i>Ver si Meta las aprobó</button></div>
+          </div>
+          <div class="panel soloAdmin">
+            <h3>Píxel de Meta (ventas a los anuncios)</h3>
+            <p class="mut" style="font-size:12px;margin-bottom:8px">Cuando un cliente pasa a <b>Aceptado</b>, el sistema le avisa a Meta que compró y cuánto. Si vino de un anuncio de WhatsApp, Meta lo suma a ese anuncio: ves el ROAS en el Administrador de anuncios y los anuncios aprenden a buscar gente que compra. En el Administrador de eventos: elegí tu píxel → <b>Configuración</b> → copiá el <b>ID del píxel</b> y tocá <b>Generar token de acceso</b>.</p>
+            <div class="grid2">
+              <div><label class="l">ID del píxel</label><input id="cpPixel" inputmode="numeric" placeholder="Ej: 1234567890123456"></div>
+              <div><label class="l">Token de acceso</label><input id="cpToken" type="password" autocomplete="off" placeholder="Pegalo acá"></div>
+            </div>
+            <label class="l">Código de prueba (opcional, para ver los eventos en "Probar eventos")</label><input id="cpTest" placeholder="TEST12345" style="max-width:200px">
+            <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:0" onclick="guardarPixel()" id="cpBtn">Conectar píxel</button><button class="btn" style="flex:0" onclick="desconectarPixel()" id="cpOff">Desconectar</button></div>
+            <div id="cpEstado" class="mut" style="font-size:12px;margin-top:8px"></div>
           </div>
           <div class="panel">
             <h3>Datos de pago para la seña</h3>
@@ -850,6 +871,7 @@ function subscribe(){
           if (p.new.estado === 'listo' && antes && antes.estado !== 'listo') avisar('✅ Listo para presupuestar', (p.new.nombre || p.new.telefono || '') + ' · ' + [p.new.tipo_trabajo, p.new.medidas].filter(Boolean).join(' '), p.new.id);
           if (fc && fc.id === p.new.id && !dirty) Object.assign(fc, p.new);
           if (chatId === p.new.id) renderWin(p.new);
+          if (VENDIDO.includes(p.new.estado) && !p.new.meta_compra_at && 'meta_compra_at' in p.new) capiSync();
         }
         refreshView(); updateBadges();
       })
@@ -1005,6 +1027,7 @@ async function moverEstado(id, estado){
 function patchEstado(c, estado){
   const now = new Date().toISOString(), p = {};
   if (VENDIDO.includes(estado) && !c.cerrado_at){ p.cerrado_at = now; p.aceptado_at = now; }
+  if (VENDIDO.includes(estado)) capiSync();   // avisarle a Meta la venta (si el píxel está conectado)
   if (estado === 'enviado' && c.estado !== 'enviado'){ p.enviado_at = now; p.seguimiento_at = new Date(Date.now() + diasSeg()*86400000).toISOString(); p.seguimientos = 0; }
   if (['visita','listo','enviado','perdido', ...VENDIDO].includes(estado)) p.bot_activo = false;
   return p;
@@ -1608,17 +1631,60 @@ function renderPrecios(){
       <td class="hm"><span class="chip ${viejo ? 'warn' : 'ok'}">${viejo ? '⚠ ' : ''}${fecha(p.actualizado_at)}</span></td>
       <td style="width:30px"><button class="btn sm" onclick="delPrecio(${p.id})" title="Borrar">${ic('x')}</button></td></tr>`; }).join('')
     || '<tr><td colspan="6" class="empty">Todavía no hay materiales. Cargalos de a uno o pegá la lista entera en “Cargar o actualizar muchos”.</td></tr>';
+  renderProveedores();
 }
-async function traerAlumetal(){
-  const b = $('btnAlu'); b.disabled = true; b.textContent = 'Leyendo Alumetal (puede tardar 30 s)...';
+// ── Proveedores con precios automáticos ──
+const PROV_INI = [{ id:'alumetal', nombre:'Alumetal', url:'https://alumetalsa.com.ar/presupuestador/', tipo:'woocommerce', activo:true }];
+const TIPO_T = { auto:'Detectar solo', woocommerce:'Tienda WooCommerce', shopify:'Tienda Shopify', sheet:'Google Sheet o CSV', ia:'Página leída con IA' };
+function proveedores(){ const l = (ajustes.proveedores || {}).lista; return Array.isArray(l) ? l : PROV_INI; }
+async function guardarProveedores(lista){ ajustes.proveedores = { lista }; const { error } = await sb.from('ajustes').upsert({ clave:'proveedores', valor: ajustes.proveedores }); if (error) toast('Error: ' + error.message); renderProveedores(); }
+function renderProveedores(){
+  const log = ajustes.proveedores_log || {}, lista = proveedores();
+  $('provList').innerHTML = [...new Set([...lista.map(p => p.nombre), ...precios.map(p => p.proveedor)].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
+  $('provBox').innerHTML = lista.map((p, i) => { const l = log[p.id]; const cant = precios.filter(x => x.proveedor === p.nombre).length;
+    return `<div class="tpl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1 1 220px;min-width:0"><b>${esc(p.nombre)}</b> <span class="chip">${esc(TIPO_T[l?.tipo || p.tipo] || p.tipo)}</span>
+        <div class="mut" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.url)}</div>
+        <div style="font-size:11.5px;margin-top:3px">${l ? (l.ok ? `<span class="pos">Actualizado ${hace(l.fecha)}</span> · ${cant} materiales · ${l.cambiaron} cambiaron de precio` : `<span style="color:var(--bad)">No se pudo leer ${hace(l.fecha)}: ${esc(l.error)}</span>`) : `<span class="mut">${cant} materiales cargados</span>`}</div></div>
+      <label class="toggle" style="margin:0" title="Actualizar solo todos los días"><input type="checkbox" ${p.activo !== false ? 'checked' : ''} onchange="provActivo(${i}, this.checked)"> Automático</label>
+      <button class="btn sm" id="pvAct${i}" onclick="actualizarProveedor(${i})">${ic('refrescar')}Actualizar</button>
+      <button class="btn sm icon" onclick="quitarProveedor(${i})" title="Quitar proveedor">${ic('borrar')}</button></div>`; }).join('')
+    || '<div class="empty" style="padding:12px">Todavía no cargaste proveedores. Agregá el link de la tienda o lista de precios del tuyo.</div>';
+}
+async function apiProv(body){
+  const { data: s } = await sb.auth.getSession();
+  const r = await fetch('/api/precios-proveedor', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error ' + r.status); return j;
+}
+async function probarProveedor(){
+  const url = $('pvUrl').value.trim(); if (!url){ toast('Pegá el link del proveedor'); return; }
+  const b = $('pvProbar'); b.disabled = true; b.textContent = 'Leyendo…'; $('pvPrueba').textContent = 'Leyendo la página del proveedor (puede tardar hasta un minuto)…';
+  try { const j = await apiProv({ probar: { url, tipo: $('pvTipo').value } });
+    $('pvPrueba').innerHTML = j.error ? `<span style="color:var(--bad)">No se pudo: ${esc(j.error)}</span>` : `<span class="pos">Funciona ✔</span> Encontré ${j.cantidad} materiales (${esc(TIPO_T[j.tipo])}). Por ejemplo: ${j.ejemplo.map(e => `${esc(e.nombre)} ${fmt0(e.precio)}`).join(' · ')}`;
+    if (!j.error) $('pvTipo').value = j.tipo;
+  } catch(e){ $('pvPrueba').textContent = 'Error: ' + e.message; }
+  b.disabled = false; b.textContent = 'Probar link';
+}
+async function agregarProveedor(){
+  const nombre = $('pvNombre').value.trim(), url = $('pvUrl').value.trim();
+  if (!nombre || !url){ toast('Poné el nombre y el link del proveedor'); return; }
+  const lista = [...proveedores(), { id: 'p' + Date.now().toString(36), nombre, url, tipo: $('pvTipo').value, activo: true }];
+  await guardarProveedores(lista); $('pvNombre').value = ''; $('pvUrl').value = ''; $('pvPrueba').textContent = '';
+  toast('Proveedor agregado. Trayendo sus precios…'); actualizarProveedor(lista.length - 1);
+}
+async function quitarProveedor(i){
+  const p = proveedores().at(i); if (!p || !confirm(`¿Quitar a ${p.nombre}? Sus materiales quedan en la lista, pero ya no se actualizan solos.`)) return;
+  await guardarProveedores(proveedores().filter((_, k) => k !== i));
+}
+async function provActivo(i, v){ const l = proveedores().map((p, k) => k === i ? { ...p, activo: v } : p); await guardarProveedores(l); }
+async function actualizarProveedor(i){
+  const p = proveedores().at(i); if (!p) return; const b = $('pvAct' + i); if (b){ b.disabled = true; b.innerHTML = 'Leyendo…'; }
   try {
-    const { data: s } = await sb.auth.getSession();
-    const r = await fetch('/api/precios-alumetal', { method:'POST', headers:{ Authorization:'Bearer ' + (s.session?.access_token || '') } });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Error');
-    const { data } = await sb.from('precios').select('*').order('nombre').limit(5000); precios = data || precios;
-    renderPrecios(); toast(`✔ ${j.total} productos de Alumetal (${j.fuente}) · ${j.nuevos} nuevos · ${j.cambiaron} cambiaron de precio`, 7000);
-  } catch(e){ toast('No se pudo: ' + e.message, 5000); }
-  b.disabled = false; b.textContent = '🔄 Traer precios de Alumetal ahora';
+    const j = await apiProv({ id: p.id }); const r = j.resultados?.[p.id];
+    ajustes.proveedores_log = { ...(ajustes.proveedores_log || {}), [p.id]: r };
+    const { data } = await sb.from('precios').select('*').order('nombre').limit(20000); precios = data || precios;
+    renderPrecios(); toast(r?.ok ? `${p.nombre}: ${r.total} materiales · ${r.nuevos} nuevos · ${r.cambiaron} cambiaron de precio ✔` : `${p.nombre}: no se pudo leer (${r?.error || 'error'})`, 7000);
+  } catch(e){ toast('No se pudo: ' + e.message, 5000); renderProveedores(); }
 }
 async function savePrCfg(){
   ajustes.precios = { ...prCfg(), margen: parseNum($('prMargen').value), redondeo: parseNum($('prRed').value) || 1, dias_aviso: parseNum($('prDias').value) || 15 };
@@ -1627,7 +1693,8 @@ async function savePrCfg(){
 async function nuevoPrecio(){
   const nombre = prompt('Nombre del material (ej. Caño 60x40x1.2):'); if (!nombre) return;
   const base = parseNum(prompt('Precio del proveedor $:') || 0);
-  const { data, error } = await sb.from('precios').insert({ nombre: nombre.trim(), precio_base: base, proveedor: 'Alumetal' }).select().single();
+  const prov = prompt('Proveedor (opcional):', proveedores()[0]?.nombre || '') || null;
+  const { data, error } = await sb.from('precios').insert({ nombre: nombre.trim(), precio_base: base, proveedor: prov }).select().single();
   if (error){ toast('Error: ' + error.message); return; } precios.push(data); renderPrecios();
 }
 async function updPrecio(id, k, v){
@@ -1725,7 +1792,7 @@ function renderStats(){
     k('Inversión publicidad', fmt0(inversion)) +
     k('Costo por consulta', nuevos.length && inversion ? fmt0(inversion/nuevos.length) : '—') +
     k('Costo por trabajo', cerrados.length && inversion ? fmt0(inversion/cerrados.length) : '—') +
-    k('Retorno publicidad', inversion ? (facturado/inversion).toFixed(1).replace('.',',') + 'x' : '—', inversion ? 'facturado ÷ inversión' : '');
+    k('ROAS', inversion ? (facturado/inversion).toFixed(1).replace('.',',') + 'x' : '—', inversion ? `facturado ÷ inversión · cada $1 volvieron ${fmt0(facturado/inversion)}` : 'cargá el gasto de publicidad');
   const etapas = [['Consultas', nuevos.length], ['Con datos completos', nuevos.filter(c => ['listo','enviado', ...VENDIDO].includes(c.estado) || c.datos_completos).length],
                   ['Presupuesto enviado', enviados.length], ['Vendidos', cerrados.length]];
   const mx = Math.max(1, ...etapas.map(e => e[1]));
@@ -1737,8 +1804,8 @@ function renderStats(){
   const gastoCamp = {}; gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).forEach(g => { const k = g.campana || 'Sin campaña'; gastoCamp[k] = (gastoCamp[k] || 0) + parseNum(g.monto); });
   Object.keys(gastoCamp).forEach(k => { camp[k] ||= { n:0, v:0, f:0 }; });
   $('sCamp').innerHTML = Object.entries(camp).sort((a, b) => b[1].f - a[1].f || (gastoCamp[b[0]] || 0) - (gastoCamp[a[0]] || 0) || b[1].n - a[1].n).map(([k, x]) => { const g = gastoCamp[k] || 0;
-    return `<tr><td>${esc(k)}</td><td class="n">${x.n}</td><td class="n">${x.v}</td><td class="n hm">${x.n ? Math.round(x.v/x.n*100) + '%' : '—'}</td><td class="n hm">${g ? fmt0(g) : '—'}</td><td class="n hm">${g && x.n ? fmt0(g / x.n) : '—'}</td><td class="n">${fmt0(x.f)}</td></tr>`; }).join('')
-    || '<tr><td colspan="7" class="empty">Sin datos en este período</td></tr>';
+    return `<tr><td>${esc(k)}</td><td class="n">${x.n}</td><td class="n">${x.v}</td><td class="n hm">${x.n ? Math.round(x.v/x.n*100) + '%' : '—'}</td><td class="n hm">${g ? fmt0(g) : '—'}</td><td class="n hm">${g && x.n ? fmt0(g / x.n) : '—'}</td><td class="n">${fmt0(x.f)}</td><td class="n"><b class="${g && x.f >= g ? 'pos' : ''}">${g ? (x.f / g).toFixed(1).replace('.', ',') + 'x' : '—'}</b></td></tr>`; }).join('')
+    || '<tr><td colspan="8" class="empty">Sin datos en este período</td></tr>';
   $('sCerrados').innerHTML = cerrados.map(c => { const cob = parseNum(c.monto_cerrado || c.monto_presupuesto), m = parseNum(c.costo_materiales);
     return `<tr onclick="openFicha(${c.id})"><td>${esc(c.nombre || '')}</td><td>${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · '))}</td><td class="n">${fmt0(cob)}</td><td class="n hm">${m ? fmt0(m) : '—'}</td><td class="n" style="color:var(--acc)">${fmt0(cob - m)}</td></tr>`; }).join('')
     || '<tr><td colspan="5" class="empty">Sin trabajos vendidos en este período</td></tr>';
@@ -1768,7 +1835,33 @@ async function delGasto(n){
   gastos = gastos.filter(g => !ids.includes(g.id)); renderStats(); toast('Borrado');
 }
 // ═══════════════ AJUSTES ═══════════════
+async function apiCapi(body){
+  const { data: s } = await sb.auth.getSession();
+  const r = await fetch('/api/meta-capi', { method: body ? 'POST' : 'GET', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: body ? JSON.stringify(body) : undefined });
+  return r.json().catch(() => ({ error: 'Error ' + r.status }));
+}
+async function estadoPixel(){
+  if (rol !== 'admin') return;
+  const j = await apiCapi(); const lg = ajustes.meta_capi_log;
+  $('cpPixel').value = j.pixel_id || ''; $('cpTest').value = j.test_code || ''; $('cpToken').placeholder = j.tieneToken ? 'Token guardado ✔ (pegá otro para cambiarlo)' : 'Pegalo acá';
+  $('cpOff').classList.toggle('hidden', !j.tieneToken);
+  $('cpEstado').innerHTML = j.pixel_id && j.tieneToken ? `<span class="pos">Conectado ✔</span>` + (lg ? ` · último envío ${hace(lg.fecha)}: ${lg.enviados} ventas por ${fmt0(lg.total)} (${lg.deAnuncio} de anuncios)` : ' · todavía no se mandó ninguna venta') : 'Sin conectar';
+}
+async function guardarPixel(){
+  const b = $('cpBtn'); b.disabled = true; b.textContent = 'Conectando…';
+  const j = await apiCapi({ accion:'config', pixel_id: $('cpPixel').value, token: $('cpToken').value.trim(), test_code: $('cpTest').value });
+  b.disabled = false; b.textContent = 'Conectar píxel';
+  if (j.error){ toast('⚠ ' + j.error, 8000); return; }
+  $('cpToken').value = ''; toast(`Píxel conectado ✔${j.enviados ? ` · se mandaron ${j.enviados} ventas` : ''}`, 6000);
+  const a = await sb.from('ajustes').select('*').eq('clave', 'meta_capi_log'); if (a.data?.[0]) ajustes.meta_capi_log = a.data[0].valor;
+  estadoPixel();
+}
+async function desconectarPixel(){ if (!confirm('¿Desconectar el píxel? Se dejan de mandar las ventas a Meta.')) return; await apiCapi({ accion:'desconectar' }); toast('Píxel desconectado'); estadoPixel(); }
+// avisa a Meta las ventas nuevas (una vez, en segundo plano)
+let capiT = null;
+function capiSync(){ clearTimeout(capiT); capiT = setTimeout(() => apiCapi({ accion:'sincronizar' }).catch(() => {}), 4000); }
 function renderAjustes(){
+  estadoPixel();
   const b = ajustes.bot || {};
   const lg = ajustes.bot_log;
   $('botLog').textContent = lg ? `Último intento: ${new Date(lg.fecha).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${lg.cliente || ''} · ` + (lg.ok ? '✔ respondió' : lg.error ? '⚠ ' + lg.error : lg.skip ? 'no respondió: ' + (BOT_SKIP[lg.skip] || lg.skip) : lg.texto ? '⚠ WhatsApp no lo mandó' : '—') : '';

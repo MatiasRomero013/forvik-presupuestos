@@ -22,18 +22,19 @@
   ],
   "crons": [
     {
-      "path": "/api/precios-alumetal",
+      "path": "/api/precios-proveedor",
       "schedule": "0 9 * * *"
     },
     {
       "path": "/api/cron-seguimiento",
       "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/meta-capi",
+      "schedule": "0 2 * * *"
     }
   ],
   "functions": {
-    "api/precios-alumetal.js": {
-      "maxDuration": 60
-    },
     "api/wa-webhook.js": {
       "maxDuration": 120
     },
@@ -41,6 +42,9 @@
       "maxDuration": 60
     },
     "api/bot-run.js": {
+      "maxDuration": 120
+    },
+    "api/precios-proveedor.js": {
       "maxDuration": 120
     }
   }
