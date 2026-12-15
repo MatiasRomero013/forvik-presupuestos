@@ -93,3 +93,6 @@ html[data-tema=claro] .btn-ai.rec{ background:#fde8e6; border-color:#f3b9b3; col
 html[data-tema=claro] #crmBox{ background:var(--bg2) !important; }
 html[data-tema=claro] .mat-row .total-auto{ color:var(--txt2); }
 @media (max-width:900px){ html[data-tema=claro] #mob-tabs{ background:rgba(255,255,255,.96) !important; } html[data-tema=claro] #mob-sum{ background:#fff !important; } html[data-tema=claro] #mob-sum b{ color:var(--txt) !important; } }
+.ed-top > div:last-child .btn-sm{ padding:10px 14px; font-size:13px; border-radius:10px; }
+.ed-top > div:last-child .btn-sm .ic{ width:17px; height:17px; }
+.ed-top > div:last-child a.btn-sm{ border-color:color-mix(in srgb, var(--acc) 55%, var(--line2)); color:var(--txt); }

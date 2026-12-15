@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215c">
-<script src="/assets/iconos.js?v=20261215c"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215d">
+<script src="/assets/iconos.js?v=20261215d"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -425,12 +425,15 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <option value="90">Últimos 90 días</option><option value="anio">Este año</option><option value="todo">Todo</option>
         </select>
       </div>
-      <div class="kpis" id="kpis"></div>
-      <div class="panel"><h3>Embudo del período</h3><div id="funnel"></div></div>
+      <div class="kpis kpis4" id="kpis"></div>
+      <div class="st-dos">
+        <div class="panel"><h3>Embudo del período</h3><div id="funnel"></div></div>
+        <div class="panel"><h3>Publicidad</h3><div id="pubBox" class="pub"></div></div>
+      </div>
       <div class="panel">
         <h3>Por campaña / origen</h3>
         <table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n hm">Gasto</th><th class="n hm">Por consulta</th><th class="n">Facturado</th><th class="n">ROAS</th></tr></thead><tbody id="sCamp"></tbody></table>
-        <p class="mut" style="font-size:11px;margin-top:6px">Cuando conectemos WhatsApp, cada cliente que entra por un anuncio queda marcado solo con su campaña.</p>
+        <p class="mut" style="font-size:11px;margin-top:6px">Los clientes que entran por un anuncio de WhatsApp quedan marcados solos con su campaña. El gasto de cada campaña lo cargás en Inversión en publicidad.</p>
       </div>
       <div class="panel">
         <h3>Trabajos vendidos</h3>
@@ -492,8 +495,16 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <!-- AJUSTES -->
     <section class="view hidden" id="v-ajustes">
       <div class="view-h"><h2>Bot y ajustes</h2></div>
-      <div class="set-grid">
-        <div class="panel">
+      <div class="set-tabs" id="setTabs">
+        <button data-g="bot" onclick="setGrupo('bot')"><i data-ic="bot"></i>Bot</button>
+        <button data-g="mensajes" onclick="setGrupo('mensajes')"><i data-ic="plantilla"></i>Mensajes y seguimiento</button>
+        <button data-g="cobros" onclick="setGrupo('cobros')"><i data-ic="pago"></i>Cobros</button>
+        <button data-g="equipo" onclick="setGrupo('equipo')" class="soloAdmin"><i data-ic="clientes"></i>Equipo</button>
+        <button data-g="conexiones" onclick="setGrupo('conexiones')"><i data-ic="refrescar"></i>Conexiones</button>
+        <button data-g="taller" onclick="setGrupo('taller')"><i data-ic="pin"></i>Taller</button>
+      </div>
+      <div class="set-grid set-uno">
+        <div class="panel" data-g="bot">
           <h3>Cerebro del bot de WhatsApp</h3>
           <label class="toggle"><input type="checkbox" id="botActivo"> Bot encendido (responde a clientes nuevos)</label>
           <div id="botLog" class="mut" style="font-size:12px;margin:-4px 0 10px"></div>
@@ -511,13 +522,13 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <button class="btn pri" style="margin-top:10px;width:100%" onclick="saveBot()">Guardar cerebro del bot</button>
         </div>
         <div>
-          <div class="panel">
+          <div class="panel" data-g="mensajes">
             <h3>Plantillas (para escribir después de 24 h)</h3>
             <p class="mut" style="font-size:11px;margin-bottom:8px">{{1}} se reemplaza por el nombre del cliente. Meta las tiene que aprobar antes de usarlas (lo hacemos al conectar WhatsApp).</p>
             <div id="tplList"></div>
             <div class="row"><button class="btn" onclick="addTpl()"><i data-ic="mas1"></i>Nueva plantilla</button><button class="btn" onclick="syncTpl()"><i data-ic="refrescar"></i>Ver si Meta las aprobó</button></div>
           </div>
-          <div class="panel soloAdmin">
+          <div class="panel soloAdmin" data-g="conexiones">
             <h3>Píxel de Meta (ventas a los anuncios)</h3>
             <p class="mut" style="font-size:12px;margin-bottom:8px">Cuando un cliente pasa a <b>Aceptado</b>, el sistema le avisa a Meta que compró y cuánto. Si vino de un anuncio de WhatsApp, Meta lo suma a ese anuncio: ves el ROAS en el Administrador de anuncios y los anuncios aprenden a buscar gente que compra. En el Administrador de eventos: elegí tu píxel → <b>Configuración</b> → copiá el <b>ID del píxel</b> y tocá <b>Generar token de acceso</b>.</p>
             <div class="grid2">
@@ -528,7 +539,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:0" onclick="guardarPixel()" id="cpBtn">Conectar píxel</button><button class="btn" style="flex:0" onclick="desconectarPixel()" id="cpOff">Desconectar</button></div>
             <div id="cpEstado" class="mut" style="font-size:12px;margin-top:8px"></div>
           </div>
-          <div class="panel">
+          <div class="panel" data-g="cobros">
             <h3>Datos de pago para la seña</h3>
             <div class="grid2">
               <div><label class="l">Titular (nombre de la cuenta)</label><input id="pgTitular" placeholder="Matías Romero"></div>
@@ -541,7 +552,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <label class="l">Mensaje (se completa solo)</label><textarea id="pgTexto"></textarea>
             <button class="btn pri" style="width:100%;margin-top:8px" onclick="savePagos()">Guardar datos de pago</button>
           </div>
-          <div class="panel">
+          <div class="panel" data-g="mensajes">
             <h3>Seguimiento de presupuestos</h3>
             <div class="grid2">
               <div><label class="l">Avisar a los (días) de enviado</label><input id="sgDias" inputmode="numeric"></div>
@@ -551,18 +562,18 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
           </div>
-          <div class="panel">
+          <div class="panel" data-g="taller">
             <h3>Dirección del taller (para calcular km)</h3>
             <label class="l">Dirección</label><input id="tallerDir">
             <div class="row" style="margin-top:8px"><button class="btn" onclick="saveTaller()">Guardar y ubicar</button><span class="mut" id="tallerPos" style="font-size:11px"></span></div>
           </div>
-          <div class="panel soloAdmin">
-            <h3>👥 Equipo (usuarios de la app)</h3>
+          <div class="panel soloAdmin" data-g="equipo">
+            <h3>Equipo (usuarios de la app)</h3>
             <div id="eqList" class="mut" style="font-size:12px">Cargando...</div>
             <button class="btn pri" style="width:100%;margin-top:8px" onclick="$('userModal').classList.add('on');$('uNombre').focus()"><i data-ic="mas1"></i>Agregar usuario</button>
           </div>
-          <div class="panel">
-            <h3>📱 Números de WhatsApp</h3>
+          <div class="panel" data-g="conexiones">
+            <h3>Números de WhatsApp</h3>
             <div id="canList"></div>
             <div class="row" style="margin-top:8px"><input id="canNombre" placeholder="Nombre (ej. Instalaciones)"><button class="btn" style="flex:0" onclick="addCanal()">Agregar</button></div>
           </div>
@@ -1827,21 +1838,26 @@ function renderStats(){
   const pubMovs = movs.filter(m => m.tipo === 'egreso' && m.categoria === 'Publicidad' && inR(m.fecha + 'T12:00:00', R));
   const inversion = gastos.filter(g => inR(g.fecha + 'T12:00:00', R)).reduce((s, g) => s + parseNum(g.monto), 0) + pubMovs.reduce((s, m) => s + parseNum(m.monto), 0);
   const tasa = enviados.length ? cerrados.length / enviados.length * 100 : 0;
-  const k = (t, v, sub='') => `<div class="kpi"><span>${t}</span><b>${v}</b><small>${sub}</small></div>`;
+  const k = (icon, t, v, sub = '', cls = '') => `<div class="kpi ${cls}"><span>${ic(icon)}${t}</span><b>${v}</b><small>${sub}</small></div>`;
   $('kpis').innerHTML =
-    k('Consultas nuevas', nuevos.length) +
-    k('Presupuestos enviados', enviados.length) +
-    k('Trabajos vendidos', cerrados.length, enviados.length ? `${tasa.toFixed(0)}% de cierre` : '') +
-    k('Facturado', fmt0(facturado), cerrados.length ? `Promedio ${fmt0(facturado/cerrados.length)}` : '') +
-    k('Ganancia', fmt0(ganancia), facturado ? `${(ganancia/facturado*100).toFixed(0)}% · cobrado − materiales` : 'cobrado − materiales') +
-    k('Inversión publicidad', fmt0(inversion)) +
-    k('Costo por consulta', nuevos.length && inversion ? fmt0(inversion/nuevos.length) : '—') +
-    k('Costo por trabajo', cerrados.length && inversion ? fmt0(inversion/cerrados.length) : '—') +
-    k('ROAS', inversion ? (facturado/inversion).toFixed(1).replace('.',',') + 'x' : '—', inversion ? `facturado ÷ inversión · cada $1 volvieron ${fmt0(facturado/inversion)}` : 'cargá el gasto de publicidad');
+    k('chat', 'Consultas', nuevos.length, `${enviados.length} presupuestos enviados`, 'kpi-a') +
+    k('check', 'Trabajos vendidos', cerrados.length, enviados.length ? `${tasa.toFixed(0)}% de los presupuestos enviados` : 'todavía sin presupuestos enviados') +
+    k('finanzas', 'Facturado', fmt0(facturado), cerrados.length ? `promedio ${fmt0(facturado/cerrados.length)} por trabajo` : '') +
+    k('stats', 'Ganancia', fmt0(ganancia), facturado ? `${(ganancia/facturado*100).toFixed(0)}% de margen (cobrado − materiales)` : 'cobrado − materiales');
+  const roas = inversion ? facturado / inversion : 0;
+  const m = (t, v, sub = '') => `<div class="pm"><span>${t}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  $('pubBox').innerHTML = inversion
+    ? `<div class="roas ${roas >= 1 ? 'bien' : 'mal'}"><span>ROAS</span><b>${roas.toFixed(1).replace('.', ',')}x</b><small>cada $1 en anuncios volvieron ${fmt0(roas)}</small></div>
+       <div class="pms">${m('Invertido', fmt0(inversion))}${m('Costo por consulta', nuevos.length ? fmt0(inversion/nuevos.length) : '—')}${m('Costo por trabajo', cerrados.length ? fmt0(inversion/cerrados.length) : '—')}</div>`
+    : `<div class="empty" style="padding:18px 8px">Cargá lo que gastás en anuncios (más abajo, en <b>Inversión en publicidad</b>) y acá ves el ROAS y cuánto te cuesta cada consulta.</div>`;
   const etapas = [['Consultas', nuevos.length], ['Con datos completos', nuevos.filter(c => ['listo','enviado', ...VENDIDO].includes(c.estado) || c.datos_completos).length],
                   ['Presupuesto enviado', enviados.length], ['Vendidos', cerrados.length]];
-  const mx = Math.max(1, ...etapas.map(e => e[1]));
-  $('funnel').innerHTML = etapas.map(([t, v]) => `<div class="fbar"><span>${t}</span><div class="bar"><i style="width:${v/mx*100}%"></i></div><span class="v">${v}</span></div>`).join('')
+  const mx = Math.max(1, etapas[0][1]);
+  $('funnel').innerHTML = '<div class="fun">' + etapas.map(([t, v], i) => {
+    const ant = i ? etapas[i - 1][1] : 0, pase = i && ant ? Math.round(v / ant * 100) : null;
+    return (i ? `<div class="fun-p">${pase == null ? '—' : pase + '% pasa'}</div>` : '') +
+      `<div class="fun-e" style="--w:${Math.max(26, v / mx * 100)}%;--o:${1 - i * .18}"><span>${t}</span><b>${v}</b></div>`;
+  }).join('') + '</div>'
     + (nuevos.filter(c => c.estado === 'perdido').length ? `<div class="mut" style="font-size:11px;margin-top:6px">Perdidos: ${nuevos.filter(c => c.estado === 'perdido').length}. Motivos: ${esc([...new Set(nuevos.filter(c => c.estado==='perdido' && c.motivo_perdido).map(c => c.motivo_perdido))].join(', ') || 'sin cargar')}</div>` : '');
   const camp = {};
   nuevos.forEach(c => { const k = c.campana || c.anuncio_titulo || c.origen || 'Sin dato'; (camp[k] ||= { n:0, v:0, f:0 }).n++; });
@@ -1905,7 +1921,14 @@ async function desconectarPixel(){ if (!confirm('¿Desconectar el píxel? Se dej
 // avisa a Meta las ventas nuevas (una vez, en segundo plano)
 let capiT = null;
 function capiSync(){ clearTimeout(capiT); capiT = setTimeout(() => apiCapi({ accion:'sincronizar' }).catch(() => {}), 4000); }
+let grupoAj = (() => { try { return localStorage.getItem('grupoAj') || 'bot'; } catch { return 'bot'; } })();
+function setGrupo(g){
+  grupoAj = g; try { localStorage.setItem('grupoAj', g); } catch {}
+  document.querySelectorAll('#setTabs button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+  document.querySelectorAll('#v-ajustes .panel[data-g]').forEach(p => p.classList.toggle('g-off', p.dataset.g !== g));
+}
 function renderAjustes(){
+  setGrupo(grupoAj);
   estadoPixel();
   const b = ajustes.bot || {};
   const lg = ajustes.bot_log;
@@ -1997,7 +2020,7 @@ async function cargarRol(){
 }
 async function renderEquipo(){
   if (claveFalta){ $('eqList').innerHTML = 'Para crear usuarios desde acá falta cargar <b>SUPABASE_SECRET_KEY</b> en Vercel (te lo guío). Mientras tanto se crean en Supabase → Authentication → Users.'; return; }
-  try { equipoList = (await apiUsuarios({ accion:'listar' })).equipo; }
+  try { equipoList = (await apiUsuarios({ accion:'listar' })).equipo || []; }
   catch(e){ $('eqList').textContent = e.message; return; }
   $('eqList').innerHTML = equipoList.map(m => `<div class="row" style="margin-bottom:6px;flex-wrap:wrap">
       <span style="flex:2;min-width:150px"><b style="font-weight:600;color:var(--txt)">${esc(m.nombre || '')}</b><br>${esc(m.email)}</span>
