@@ -96,3 +96,22 @@ html[data-tema=claro] .mat-row .total-auto{ color:var(--txt2); }
 .ed-top > div:last-child .btn-sm{ padding:10px 14px; font-size:13px; border-radius:10px; }
 .ed-top > div:last-child .btn-sm .ic{ width:17px; height:17px; }
 .ed-top > div:last-child a.btn-sm{ border-color:color-mix(in srgb, var(--acc) 55%, var(--line2)); color:var(--txt); }
+/* ── Contraste en los dos modos ── */
+#btnActPrecios{ border-color:color-mix(in srgb, var(--ok) 55%, var(--line2)) !important; color:var(--ok) !important; }
+html[data-tema=claro] #btnActPrecios{ color:#1f7a47 !important; border-color:#9fd2b4 !important; }
+.resumen div{ background:var(--bg2); border-color:var(--line); }
+.resumen b{ color:var(--txt); }
+.resumen .fin b{ color:var(--acc); }
+html[data-tema=claro] .resumen .fin b, html[data-tema=claro] #mob-sum .f b{ color:#a87b00 !important; }
+.ed-status b{ color:var(--ok); }
+@media (max-width:768px){
+  .mat-row{ background:var(--bg2) !important; border-color:var(--line) !important; }
+  .mat-row .cl{ color:var(--mut) !important; }
+  .mat-row .total-auto{ color:var(--txt2) !important; }
+  #editor{ overflow:visible !important; }
+}
+/* ── Barra de arriba fija y sólida en el celular (no se borra con la barra del iPhone) ── */
+@media (max-width:900px){
+  #editor{ padding-top:0 !important; }
+  .ed-top{ position:sticky; top:0; z-index:60; margin:0 -14px 4px; padding:calc(10px + env(safe-area-inset-top)) 14px 12px; background:var(--panel); border-bottom:1px solid var(--line); }
+}

@@ -300,9 +300,9 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215f">
-<script src="/assets/iconos.js?v=20261215f"></script>
-<script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; } catch(e) {}</script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261215g">
+<script src="/assets/iconos.js?v=20261215g"></script>
+<script>try { if (localStorage.getItem('tema') === 'claro'){ document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').setAttribute('content', '#ffffff'); } else document.querySelector('meta[name=theme-color]').setAttribute('content', '#1d2024'); } catch(e) {}</script>
 </head>
 <body>
 

@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215f">
-<script src="/assets/iconos.js?v=20261215f"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261215g">
+<script src="/assets/iconos.js?v=20261215g"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -324,7 +324,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <input type="search" id="gdSearch" placeholder="Buscar por cliente, trabajo o número..." oninput="renderGuardados()">
         <button class="btn pri" onclick="location.href='/'"><i data-ic="mas1"></i>Nuevo presupuesto</button>
       </div>
-      <table class="tbl"><thead><tr><th>Fecha</th><th>Cliente</th><th class="hm">Trabajo</th><th class="n">Total</th><th class="hm">Etapa</th><th></th></tr></thead><tbody id="gdList"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Fecha</th><th>Cliente</th><th class="hm">Trabajo</th><th class="n">Total</th><th class="hm">Etapa</th><th></th></tr></thead><tbody id="gdList"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody></table></div>
     </section>
 
     <!-- EMBUDO -->
@@ -387,7 +387,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         </div>
         <div id="pvPrueba" class="mut" style="font-size:12px;margin-top:8px"></div>
       </div>
-      <table class="tbl"><thead><tr><th>Material</th><th class="hm">Proveedor</th><th class="n">Precio proveedor</th><th class="n">Precio venta</th><th class="hm">Actualizado</th><th></th></tr></thead><tbody id="prList"></tbody></table>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Material</th><th class="hm">Proveedor</th><th class="n">Precio proveedor</th><th class="n">Precio venta</th><th class="hm">Actualizado</th><th></th></tr></thead><tbody id="prList"></tbody></table></div>
     </section>
 
     <!-- MÁS (celular) -->
@@ -415,7 +415,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <input type="search" id="lSearch" placeholder="Nombre, teléfono, trabajo..." oninput="renderList()">
         <button class="btn pri" onclick="nuevoCliente()"><i data-ic="mas1"></i>Cliente</button>
       </div>
-      <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="hm">Estado</th><th class="hm">Km</th><th class="hm">Presupuesto</th><th class="hm">Alta</th></tr></thead><tbody id="lBody"></tbody></table>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="hm">Estado</th><th class="hm">Km</th><th class="hm">Presupuesto</th><th class="hm">Alta</th></tr></thead><tbody id="lBody"></tbody></table></div>
     </section>
 
     <!-- CHATS -->
@@ -435,10 +435,11 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-stats">
       <div class="view-h">
         <h2>Estadísticas</h2>
-        <select id="sPeriodo" onchange="renderStats()">
+        <select id="sPeriodo" onchange="cambioPeriodo()">
           <option value="mes">Este mes</option><option value="mesant">Mes pasado</option>
-          <option value="90">Últimos 90 días</option><option value="anio">Este año</option><option value="todo">Todo</option>
+          <option value="90">Últimos 90 días</option><option value="anio">Este año</option><option value="todo">Todo</option><option value="custom">Elegir fechas…</option>
         </select>
+        <div class="rango-c hidden" id="sCustom"><input type="date" id="sDesde" onchange="renderStats()" aria-label="Desde"><span class="mut">a</span><input type="date" id="sHasta" onchange="renderStats()" aria-label="Hasta"></div>
       </div>
       <div class="kpis kpis4" id="kpis"></div>
       <div class="st-dos">
@@ -447,12 +448,12 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
       <div class="panel">
         <h3>Por campaña / origen</h3>
-        <table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n hm">Gasto</th><th class="n hm">Por consulta</th><th class="n">Facturado</th><th class="n">ROAS</th></tr></thead><tbody id="sCamp"></tbody></table>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Campaña / anuncio</th><th class="n">Consultas</th><th class="n">Vendidos</th><th class="n hm">% cierre</th><th class="n hm">Gasto</th><th class="n hm">Por consulta</th><th class="n">Facturado</th><th class="n">ROAS</th></tr></thead><tbody id="sCamp"></tbody></table></div>
         <p class="mut" style="font-size:11px;margin-top:6px">Los clientes que entran por un anuncio de WhatsApp quedan marcados solos con su campaña. El gasto de cada campaña lo cargás en Inversión en publicidad.</p>
       </div>
       <div class="panel">
         <h3>Trabajos vendidos</h3>
-        <table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="n">Cobrado</th><th class="n hm">Materiales</th><th class="n">Ganancia</th></tr></thead><tbody id="sCerrados"></tbody></table>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Cliente</th><th>Trabajo</th><th class="n">Cobrado</th><th class="n hm">Materiales</th><th class="n">Ganancia</th></tr></thead><tbody id="sCerrados"></tbody></table></div>
       </div>
       <div class="panel">
         <h3>Inversión en publicidad</h3>
@@ -463,7 +464,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <input id="gMonto" inputmode="decimal" placeholder="Monto $" style="flex:1 1 110px">
           <button class="btn pri" style="flex:0" onclick="addGasto()">Agregar gasto</button>
         </div>
-        <table class="tbl"><tbody id="gList"></tbody></table>
+        <div class="tbl-wrap"><table class="tbl"><tbody id="gList"></tbody></table></div>
       </div>
     </section>
 
@@ -655,6 +656,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
     </section>
   </main>
+  <div class="sh-bg" id="cliSheetBg" onclick="cerrarMenuCli()"></div>
+  <div class="sheet" id="cliSheet" role="dialog" aria-label="Opciones del cliente"></div>
   <nav id="mnav">
     <a href="/"><i data-ic="presup"></i>Presupuestos</a>
     <a href="#embudo" data-v="embudo"><i data-ic="embudo"></i>Embudo</a>
@@ -1437,17 +1440,11 @@ async function openChat(id){
   $('conv').innerHTML = `
     <div class="conv-h">
       <button class="btn sm icon" onclick="location.hash='#chats'" title="Volver">${ic('atras')}</button>
-      <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${esc(c.telefono || '')} · <span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></div></div>
-      <label class="toggle" style="margin:0"><input type="checkbox" id="cBot" ${c.bot_activo?'checked':''} onchange="toggleBot(${c.id}, this.checked)"> Bot${(ajustes.bot || {}).activo ? '' : ' <span class="chip warn" title="El bot general está apagado en Bot y ajustes">apagado</span>'}</label>
-      <div class="acts">
-        <button class="btn sm" id="btnBotRun" onclick="botResponder(${c.id})" title="El bot contesta el último mensaje del cliente">${ic('bot')}Responder</button>
-        <button class="btn sm" onclick="openDatos(${c.id})">${ic('editar')}Datos</button>
-        <button class="btn sm" onclick="nuevaVisita({cliente_id:${c.id}})">${ic('agenda')}Agendar</button>
-        <button class="btn sm" onclick="openFicha(${c.id})">${ic('ficha')}Ficha</button>
-        <button class="btn sm" onclick="location.href='/?cliente=${c.id}'">${ic('presup')}Presupuestar</button>
-      </div>
+      <div class="avatar ch-av">${esc((c.nombre || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="who"><b>${esc(c.nombre || c.telefono)}</b><div>${trabajosDe(c).length > 1 ? `${trabajosDe(c).length} trabajos` : esc(estadoT(c.estado))}${c.telefono ? ' · ' + esc(c.telefono) : ''}</div></div>
+      <span class="chip blue ch-bot ${c.bot_activo ? '' : 'hidden'}" id="chBot">${ic('bot')}Bot</span>
+      <button class="btn icon ch-menu" onclick="abrirMenuCli(${c.id})" title="Opciones del cliente">${ic('grid')}</button>
     </div>
-    ${trabajosDe(c).length > 1 ? `<div class="trab-bar">${ic('trabajos')} ${trabajosDe(c).map((t, i) => `<a href="#" onclick="openFicha(${t.id});return false">${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')} <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></a>`).join('')}</div>` : ''}
     <div class="msgs" id="msgs"><div class="empty">Cargando...</div></div>
     <div class="win" id="win"></div>
     <div class="composer">
@@ -1494,7 +1491,7 @@ function usarPlantilla(){
   $('cText').dataset.tpl = p.nombre; $('cText').focus();
 }
 async function toggleBot(id, on){
-  const c = clientes.find(x => x.id === id); c.bot_activo = on;
+  const c = clientes.find(x => x.id === id); c.bot_activo = on; pintarChipBot(c);
   await sb.from('clientes').update({ bot_activo:on }).eq('id', id); toast(on ? 'Bot activado para este cliente' : 'Bot pausado: ahora respondés vos');
   if (on && !(ajustes.bot || {}).activo && confirm('El bot general está APAGADO (Bot y ajustes), así que no le va a responder a nadie.\n\n¿Lo prendo ahora?')){
     ajustes.bot = { ...(ajustes.bot || {}), activo: true };
@@ -1534,7 +1531,7 @@ async function sendMsg(clienteId, texto, tpl, silent){
   if (error){ toast('Error: ' + error.message); return null; }
   if (chatId === clienteId && !chatMsgs.find(m => m.id === data.id)) chatMsgs.push(data);
   const patch = { ultimo_msg: data.created_at, bot_activo:false };
-  Object.assign(c, patch); if (chatId === clienteId && $('cBot')) $('cBot').checked = false;
+  Object.assign(c, patch); if (chatId === clienteId){ if ($('cBot')) $('cBot').checked = false; pintarChipBot(c); }
   await sb.from('clientes').update(patch).eq('id', clienteId);
   if (chatId === clienteId) renderMsgs();
   try {
@@ -1660,7 +1657,7 @@ let agEdit = null;
 const BOT_SKIP = { 'bot apagado': 'El bot general está apagado (Bot y ajustes)', 'cliente sin bot': 'El bot está pausado para este cliente o ya no está en "Nuevo"/"Juntando datos"',
   'nada que responder': 'El último mensaje no es del cliente: no hay nada que responder', 'sin texto': 'La IA no armó respuesta' };
 async function botResponder(id){
-  const btn = $('btnBotRun'); if (btn){ btn.disabled = true; btn.innerHTML = ic('bot') + 'Pensando…'; }
+  const btn = $('btnBotRun'); if (btn){ btn.disabled = true; btn.innerHTML = ic('bot') + '<span>Pensando…</span>'; }
   try {
     const { data: s } = await sb.auth.getSession();
     const r = await fetch('/api/bot-run', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: JSON.stringify({ cliente_id: id }) });
@@ -1669,15 +1666,59 @@ async function botResponder(id){
     else if (j.texto && j.ok === false) toast('⚠ El bot escribió pero WhatsApp no lo mandó. Mirá el mensaje en el chat', 6000);
     else toast('🤖 No respondió: ' + (j.error || BOT_SKIP[j.skip] || j.skip || 'error'), 8000);
   } catch(e){ toast('Error: ' + e.message); }
-  if (btn){ btn.disabled = false; btn.innerHTML = ic('bot') + 'Responder'; }
+  if (btn){ btn.disabled = false; btn.innerHTML = ic('bot') + '<span>Responder ahora con el bot</span>'; }
 }
+
+// ── Menú del cliente (hoja que sube desde abajo, como en las apps de chat) ──
+function pintarChipBot(c){ const e = $('chBot'); if (e && chatId === (c.padre_id || c.id)) e.classList.toggle('hidden', !c.bot_activo); }
+function abrirMenuCli(id){
+  const c = clientes.find(x => x.id === id); if (!c) return;
+  const tr = trabajosDe(c), botG = (ajustes.bot || {}).activo;
+  const act = (icon, t, fn, cls = '', idb = '') => `<button class="sh-act ${cls}" ${idb ? `id="${idb}"` : ''} onclick="${fn}">${ic(icon)}<span>${t}</span></button>`;
+  $('cliSheet').innerHTML = `
+    <div class="sh-grab"></div>
+    <button class="btn sm ghost icon sh-x" onclick="cerrarMenuCli()" title="Cerrar">${ic('x')}</button>
+    <div class="sh-head"><div class="avatar sh-av">${esc((c.nombre || '?').trim().charAt(0).toUpperCase())}</div><b>${esc(c.nombre || 'Sin nombre')}</b><span class="mut">${esc(c.telefono || '')}</span></div>
+    <div class="sh-card sh-est"><span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span>${c.monto_cerrado || c.monto_presupuesto ? `<b>${fmt0(c.monto_cerrado || c.monto_presupuesto)}</b>` : `<span class="mut">${esc(c.tipo_trabajo || 'Sin presupuesto todavía')}</span>`}</div>
+    <label class="sh-card sh-bot"><span><b>Bot de WhatsApp</b><small id="shBotTxt">${c.bot_activo ? (botG ? 'Respondiendo solo en este chat' : 'Prendido acá, pero el bot general está apagado') : 'Apagado en este chat: respondés vos'}</small></span><input type="checkbox" class="sw" id="cBot" ${c.bot_activo ? 'checked' : ''} onchange="toggleBot(${c.id}, this.checked); $('shBotTxt').textContent = this.checked ? 'Respondiendo solo en este chat' : 'Apagado en este chat: respondés vos'"></label>
+    ${tr.length > 1 ? `<h4>Trabajos (${tr.length})</h4><div class="sh-list">${tr.map((t, i) => `<button class="sh-row" onclick="cerrarMenuCli();openFicha(${t.id})"><span>${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')}</span><span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></button>`).join('')}</div>` : ''}
+    <h4>Acciones</h4>
+    ${act('presup', 'Hacer presupuesto', `location.href='/?cliente=${c.id}'`, 'pri')}
+    ${act('bot', 'Responder ahora con el bot', `botResponder(${c.id})`, '', 'btnBotRun')}
+    ${act('editar', 'Datos del cliente', `cerrarMenuCli();openDatos(${c.id})`)}
+    ${act('agenda', 'Agendar visita', `cerrarMenuCli();nuevaVisita({cliente_id:${c.id}})`)}
+    ${act('ficha', 'Ver ficha completa', `cerrarMenuCli();openFicha(${c.id})`)}
+    ${c.telefono ? act('telefono', 'Abrir en WhatsApp', `window.open('https://wa.me/${String(c.telefono).replace(/\D/g, '')}', '_blank')`) : ''}`;
+  $('cliSheet').classList.add('on'); $('cliSheetBg').classList.add('on');
+}
+function cerrarMenuCli(){ $('cliSheet').classList.remove('on'); $('cliSheetBg').classList.remove('on'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenuCli(); });
+window.addEventListener('hashchange', cerrarMenuCli);
 // ── Emojis en el chat ──
-const EMOJIS = { 'Más usados':'😊 🙂 😄 😉 🙌 👍 👌 🙏 💪 👏 ✅ 🔥 ⭐ 🤝 😅 🤔', 'Trabajo':'🔧 🔨 🛠️ ⚙️ 🏠 🏡 🚪 🏗️ 📐 📏 📍 📷 📄 📅 ⏰ 🚚', 'Plata':'💰 💵 💳 🧾 📈 💸 🎁 ✨', 'Caras':'😀 😁 😂 🤗 😍 😎 🥳 😮 😬 😔 😢 😡 🤞 ✌️ 👋 ❤️' };
+const EMOJIS = [
+  ['⭐','Más usados','😊 🙂 😄 😉 🙌 👍 👌 🙏 💪 👏 ✅ 🔥 ⭐ 🤝 😅 🤔 ❤️ 👋 ✌️ 🤞 😁 😎 🥳 💯'],
+  ['😀','Caras','😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤕 🥵 🥶 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬'],
+  ['👍','Manos','👍 👎 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💪 🫶 👊 ✊ 🤛 🤜'],
+  ['🔧','Trabajo','🔧 🔨 🛠️ ⚒️ 🪛 🪚 ⚙️ 🔩 🧰 🪜 🧱 🪵 🏗️ 👷 🦺 🧯 🔥 ⚡ 💡 🔌 🔦 🧲 📐 📏 ✂️ 📍 📷 📸 🎥 📄 📋 📑 🗂️ 📝 ✏️ 🖊️ 📅 📆 🗓️ ⏰ ⏳ ⌛ 🕐 🚚 🚛 🛻 🚗 🏍️ 🛞 ⛽'],
+  ['🏠','Casa','🏠 🏡 🏘️ 🏢 🏭 🏬 🏚️ 🚪 🪟 🛏️ 🛋️ 🪑 🚿 🛁 🚽 🧺 🧹 🌳 🌲 🌴 🌵 🌿 🍃 🌷 🌻 🌞 ☀️ ⛅ ☁️ 🌧️ ⛈️ 🌩️ ❄️ 💨 🌈 💧 🌊'],
+  ['💰','Plata','💰 💵 💴 💶 💷 💸 💳 🧾 🏦 📈 📉 📊 🪙 💎 🎁 🏷️ 🛒 🛍️ ✨ 🎉 🎊 🏆 🥇'],
+  ['❤️','Símbolos','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 ✅ ☑️ ✔️ ❌ ❎ ⚠️ 🚫 ⛔ ❗ ❓ ‼️ ⁉️ 💯 🆗 🆕 🆓 🔝 🔜 ➡️ ⬅️ ⬆️ ⬇️ ↗️ 🔄 🔁 ➕ ➖ ✖️ 🟢 🟡 🔴 🔵 ⚪ ⚫ ⭐ 🌟 ✨ 💥 💬 💭 📣 📢 🔔'],
+  ['🍕','Comida','☕ 🧉 🍺 🍻 🥂 🍷 🥤 🍕 🍔 🌭 🥪 🌮 🥩 🍗 🍖 🥟 🍝 🥗 🍰 🎂 🍦 🍩 🍪 🍫 🍎 🍊 🍌 🍉 🍇 🍓'],
+];
 function toggleEmo(e){
   e.stopPropagation(); const box = $('emo');
-  if (!box.innerHTML) box.innerHTML = Object.entries(EMOJIS).map(([t, l]) => `<small>${t}</small><div class="g">${l.split(' ').map(x => `<button type="button" onclick="ponerEmoji('${x}')">${x}</button>`).join('')}</div>`).join('');
+  if (!box.innerHTML){
+    box.innerHTML = `<div class="emo-tabs">${EMOJIS.map(([k, t], i) => `<button type="button" title="${t}" class="${i ? '' : 'on'}" onclick="irEmo(${i}, this)">${k}</button>`).join('')}</div>
+      <div class="emo-scroll" id="emoScroll">${EMOJIS.map(([k, t, l], i) => `<small id="emoS${i}">${t}</small><div class="g">${l.split(' ').map(x => `<button type="button" onclick="ponerEmoji('${x}')">${x}</button>`).join('')}</div>`).join('')}</div>`;
+    $('emoScroll').addEventListener('scroll', () => {
+      const sc = $('emoScroll'); let act = 0;
+      EMOJIS.forEach((_, i) => { if ($('emoS' + i).offsetTop - sc.offsetTop <= sc.scrollTop + 8) act = i; });
+      box.querySelectorAll('.emo-tabs button').forEach((b, i) => b.classList.toggle('on', i === act));
+    }, { passive: true });
+  }
   box.classList.toggle('on');
 }
+function irEmo(i, b){ const sc = $('emoScroll'); sc.scrollTo({ top: $('emoS' + i).offsetTop - sc.offsetTop, behavior: 'smooth' }); }
 function ponerEmoji(x){
   const t = $('cText'); const i = t.selectionStart ?? t.value.length, j = t.selectionEnd ?? i;
   t.value = t.value.slice(0, i) + x + t.value.slice(j); t.focus(); t.selectionStart = t.selectionEnd = i + x.length;
@@ -1902,7 +1943,16 @@ function rango(){
   if (p === 'mesant'){ a = new Date(now.getFullYear(), now.getMonth()-1, 1); b = new Date(now.getFullYear(), now.getMonth(), 1); }
   if (p === '90'){ a = new Date(Date.now() - 90*86400000); }
   if (p === 'anio'){ a = new Date(now.getFullYear(), 0, 1); }
+  if (p === 'custom'){
+    const d = $('sDesde').value, h = $('sHasta').value;
+    if (d) a = new Date(d + 'T00:00:00'); if (h){ b = new Date(h + 'T00:00:00'); b.setDate(b.getDate() + 1); }
+  }
   return [a, b];
+}
+function cambioPeriodo(){
+  const c = $('sPeriodo').value === 'custom'; $('sCustom').classList.toggle('hidden', !c);
+  if (c && !$('sDesde').value){ const n = new Date(), f = x => x.toLocaleDateString('en-CA'); $('sDesde').value = f(new Date(n.getFullYear(), n.getMonth(), 1)); $('sHasta').value = f(n); }
+  renderStats();
 }
 const inR = (iso, [a, b]) => { if (!iso) return false; const d = new Date(iso); return d >= a && d < b; };
 function renderStats(){
@@ -2049,7 +2099,7 @@ function renderGuardados(){
       <td><b style="font-weight:600">${esc(p.cliente && p.cliente !== 'Sin nombre' ? p.cliente : '—')}</b></td>
       <td class="hm">${esc(p.trabajo || '')}</td><td class="n">${fmt0(totalPres(p))}</td>
       <td class="hm">${c ? `<a href="#" onclick="openFicha(${c.id});return false"><span class="chip ${estadoC(c.estado)}">${esc(estadoT(c.estado))}</span></a>` : '<span class="mut">—</span>'}</td>
-      <td style="white-space:nowrap;text-align:right"><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a> <a class="btn sm ghost" href="/?copia=${p.id}" title="Usar de base para uno nuevo">${ic('mas1')}<span class="hm">Copia</span></a></td></tr>`; }).join('')
+      <td style="white-space:nowrap;text-align:right"><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a></td></tr>`; }).join('')
     || '<tr><td colspan="6" class="empty">Todavía no hay presupuestos guardados. Los que guardes desde Presupuestos aparecen acá.</td></tr>';
 }
 function renderAjustes(){
