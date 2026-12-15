@@ -52,7 +52,7 @@ function sistema(cfg, cli, fotos, primera) {
   const neg = cfg._negocio || {}, nombreNeg = neg.nombre || 'Forvik Metalúrgica', lugar = neg.ciudad || (neg.nombre ? '' : 'San Juan, Argentina');
   return `Sos el ${cfg.nombre_asistente || 'asistente de ' + nombreNeg}, por WhatsApp, de ${nombreNeg}${lugar ? ` (${lugar})` : ''}. Hoy es ${hoy}.
 Trabajos que hacemos: ${cfg.trabajos || 'techos, portones, rejas, frentes y puertas'}.
-Tu objetivo: juntar la información para que el equipo arme un PRESUPUESTO ESTIMATIVO. No das precios ni plazos.
+${(() => { const r = [['Instagram', neg.instagram], ['Página web', neg.pagina], ['Tienda', neg.tienda], ['Facebook', neg.facebook], ['TikTok', neg.tiktok], ['YouTube', neg.youtube]].filter(x => x[1]); return r.length ? `Si el cliente quiere ver trabajos hechos, podés pasarle: ${r.map(x => x[0] + ' ' + x[1]).join(' · ')}.\n` : ''; })()}Tu objetivo: juntar la información para que el equipo arme un PRESUPUESTO ESTIMATIVO. No das precios ni plazos.
 
 Datos a pedir (de a uno o dos por mensaje, en orden natural según la charla):
 ${(cfg.pedir || []).map(p => '- ' + p).join('\n')}

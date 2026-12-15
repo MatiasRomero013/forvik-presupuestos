@@ -615,8 +615,18 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
               <div><label class="l">Email</label><input id="ngEmail" type="email" placeholder="Ej: hola@forvik.com"></div>
               <div><label class="l">Dirección comercial</label><input id="ngDir" placeholder="Ej: Pasaje Patria 153 Sur, Villa Krause"></div>
               <div><label class="l">Ciudad y provincia</label><input id="ngCiudad" placeholder="Ej: Rawson, San Juan"></div>
-              <div><label class="l">Web o Instagram</label><input id="ngWeb" placeholder="Ej: @forvik.metalurgica"></div>
+              <div><label class="l">Instagram</label><input id="ngIg" placeholder="Ej: @forvik.metalurgica"></div>
               <div><label class="l">CUIT (opcional)</label><input id="ngCuit" inputmode="numeric"></div>
+            </div>
+            <h4 style="font-size:13px;font-weight:600;margin:16px 0 2px">Redes y página</h4>
+            <p class="mut" style="font-size:11.5px;margin-bottom:4px">El bot las puede pasar cuando un cliente pide ver trabajos. En el PDF sale la página (o el Instagram si no tenés).</p>
+            <div class="grid2">
+              <div><label class="l">Página web</label><input id="ngWeb" inputmode="url" placeholder="Ej: forvik.com.ar"></div>
+              <div><label class="l">Tienda online</label><input id="ngTienda" inputmode="url" placeholder="Ej: Tiendanube o Mercado Libre"></div>
+              <div><label class="l">Facebook</label><input id="ngFb" placeholder="Ej: facebook.com/forvik"></div>
+              <div><label class="l">TikTok</label><input id="ngTt" placeholder="Ej: @forvik"></div>
+              <div><label class="l">YouTube</label><input id="ngYt" placeholder="Ej: youtube.com/@forvik"></div>
+              <div><label class="l">Google Maps (reseñas)</label><input id="ngMaps" inputmode="url" placeholder="Link de tu ficha de Google"></div>
             </div>
             <div class="row" style="margin-top:12px"><button class="btn pri" style="flex:0" onclick="ngGuardar()">Guardar identidad</button></div>
           </div>
@@ -2051,7 +2061,8 @@ function pintarMarca(){
 }
 function ngLlenar(){
   const v = (id, k) => $(id).value = negocio[k] || '';
-  v('ngNombre','nombre'); v('ngRubro','rubro'); v('ngTel','telefono'); v('ngEmail','email'); v('ngDir','direccion'); v('ngCiudad','ciudad'); v('ngWeb','web'); v('ngCuit','cuit');
+  v('ngNombre','nombre'); v('ngRubro','rubro'); v('ngTel','telefono'); v('ngEmail','email'); v('ngDir','direccion'); v('ngCiudad','ciudad'); v('ngWeb','web'); v('ngCuit','cuit'); v('ngIg','instagram'); v('ngTienda','tienda'); v('ngFb','facebook'); v('ngTt','tiktok'); v('ngYt','youtube'); v('ngMaps','maps');
+  if (!negocio.instagram && /^@/.test(negocio.web || '')){ $('ngIg').value = negocio.web; $('ngWeb').value = ''; }
   $('ngLogo').src = negocio.logo || '/assets/logo.png'; $('ngLogoTxt').classList.toggle('hidden', true);
 }
 async function ngSubirLogo(ev){
@@ -2063,7 +2074,7 @@ async function ngSubirLogo(ev){
 }
 async function ngGuardar(){
   const v = id => $(id).value.trim();
-  negocio = { ...negocio, nombre: v('ngNombre'), rubro: v('ngRubro'), telefono: v('ngTel'), email: v('ngEmail'), direccion: v('ngDir'), ciudad: v('ngCiudad'), web: v('ngWeb'), cuit: v('ngCuit') };
+  negocio = { ...negocio, nombre: v('ngNombre'), rubro: v('ngRubro'), telefono: v('ngTel'), email: v('ngEmail'), direccion: v('ngDir'), ciudad: v('ngCiudad'), web: v('ngWeb') || v('ngIg'), pagina: v('ngWeb'), cuit: v('ngCuit'), instagram: v('ngIg'), tienda: v('ngTienda'), facebook: v('ngFb'), tiktok: v('ngTt'), youtube: v('ngYt'), maps: v('ngMaps') };
   const { error } = await sb.from('config').upsert({ id: 1, data: negocio });
   if (error){ toast('Error: ' + error.message); return; }
   pintarMarca(); toast('Identidad guardada ✔ Ya sale en los presupuestos');
