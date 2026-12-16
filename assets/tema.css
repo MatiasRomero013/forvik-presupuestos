@@ -534,3 +534,4 @@ html, body, #app > main{ overflow-x:clip; }
   .card-menu button{ padding:13px 12px; font-size:15px; }
   .card-more{ width:34px; height:34px; }
 }
+.conv.drop{ outline:2px dashed var(--acc); outline-offset:-8px; }

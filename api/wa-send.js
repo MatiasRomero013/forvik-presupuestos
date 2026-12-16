@@ -30,7 +30,14 @@ module.exports = async (req, res) => {
   } else {
     // Si nunca vimos un mensaje del cliente (charla que venía del celular), lo intentamos: WhatsApp lo rechaza si la ventana está cerrada
     if (cli.ultimo_msg_cliente && !abierta) return fail(res, msg, solo24 ? 'No se envió: pasaron más de 24 h desde el último mensaje del cliente. Esperá a que vuelva a escribir.' : 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
-    env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, texto: msg.texto, externalId: msg.id });
+    if (['image', 'video', 'audio', 'document'].includes(msg.tipo) && msg.media_path) {
+      if (!String(msg.media_path).startsWith(`chat/${cli.id}/`) && !String(msg.media_path).startsWith(`chat/${cli.padre_id}/`)) return fail(res, msg, 'Archivo no válido');
+      const link = await L.linkTemporal(msg.media_path);
+      if (!link) return fail(res, msg, 'No se pudo preparar el archivo para WhatsApp');
+      env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, externalId: msg.id, media: { tipo: msg.tipo, link, nombre: msg.tipo === 'document' ? msg.texto : null, caption: msg.tipo !== 'document' ? msg.texto : null } });
+    } else {
+      env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, texto: msg.texto, externalId: msg.id });
+    }
   }
   if (!env.ok) return fail(res, msg, env.error);
   await L.dbUpdate('mensajes', `id=eq.${msg.id}`, { estado: 'enviado', wa_id: env.wamid || null });

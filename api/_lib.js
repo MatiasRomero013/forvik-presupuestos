@@ -64,11 +64,21 @@ async function bajarMedia(link) {
   return { buffer: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'application/octet-stream' };
 }
 // Envía texto o plantilla. Devuelve { ok, wamid, error }
-async function enviarWA({ from, to, texto, plantilla, idioma = 'es_AR', params = [], externalId }) {
+// Link temporal (1 h) para que WhatsApp baje un archivo del bucket
+async function linkTemporal(path, segundos = 3600) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/sign/fotos/${path.split('/').map(encodeURIComponent).join('/')}`, { method: 'POST', headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: segundos }) });
+  const j = await r.json().catch(() => ({}));
+  return r.ok && (j.signedURL || j.signedUrl) ? `${SB_URL}/storage/v1${j.signedURL || j.signedUrl}` : null;
+}
+async function enviarWA({ from, to, texto, plantilla, idioma = 'es_AR', params = [], externalId, media }) {
   const base = { from: telNorm(from), to: telNorm(to), externalId: externalId ? String(externalId) : undefined };
   const body = plantilla
     ? { ...base, type: 'template', template: { name: plantilla, language: { code: idioma }, components: params.length ? [{ type: 'body', parameters: params.map(t => ({ type: 'text', text: String(t || '-') })) }] : undefined } }
-    : { ...base, type: 'text', text: { body: texto, preview_url: false } };
+    : media
+      ? { ...base, type: media.tipo, [media.tipo]: { link: media.link,
+          ...(media.tipo === 'document' ? { filename: media.nombre || 'archivo' } : {}),
+          ...(media.caption && media.tipo !== 'audio' ? { caption: media.caption } : {}) } }
+      : { ...base, type: 'text', text: { body: texto, preview_url: false } };
   const r = await ycloud('/whatsapp/messages/sendDirectly', body);
   if (!r.ok || r.data?.status === 'failed') return { ok: false, error: r.data?.whatsappApiError?.message || r.data?.errorMessage || r.data?.error?.message || `Error ${r.status}` };
   return { ok: true, wamid: r.data?.wamid || r.data?.id };
@@ -102,4 +112,4 @@ async function elegirResponsable() {
   } catch { return null; }
 }
 
-module.exports = { miembro, igualSeguro, esCron, elegirResponsable, SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };
+module.exports = { linkTemporal, miembro, igualSeguro, esCron, elegirResponsable, SB_URL, db, dbGet, dbOne, dbInsert, dbUpdate, ajuste, subirArchivo, bajarArchivo, usuario, ycloud, bajarMedia, enviarWA, transcribir, telNorm, sleep };

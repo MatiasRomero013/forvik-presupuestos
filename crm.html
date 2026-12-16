@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261216a">
-<script src="/assets/iconos.js?v=20261216a"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261216b">
+<script src="/assets/iconos.js?v=20261216b"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -1447,6 +1447,8 @@ async function openChat(id){
     <div class="win" id="win"></div>
     <div class="composer">
       <div class="emo-wrap"><button class="btn icon" title="Emojis" onclick="toggleEmo(event)">${ic('emoji')}</button><div class="emo" id="emo"></div></div>
+      <button class="btn icon" title="Adjuntar foto, video, PDF o archivo" onclick="$('cFile').click()">${ic('clip')}</button>
+      <input type="file" id="cFile" multiple accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.dwg,.skp,.zip,.txt" class="hidden" onchange="adjuntar(this.files); this.value=''">
       <select id="cTpl" class="tplsel" title="Plantillas" onchange="usarPlantilla()"><option value="">Plantilla</option>${plantillas.map(p => `<option value="${p.id}">${esc(p.titulo || p.nombre)}</option>`).join('')}</select>
 <button class="btn icon" title="Datos de pago" onclick="insertarPago()">${ic('pago')}</button>
       <textarea id="cText" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!('ontouchstart' in window)){event.preventDefault();enviar();}"></textarea>
@@ -1454,6 +1456,11 @@ async function openChat(id){
     </div>`;
   const { data } = await sb.from('mensajes').select('*').eq('cliente_id', id).order('created_at').limit(1000);
   chatMsgs = data || []; renderMsgs(); renderWin(c);
+  const zona = $('conv');
+  zona.ondragover = e => { if (e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); zona.classList.add('drop'); } };
+  zona.ondragleave = e => { if (!zona.contains(e.relatedTarget)) zona.classList.remove('drop'); };
+  zona.ondrop = e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); zona.classList.remove('drop'); adjuntar(e.dataTransfer.files); };
+  $('cText').onpaste = e => { const f = [...(e.clipboardData?.files || [])]; if (f.length){ e.preventDefault(); adjuntar(f); } };
   if (c.no_leidos){ c.no_leidos = 0; updateBadges(); renderChatList(); sb.from('clientes').update({ no_leidos:0 }).eq('id', id).then(()=>{}); }
 }
 async function renderMsgs(){
@@ -1520,11 +1527,44 @@ async function enviar(){
   const ok = await sendMsg(chatId, texto, tpl);
   if (ok === null) t.value = texto;
 }
+
+// ── Adjuntar archivos al chat (foto, video, audio, PDF, planos…) ──
+const MAX_WA = { image: 5, video: 16, audio: 16, document: 100 };   // MB que acepta WhatsApp
+function tipoWA(f){ const t = f.type || ''; return /^image\/(jpeg|png|webp)/.test(t) ? 'image' : /^video\/(mp4|3gpp)/.test(t) ? 'video' : /^audio\//.test(t) ? 'audio' : 'document'; }
+async function achicarFoto(f){
+  if (f.size < 1.5e6 || !/^image\/(jpeg|png|webp)/.test(f.type)) return f;
+  const img = await new Promise((ok, mal) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = mal; im.src = u; });
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+  return new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+async function adjuntar(files){
+  files = [...(files || [])]; if (!files.length || !chatId) return;
+  const cc = clientes.find(x => x.id === chatId);
+  if (ventanaCerrada(cc)){ toast('Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp no deja mandar archivos desde el sistema. Mandalo desde WhatsApp o esperá a que te escriba.', 8000); return; }
+  const t = $('cText'), caption = t.value.trim();
+  if (caption && !t.dataset.tpl) t.value = '';
+  for (let i = 0; i < files.length; i++){
+    let f = files[i], tipo = tipoWA(f);
+    if (tipo === 'image') f = await achicarFoto(f).catch(() => f);
+    if (f.size > MAX_WA[tipo] * 1e6){ toast(`"${f.name}" pesa ${(f.size / 1e6).toFixed(1)} MB: WhatsApp acepta hasta ${MAX_WA[tipo]} MB para ${tipo === 'image' ? 'fotos' : tipo === 'video' ? 'videos' : tipo === 'audio' ? 'audios' : 'archivos'}.`, 7000); continue; }
+    const limpio = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80);
+    const path = `chat/${chatId}/${Date.now()}-${limpio}`;
+    toast(`Subiendo ${f.name}…`, 15000);
+    const up = await sb.storage.from('fotos').upload(path, f, { contentType: f.type || 'application/octet-stream' });
+    if (up.error){ toast('No se pudo subir: ' + up.error.message, 6000); continue; }
+    const texto = tipo === 'document' ? f.name : (i === 0 && caption ? caption : null);
+    await sendMsg(chatId, texto, null, false, { tipo, media_path: path });
+    if (tipo === 'document' && i === 0 && caption) await sendMsg(chatId, caption);
+  }
+  toast('Enviado ✔', 2000);
+}
 // Guarda el mensaje, pausa el bot para ese cliente y lo manda por WhatsApp (si está conectado)
-async function sendMsg(clienteId, texto, tpl, silent){
+async function sendMsg(clienteId, texto, tpl, silent, media){
   let c = clientes.find(x => x.id === clienteId); if (!c) return null;
   if (c.padre_id){ clienteId = c.padre_id; c = clientes.find(x => x.id === clienteId) || c; }
-  const row = { cliente_id: clienteId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: tpl ? 'template' : 'text', texto, estado:'pendiente' };
+  const row = { cliente_id: clienteId, canal_id: c.canal_id, sentido:'out', autor: (user?.email || '').split('@')[0], tipo: media?.tipo || (tpl ? 'template' : 'text'), texto, media_path: media?.media_path || null, estado:'pendiente' };
   const { data, error } = await sb.from('mensajes').insert(row).select().single();
   if (error){ toast('Error: ' + error.message); return null; }
   if (chatId === clienteId && !chatMsgs.find(m => m.id === data.id)) chatMsgs.push(data);
@@ -1538,7 +1578,7 @@ async function sendMsg(clienteId, texto, tpl, silent){
     if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || 'no conectado');
     return true;
   } catch(e){
-    if (!silent && /24 h|131047|re-?engagement|ventana/i.test(e.message) && confirm('WhatsApp no dejó mandarlo desde el sistema (pasaron más de 24 h).\n\n¿Abrir WhatsApp con el mensaje listo para mandarlo desde ahí?')){
+    if (!silent && !media && /24 h|131047|re-?engagement|ventana/i.test(e.message) && confirm('WhatsApp no dejó mandarlo desde el sistema (pasaron más de 24 h).\n\n¿Abrir WhatsApp con el mensaje listo para mandarlo desde ahí?')){
       await sb.from('mensajes').delete().eq('id', data.id); chatMsgs = chatMsgs.filter(m => m.id !== data.id); if (chatId === clienteId) renderMsgs();
       abrirEnWhatsApp(c, texto); return true;
     }
