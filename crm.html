@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261215h">
-<script src="/assets/iconos.js?v=20261215h"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261216a">
+<script src="/assets/iconos.js?v=20261216a"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -651,6 +651,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
     </section>
   </main>
+  <div class="cm-bg" id="cardMenuBg" onclick="cerrarMenuCard()"></div>
+  <div class="card-menu" id="cardMenu" role="menu"></div>
   <div class="sh-bg" id="cliSheetBg" onclick="cerrarMenuCli()"></div>
   <div class="sheet" id="cliSheet" role="dialog" aria-label="Opciones del cliente"></div>
   <nav id="mnav">
@@ -668,7 +670,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
   <div class="f-h">
     <button class="btn sm icon" onclick="closeFicha()" title="Cerrar"><i data-ic="x"></i></button>
     <h3 id="fTitle">Cliente</h3>
-    <select id="fEstado" style="width:auto" onchange="fichaDirty()"></select>
+    <select id="fEstado" class="hidden" onchange="fichaDirty()"></select>
+    <button class="btn sm f-mover" id="fMover" onclick="event.stopPropagation();fc && fc.id && menuCard(fc.id, this, true)"></button>
   </div>
   <div class="f-b">
     <div id="fTrab" class="trab"></div>
@@ -1110,7 +1113,7 @@ function matchQ(c, q){ if (!q) return true; return norm([c.nombre, c.telefono, c
 function cardHtml(c){
   const fotos = (c.fotos||[]).length;
   return `<div class="card" draggable="true" data-id="${c.id}">
-    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ` <span class="chip" title="Este cliente tiene más de un trabajo">${ic('trabajos')}</span>` : ''}</span><span class="n-r">${respChip(c)}${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}</span></div>
+    <div class="n"><span>${esc(c.nombre || c.telefono || 'Sin nombre')}${c.padre_id || clientes.some(x => x.padre_id === c.id) ? ` <span class="chip" title="Este cliente tiene más de un trabajo">${ic('trabajos')}</span>` : ''}</span><span class="n-r">${respChip(c)}${c.no_leidos ? `<span class="badge">${c.no_leidos}</span>` : ''}<button class="card-more" title="Opciones" onclick="event.stopPropagation();menuCard(${c.id}, this)">${ic('dots')}</button></span></div>
     <div class="d">${esc([c.tipo_trabajo, c.medidas].filter(Boolean).join(' · ') || c.descripcion || '—')}</div>
     <div class="m">
       ${c.km != null ? `<span class="chip">${ic('pin')}${esc(Math.round(c.km))} km</span>` : ''}
@@ -1189,7 +1192,7 @@ async function nuevoCliente(){
 function openFicha(id){
   fc = clientes.find(c => c.id === id); if (!fc) return;
   $('fTitle').textContent = fc.nombre || fc.telefono || 'Cliente nuevo';
-  $('fEstado').value = fc.estado;
+  $('fEstado').value = fc.estado; pintarFMover();
   $('fNombre').value = fc.nombre || ''; $('fTel').value = fc.telefono || '';
   $('fTipo').value = fc.tipo_trabajo || ''; if (fc.tipo_trabajo && $('fTipo').value !== fc.tipo_trabajo){ $('fTipo').insertAdjacentHTML('beforeend', `<option>${esc(fc.tipo_trabajo)}</option>`); $('fTipo').value = fc.tipo_trabajo; }
   $('fMedidas').value = fc.medidas || ''; $('fDesc').value = fc.descripcion || ''; $('fDiseno').value = fc.diseno || '';
@@ -1664,6 +1667,41 @@ async function botResponder(id){
   if (btn){ btn.disabled = false; btn.innerHTML = ic('bot') + '<span>Responder ahora con el bot</span>'; }
 }
 
+
+// ── Menú de 3 puntitos de cada tarjeta (y "Mover a" en la ficha y en el chat) ──
+const colorEst = c => c === 'ok' ? 'var(--ok)' : c === 'warn' ? 'var(--warn)' : c === 'bad' ? 'var(--bad)' : c === 'blue' ? 'var(--blue)' : '#888';
+function pintarFMover(){
+  const b = $('fMover'); if (!b || !fc) return; const e = ESTADOS.find(x => x.id === ($('fEstado').value || fc.estado)) || ESTADOS[0];
+  b.classList.toggle('hidden', !fc.id);
+  b.innerHTML = `<span class="dot" style="background:${colorEst(e.c)}"></span>${esc(e.t)}${ic('abajo')}`;
+}
+function menuCard(id, btn, soloMover){
+  const c = clientes.find(x => x.id === id); if (!c) return;
+  const it = (icon, t, fn) => `<button role="menuitem" onclick="cerrarMenuCard();${fn}">${ic(icon)}<span>${t}</span></button>`;
+  $('cardMenu').innerHTML = `<div class="cm-h"><b>${esc(c.nombre || c.telefono || 'Cliente')}</b><small>${esc(c.tipo_trabajo || '')}</small></div>
+    <div class="cm-t">Mover a</div>
+    <div class="cm-est">${ESTADOS.map(e => `<button role="menuitemradio" aria-checked="${e.id === c.estado}" class="${e.id === c.estado ? 'on' : ''}" ${e.id === c.estado ? 'disabled' : ''} onclick="cerrarMenuCard();moverDesdeMenu(${id}, '${e.id}')"><span class="dot" style="background:${colorEst(e.c)}"></span><span>${esc(e.t)}</span>${e.id === c.estado ? ic('check') : ''}</button>`).join('')}</div>
+    ${soloMover ? '' : `<div class="cm-sep"></div>
+    ${it('ficha', 'Abrir ficha', `openFicha(${id})`)}
+    ${c.telefono ? it('chat', 'Ir al chat', `location.hash='#chats/${c.padre_id || id}'`) : ''}
+    ${it('presup', 'Hacer presupuesto', `location.href='/?cliente=${id}'`)}
+    ${it('agenda', 'Agendar visita', `nuevaVisita({cliente_id:${id}})`)}
+    ${it('editar', 'Editar datos', `openDatos(${c.padre_id || id})`)}`}`;
+  const m = $('cardMenu'); m.classList.add('on'); $('cardMenuBg').classList.add('on');
+  if (innerWidth > 820){
+    const r = btn.getBoundingClientRect(), w = 260, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px';
+  } else { m.style.left = m.style.top = ''; }
+}
+function cerrarMenuCard(){ $('cardMenu').classList.remove('on'); $('cardMenuBg').classList.remove('on'); }
+async function moverDesdeMenu(id, estado){
+  await moverEstado(id, estado);
+  if (fc && fc.id === id){ $('fEstado').value = estado; fc.estado = estado; pintarFMover(); }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenuCard(); });
+window.addEventListener('hashchange', cerrarMenuCard);
+window.addEventListener('resize', cerrarMenuCard);
 // ── Menú del cliente (hoja que sube desde abajo, como en las apps de chat) ──
 function pintarChipBot(c){ const e = $('chBot'); if (e && chatId === (c.padre_id || c.id)) e.classList.toggle('hidden', !c.bot_activo); }
 function abrirMenuCli(id){
@@ -1679,6 +1717,7 @@ function abrirMenuCli(id){
     ${tr.length > 1 ? `<h4>Trabajos (${tr.length})</h4><div class="sh-list">${tr.map((t, i) => `<button class="sh-row" onclick="cerrarMenuCli();openFicha(${t.id})"><span>${i + 1}. ${esc(t.tipo_trabajo || t.descripcion || 'Trabajo')}</span><span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span></button>`).join('')}</div>` : ''}
     <h4>Acciones</h4>
     ${act('presup', 'Hacer presupuesto', `location.href='/?cliente=${c.id}'`, 'pri')}
+    ${act('embudo', 'Mover a otra etapa', `cerrarMenuCli();menuCard(${c.id}, this, true)`)}
     ${act('bot', 'Responder ahora con el bot', `botResponder(${c.id})`, '', 'btnBotRun')}
     ${act('editar', 'Datos del cliente', `cerrarMenuCli();openDatos(${c.id})`)}
     ${act('agenda', 'Agendar visita', `cerrarMenuCli();nuevaVisita({cliente_id:${c.id}})`)}

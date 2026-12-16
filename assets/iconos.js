@@ -1,6 +1,8 @@
 // Íconos de Forvik: trazo fino, mismo grosor en todos. Uso: ic('chat') → <svg class="ic">…</svg>
 (function () {
   const P = {
+    abajo: '<path d="M6 9.5l6 6 6-6"/>',
+    dots: '<circle cx="12" cy="5.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="18.5" r="1.3" fill="currentColor"/>',
     grid: '<rect x="4" y="4" width="6.5" height="9" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="5" rx="1.5"/><rect x="13.5" y="12" width="6.5" height="8" rx="1.5"/><rect x="4" y="16" width="6.5" height="4" rx="1.5"/>',
     academia: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.8c0 1.5 2.5 2.7 5.5 2.7s5.5-1.2 5.5-2.7V11M21.5 9v5"/>',
     play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
