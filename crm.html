@@ -1540,25 +1540,36 @@ async function achicarFoto(f){
   return new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 async function adjuntar(files){
-  files = [...(files || [])]; if (!files.length || !chatId) return;
-  const cc = clientes.find(x => x.id === chatId);
+  files = [...(files || [])]; if (!files.length) return;
+  if (!chatId){ toast('Abrí un chat primero'); return; }
+  const cid = chatId, cc = clientes.find(x => x.id === cid);
   if (ventanaCerrada(cc)){ toast('Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp no deja mandar archivos desde el sistema. Mandalo desde WhatsApp o esperá a que te escriba.', 8000); return; }
   const t = $('cText'), caption = t.value.trim();
   if (caption && !t.dataset.tpl) t.value = '';
   for (let i = 0; i < files.length; i++){
     let f = files[i], tipo = tipoWA(f);
-    if (tipo === 'image') f = await achicarFoto(f).catch(() => f);
-    if (f.size > MAX_WA[tipo] * 1e6){ toast(`"${f.name}" pesa ${(f.size / 1e6).toFixed(1)} MB: WhatsApp acepta hasta ${MAX_WA[tipo]} MB para ${tipo === 'image' ? 'fotos' : tipo === 'video' ? 'videos' : tipo === 'audio' ? 'audios' : 'archivos'}.`, 7000); continue; }
-    const limpio = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80);
-    const path = `chat/${chatId}/${Date.now()}-${limpio}`;
-    toast(`Subiendo ${f.name}…`, 15000);
-    const up = await sb.storage.from('fotos').upload(path, f, { contentType: f.type || 'application/octet-stream' });
-    if (up.error){ toast('No se pudo subir: ' + up.error.message, 6000); continue; }
-    const texto = tipo === 'document' ? f.name : (i === 0 && caption ? caption : null);
-    await sendMsg(chatId, texto, null, false, { tipo, media_path: path });
-    if (tipo === 'document' && i === 0 && caption) await sendMsg(chatId, caption);
+    const tmp = { id: 'tmp' + Date.now() + i, cliente_id: cid, sentido: 'out', tipo: 'text', texto: '⏳ Subiendo ' + f.name + '…', estado: 'pendiente', created_at: new Date().toISOString(), autor: (user?.email || '').split('@')[0] };
+    const pintar = () => { if (chatId === cid) renderMsgs(); };
+    chatMsgs.push(tmp); pintar();
+    try {
+      if (tipo === 'image') f = await achicarFoto(f).catch(() => f);
+      if (f.size > MAX_WA[tipo] * 1e6) throw new Error(`pesa ${(f.size / 1e6).toFixed(1)} MB y WhatsApp acepta hasta ${MAX_WA[tipo]} MB para ${tipo === 'image' ? 'fotos' : tipo === 'video' ? 'videos' : tipo === 'audio' ? 'audios' : 'archivos'}`);
+      const limpio = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80) || 'archivo';
+      const path = `chat/${cid}/${Date.now()}-${limpio}`;
+      const up = await sb.storage.from('fotos').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+      if (up.error) throw new Error('no se pudo subir (' + up.error.message + ')');
+      chatMsgs = chatMsgs.filter(m => m.id !== tmp.id);
+      const texto = tipo === 'document' ? f.name : (i === 0 && caption ? caption : null);
+      const ok = await sendMsg(cid, texto, null, false, { tipo, media_path: path });
+      if (ok === null) throw new Error('no se pudo guardar el mensaje');
+      if (tipo === 'document' && i === 0 && caption) await sendMsg(cid, caption);
+    } catch(e){
+      tmp.texto = `⚠ ${f.name}: ${e.message || e}`; tmp.estado = 'error';
+      if (!chatMsgs.includes(tmp)) chatMsgs.push(tmp);
+      toast('⚠ ' + f.name + ': ' + (e.message || e), 9000); console.error('adjuntar', e);
+    }
+    pintar();
   }
-  toast('Enviado ✔', 2000);
 }
 // Guarda el mensaje, pausa el bot para ese cliente y lo manda por WhatsApp (si está conectado)
 async function sendMsg(clienteId, texto, tpl, silent, media){
