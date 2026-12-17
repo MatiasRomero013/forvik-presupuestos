@@ -45,7 +45,7 @@
       ]
     },
     {
-      "source": "/admin",
+      "source": "/(admin|factura)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -84,6 +84,9 @@
     },
     "api/precios-proveedor.js": {
       "maxDuration": 120
+    },
+    "api/facturas.js": {
+      "maxDuration": 60
     }
   }
 }

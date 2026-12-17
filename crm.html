@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261217b">
-<script src="/assets/iconos.js?v=20261217b"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261217c">
+<script src="/assets/iconos.js?v=20261217c"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -540,6 +540,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <button data-g="equipo" onclick="setGrupo('equipo')" class="soloAdmin"><i data-ic="clientes"></i>Equipo</button>
         <button data-g="conexiones" onclick="setGrupo('conexiones')"><i data-ic="refrescar"></i>Conexiones</button>
         <button data-g="taller" onclick="setGrupo('taller')"><i data-ic="trabajos"></i>Mi negocio</button>
+        <button data-g="factura" onclick="setGrupo('factura')" class="soloAdmin"><i data-ic="recibo"></i>Facturación</button>
       </div>
       <div class="set-grid set-uno">
         <div class="panel" data-g="bot">
@@ -600,6 +601,46 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
             <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
           </div>
+          <div class="panel soloAdmin" data-g="factura">
+            <h3>Facturación electrónica con ARCA</h3>
+            <p class="mut" style="font-size:12px;margin-bottom:10px">Se configura una sola vez. Después facturás desde la ficha de cada cliente con el botón <b>Facturar</b>: el sistema elige la letra (A, B o C), pide el CAE a ARCA y arma el PDF con el QR.</p>
+            <div class="fx-paso"><div class="fx-n">1</div><div class="fx-c">
+              <b>Tus datos fiscales</b> <span class="mut" style="font-size:12px">(tal cual figuran en ARCA)</span>
+              <div class="grid2">
+                <div><label class="l">CUIT</label><input id="fxCuit" inputmode="numeric" placeholder="20-12345678-9"></div>
+                <div><label class="l">Razón social / Apellido y nombre</label><input id="fxRazon" placeholder="Como figura en tu constancia"></div>
+                <div><label class="l">Condición frente al IVA</label><select id="fxCond" onchange="fxPintarIva()"><option value="monotributo">Monotributista (Factura C)</option><option value="ri">Responsable inscripto (Factura A y B)</option><option value="exento">Exento (Factura C)</option></select></div>
+                <div><label class="l">Punto de venta (Web Services)</label><input id="fxPv" inputmode="numeric" placeholder="Ej: 3"></div>
+                <div><label class="l">Domicilio comercial</label><input id="fxDom" placeholder="Calle, número, localidad"></div>
+                <div><label class="l">Inicio de actividades</label><input id="fxIni" type="date"></div>
+                <div><label class="l">Ingresos Brutos (n° o "Convenio")</label><input id="fxIibb" placeholder="Si es igual al CUIT, dejalo vacío"></div>
+                <div><label class="l">Qué facturás normalmente</label><select id="fxConc"><option value="3">Productos y servicios (fabricación + colocación)</option><option value="1">Solo productos</option><option value="2">Solo servicios</option></select></div>
+                <div id="fxIvaBox" class="hidden"><label class="l">IVA que cobrás normalmente</label><select id="fxIva"><option value="21">21 %</option><option value="10.5">10,5 %</option></select></div>
+                <div><label class="l">Modo</label><select id="fxAmb"><option value="homologacion">Pruebas (no tiene validez fiscal)</option><option value="produccion">Real (facturas válidas)</option></select></div>
+              </div>
+              <button class="btn pri" style="margin-top:10px" onclick="fxGuardar()">Guardar datos fiscales</button>
+            </div></div>
+            <div class="fx-paso"><div class="fx-n">2</div><div class="fx-c">
+              <b>Certificado digital</b> <span id="fxCertEst" class="chip">sin certificado</span>
+              <p class="mut" style="font-size:12px;margin:6px 0">Es la "llave" para que el sistema pueda facturar con tu CUIT. La clave secreta se genera y queda guardada solo en el servidor.</p>
+              <ol class="fx-ol">
+                <li>Tocá <b>Generar pedido</b>: se descarga un archivo <code>.csr</code>.</li>
+                <li id="fxPasoHomo">Entrá a ARCA con tu clave fiscal → servicio <b>"WSASS – Autogestión Certificados Homologación"</b> (si no lo tenés, agregalo en Administrador de Relaciones). Tocá <b>Nuevo certificado</b>, poné un nombre (ej: <i>sistema</i>), pegá el contenido del <code>.csr</code> y descargá el certificado. Ahí mismo, en <b>Crear autorización a servicio</b>, autorizá <b>wsfe</b>.</li>
+                <li id="fxPasoProd" class="hidden">Entrá a ARCA con tu clave fiscal → <b>Administración de Certificados Digitales</b> → <b>Agregar alias</b> (ej: <i>sistema</i>) → subí el <code>.csr</code> → descargá el certificado. Después, en <b>Administrador de Relaciones de Clave Fiscal</b> → <b>Nueva relación</b> → WebServices → <b>Facturación Electrónica</b> → como representante elegí el alias que creaste.</li>
+                <li>Subí acá el certificado que te dio ARCA (archivo <code>.crt</code> o <code>.pem</code>).</li>
+              </ol>
+              <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" onclick="fxCsr()"><i data-ic="llave"></i>Generar pedido (.csr)</button>
+                <button class="btn" onclick="$('fxCrtIn').click()"><i data-ic="clip"></i>Subir certificado</button>
+                <button class="btn ghost hidden" id="fxQuitar" onclick="fxQuitarCert()">Quitar certificado</button></div>
+              <input type="file" id="fxCrtIn" accept=".crt,.pem,.cer,.txt" class="hidden" onchange="fxSubirCert(this.files[0]); this.value=''">
+            </div></div>
+            <div class="fx-paso"><div class="fx-n">3</div><div class="fx-c">
+              <b>Punto de venta y prueba</b>
+              <p class="mut" style="font-size:12px;margin:6px 0">En ARCA → <b>Administración de puntos de venta y domicilios</b> → agregá uno de tipo <b>Web Services</b> (el de Comprobantes en línea no sirve) y poné ese número arriba. Después probá la conexión.</p>
+              <button class="btn" onclick="fxProbar()" id="fxBtnProbar"><i data-ic="probar"></i>Probar conexión con ARCA</button>
+              <div id="fxPrueba" class="mut" style="font-size:12px;margin-top:8px"></div>
+            </div></div>
+          </div>
           <div class="panel" data-g="taller">
             <h3>Identidad del negocio</h3>
             <p class="mut" style="font-size:12px;margin-bottom:6px">Sale en los presupuestos (PDF), en el menú de la app y el bot se presenta con este nombre.</p>
@@ -651,6 +692,26 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
       </div>
     </section>
   </main>
+  <div class="mmodal" id="fxModal" onclick="if(event.target===this)this.classList.remove('on')">
+    <div class="mbox" style="max-width:520px">
+      <h3 style="display:flex;align-items:center;gap:8px"><i data-ic="recibo"></i>Facturar <span class="chip" id="fxLetra">Factura C</span></h3>
+      <div id="fxModoPrueba" class="setup-warn hidden" style="margin:8px 0">Modo pruebas: la factura no tiene validez fiscal.</div>
+      <label class="l">Cliente (apellido y nombre o razón social)</label><input id="fmNombre">
+      <div class="grid2">
+        <div><label class="l">Condición frente al IVA del cliente</label><select id="fmCond" onchange="fxPrevia()"><option value="cf">Consumidor final</option><option value="monotributo">Monotributista</option><option value="ri">Responsable inscripto</option><option value="exento">Exento</option></select></div>
+        <div><label class="l">Documento</label><div class="row" style="gap:6px"><select id="fmDocT" style="flex:0 0 112px" onchange="fxPrevia()"><option value="cf">Sin dato</option><option value="dni">DNI</option><option value="cuit">CUIT</option></select><input id="fmDoc" inputmode="numeric" placeholder="Número"></div></div>
+      </div>
+      <label class="l">Domicilio del cliente (opcional)</label><input id="fmDom">
+      <label class="l">Descripción</label><input id="fmDesc" placeholder="Ej: Fabricación y colocación de techo metálico">
+      <div class="grid2">
+        <div><label class="l">Importe total $</label><input id="fmTotal" inputmode="decimal" oninput="fxPrevia()"></div>
+        <div><label class="l">Concepto</label><select id="fmConc"><option value="3">Productos y servicios</option><option value="1">Productos</option><option value="2">Servicios</option></select></div>
+        <div id="fmIvaBox" class="hidden"><label class="l">IVA</label><select id="fmIva" onchange="fxPrevia()"><option value="21">21 %</option><option value="10.5">10,5 %</option></select></div>
+      </div>
+      <div id="fxDetalle" class="mut" style="font-size:12px;margin-top:10px"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" onclick="$('fxModal').classList.remove('on')">Cancelar</button><button class="btn pri" id="fmBtn" onclick="fxEmitir()">Emitir factura</button></div>
+    </div>
+  </div>
   <div class="cm-bg" id="cardMenuBg" onclick="cerrarMenuCard()"></div>
   <div class="card-menu" id="cardMenu" role="menu"></div>
   <div class="sh-bg" id="cliSheetBg" onclick="cerrarMenuCli()"></div>
@@ -937,6 +998,7 @@ async function startApp(){
   subscribe();
   route();
   cargarAcademia();
+  cargarFacturacion();
 }
 
 async function loadAll(){
@@ -1533,6 +1595,100 @@ async function enviar(){
 }
 
 
+
+// ── Facturación electrónica (ARCA) ──
+let fxCfg = {};
+async function apiFx(body){
+  const { data: s } = await sb.auth.getSession();
+  const r = await fetch('/api/facturas', { method: body ? 'POST' : 'GET', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + (s.session?.access_token || '') }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ error: 'Error ' + r.status })); if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.j = j; e.status = r.status; throw e; } return j;
+}
+async function cargarFacturacion(){
+  try { const j = await apiFx(); fxCfg = j.config || {}; fxPintar(j); } catch(e){ fxCfg = {}; }
+}
+function fxPintar(j){
+  const c = fxCfg, v = (id, x) => { if ($(id)) $(id).value = x ?? ''; };
+  v('fxCuit', c.cuit ? c.cuit.replace(/^(\d{2})(\d{8})(\d)$/, '$1-$2-$3') : ''); v('fxRazon', c.razon); v('fxCond', c.condicion || 'monotributo'); v('fxPv', c.pto_vta || '');
+  v('fxDom', c.domicilio); v('fxIni', c.inicio); v('fxIibb', c.iibb); v('fxConc', c.concepto || 3); v('fxIva', c.alicuota || 21); v('fxAmb', c.ambiente || 'homologacion');
+  fxPintarIva();
+  const prod = c.ambiente === 'produccion'; $('fxPasoHomo').classList.toggle('hidden', prod); $('fxPasoProd').classList.toggle('hidden', !prod);
+  const e = $('fxCertEst');
+  if (j?.cert){ const d = Math.round((new Date(j.cert.vence) - Date.now()) / 864e5); e.className = 'chip ' + (d < 30 ? 'warn' : 'ok'); e.textContent = `cargado · vence en ${d} días`; $('fxQuitar').classList.remove('hidden'); }
+  else { e.className = 'chip' + (j?.csrPendiente ? ' warn' : ''); e.textContent = j?.csrPendiente ? 'pedido generado: falta subir el certificado' : 'sin certificado'; $('fxQuitar').classList.add('hidden'); }
+}
+function fxPintarIva(){ $('fxIvaBox').classList.toggle('hidden', $('fxCond').value !== 'ri'); }
+async function fxGuardar(){
+  const config = { cuit: $('fxCuit').value, razon: $('fxRazon').value, condicion: $('fxCond').value, pto_vta: $('fxPv').value, domicilio: $('fxDom').value, inicio: $('fxIni').value, iibb: $('fxIibb').value, concepto: $('fxConc').value, alicuota: $('fxIva').value, ambiente: $('fxAmb').value };
+  if (config.ambiente === 'produccion' && fxCfg.ambiente !== 'produccion' && !confirm('¿Pasar a modo REAL? Las facturas que emitas van a tener validez fiscal. El certificado de pruebas no sirve: vas a tener que generar y subir uno de producción.')) return;
+  try { const j = await apiFx({ accion:'config', config }); fxCfg = j.config; toast('Datos fiscales guardados ✔'); cargarFacturacion(); } catch(e){ toast(e.message, 6000); }
+}
+async function fxCsr(){
+  if (!fxCfg.cuit){ toast('Primero guardá tu CUIT y tus datos fiscales'); return; }
+  try {
+    toast('Generando…', 8000);
+    const j = await apiFx({ accion:'csr', alias:'sistema' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j.csr], { type:'application/pkcs10' })); a.download = `pedido-certificado-${fxCfg.cuit}.csr`; a.click();
+    try { await navigator.clipboard.writeText(j.csr); } catch {}
+    toast('Pedido descargado ✔ (también quedó copiado para pegar en ARCA)', 6000); cargarFacturacion();
+  } catch(e){ toast(e.message, 6000); }
+}
+async function fxSubirCert(f){
+  if (!f) return;
+  try { const pem = await f.text(); await apiFx({ accion:'certificado', pem }); toast('Certificado cargado ✔ Ahora probá la conexión', 5000); cargarFacturacion(); }
+  catch(e){ toast(e.message, 8000); }
+}
+async function fxQuitarCert(){ if (!confirm('¿Quitar el certificado? No vas a poder facturar hasta subir otro.')) return; try { await apiFx({ accion:'quitar_certificado' }); cargarFacturacion(); } catch(e){ toast(e.message); } }
+async function fxProbar(){
+  const b = $('fxBtnProbar'), out = $('fxPrueba'); b.disabled = true; out.textContent = 'Conectando con ARCA…';
+  try {
+    const j = await apiFx({ accion:'probar' });
+    const pv = j.puntos || [];
+    out.innerHTML = `<span class="pos">Conexión OK ✔</span> (${j.ambiente === 'produccion' ? 'modo real' : 'modo pruebas'})<br>`
+      + (pv.length ? `Puntos de venta Web Services habilitados: <b>${pv.join(', ')}</b>` : '<span style="color:var(--warn)">No hay puntos de venta Web Services. Creá uno en ARCA.</span>')
+      + (fxCfg.pto_vta && pv.length && !pv.includes(+fxCfg.pto_vta) ? `<br><span style="color:var(--warn)">El punto de venta ${fxCfg.pto_vta} no figura entre los habilitados.</span>` : '')
+      + (j.ultimo ? `<br>Última Factura ${j.ultimo.letra} emitida en el punto ${fxCfg.pto_vta}: n° ${j.ultimo.numero}` : '')
+      + (j.avisos?.length ? `<br><span style="color:var(--warn)">${esc(j.avisos.join(' · '))}</span>` : '');
+  } catch(e){ out.innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+  b.disabled = false;
+}
+function fxLetraDe(cond){ return fxCfg.condicion !== 'ri' ? 'C' : (['ri', 'monotributo'].includes(cond) ? 'A' : 'B'); }
+function fxAbrir(){
+  if (!fc?.id) return;
+  if (!fxCfg.cuit || !fxCfg.pto_vta){ toast('Primero configurá la facturación en Bot y ajustes → Facturación', 5000); return; }
+  $('fmNombre').value = fc.nombre || ''; $('fmDom').value = fc.direccion || ''; $('fmDesc').value = fc.tipo_trabajo || '';
+  $('fmCond').value = 'cf'; $('fmDocT').value = 'cf'; $('fmDoc').value = '';
+  $('fmTotal').value = fc.monto_cerrado || fc.monto_presupuesto || ''; $('fmConc').value = fxCfg.concepto || 3; $('fmIva').value = fxCfg.alicuota || 21;
+  $('fmIvaBox').classList.toggle('hidden', fxCfg.condicion !== 'ri'); $('fxModoPrueba').classList.toggle('hidden', fxCfg.ambiente === 'produccion');
+  fxPrevia(); $('fxModal').classList.add('on');
+}
+function fxPrevia(){
+  const L_ = fxLetraDe($('fmCond').value), t = parseNum($('fmTotal').value), a = +$('fmIva').value || 21;
+  if (['ri', 'monotributo'].includes($('fmCond').value) && $('fmDocT').value !== 'cuit') $('fmDocT').value = 'cuit';
+  $('fxLetra').textContent = 'Factura ' + L_;
+  const neto = t / (1 + a / 100);
+  $('fxDetalle').innerHTML = !t ? '' : L_ === 'A' ? `Neto ${fmt0(neto)} + IVA ${String(a).replace('.', ',')}% ${fmt0(t - neto)} = <b>${fmt0(t)}</b>`
+    : L_ === 'B' ? `Total <b>${fmt0(t)}</b> (IVA contenido ${fmt0(t - neto)}, se muestra por la Ley de Transparencia Fiscal)` : `Total <b>${fmt0(t)}</b>`;
+}
+async function fxEmitir(forzar){
+  const total = parseNum($('fmTotal').value), L_ = fxLetraDe($('fmCond').value);
+  if (!(total > 0)){ toast('Poné el importe'); return; }
+  if ($('fmDocT').value !== 'cf' && !$('fmDoc').value.trim()){ toast('Poné el número de documento o elegí "Sin dato"'); return; }
+  if (!forzar && !confirm(`¿Emitir Factura ${L_} por ${fmt0(total)} a ${$('fmNombre').value || 'consumidor final'}?${fxCfg.ambiente === 'produccion' ? '\n\nEs una factura REAL: no se puede borrar, solo anular con nota de crédito.' : ''}`)) return;
+  const b = $('fmBtn'); b.disabled = true; b.textContent = 'Pidiendo CAE a ARCA…';
+  try {
+    const j = await apiFx({ accion:'emitir', forzar: !!forzar, cliente_id: fc.id, total, concepto: +$('fmConc').value, alicuota: +$('fmIva').value, descripcion: $('fmDesc').value,
+      receptor: { nombre: $('fmNombre').value, cond: $('fmCond').value, docTipo: $('fmDocT').value, docNro: $('fmDoc').value, domicilio: $('fmDom').value } });
+    $('fxModal').classList.remove('on');
+    if (j.aviso) alert(j.aviso);
+    toast(`Factura ${j.factura.letra} emitida ✔ CAE ${j.factura.cae}`, 6000);
+    renderDocs();
+    if (j.factura.id) location.href = '/factura?id=' + j.factura.id;
+  } catch(e){
+    if (e.j?.duplicada && confirm(e.message + '. ¿Emitir otra igual de todos modos?')) { b.disabled = false; b.textContent = 'Emitir factura'; return fxEmitir(true); }
+    toast(e.message, 10000);
+  }
+  b.disabled = false; b.textContent = 'Emitir factura';
+}
 // ── Presupuesto y archivos del cliente (planos, listas, PDF, lo que sea) ──
 const DOC_DIR = id => `clientes/${id}/docs`;
 const nombreDoc = n => String(n).replace(/^\d{10,}-/, '').replace(/_/g, ' ');
@@ -1544,18 +1700,23 @@ async function renderDocs(){
   const id = fc.id; box.innerHTML = '<div class="mut" style="font-size:12px">Cargando…</div>';
   const nombre = (fc.nombre || '').trim().replace(/[,()*%]/g, ' ');
   const filtro = `id.eq.${Number(fc.presupuesto_id) || 0}` + (nombre.length > 2 ? `,data->>cliente.ilike.${nombre}` : '');
-  const [pres, arch, chat] = await Promise.all([
+  const [pres, arch, chat, facs] = await Promise.all([
     sb.from('presupuestos').select('id, created_at, cliente:data->>cliente, trabajo:data->>nombreTrabajo, numero:data->>numero, mats:data->mats, mano:data->>manoObra').or(filtro).order('created_at', { ascending:false }).limit(10),
     sb.storage.from('fotos').list(DOC_DIR(id), { limit: 100, sortBy: { column: 'created_at', order: 'desc' } }),
     sb.from('mensajes').select('id, texto, media_path, sentido, created_at').eq('cliente_id', fc.padre_id || id).eq('tipo', 'document').not('media_path', 'is', null).order('created_at', { ascending:false }).limit(20),
+    sb.from('facturas').select('id, letra, pto_vta, numero, fecha, total, ambiente, pdf_path').eq('cliente_id', id).order('id', { ascending:false }).limit(20),
   ]);
   if (!fc || fc.id !== id) return;
-  const ps = pres.data || [], fs = (arch.data || []).filter(f => f.name && !f.name.startsWith('.') && f.id), cs = chat.data || [];
+  const ps = pres.data || [], cs = chat.data || [], fa = facs.data || [];
+  const pdfFact = new Set(fa.map(f => (f.pdf_path || '').split('/').pop()));
+  const fs = (arch.data || []).filter(f => f.name && !f.name.startsWith('.') && f.id && !pdfFact.has(f.name));
   const btnWa = path => fc.telefono ? `<button class="btn sm ghost" title="Mandar por WhatsApp" onclick="mandarDoc('${esc(path)}')">${ic('whatsapp')}</button>` : '';
   const btnVer = path => `<button class="btn sm ghost" title="Ver o descargar" onclick="verDoc('${esc(path)}')">${ic('ojo')}</button>`;
   box.innerHTML =
     (ps.length ? ps.map(p => `<div class="doc-row pres${p.id === fc.presupuesto_id ? ' on' : ''}"><span class="doc-ic">${ic('recibo')}</span><span class="doc-t"><b>${esc(p.trabajo || p.numero || 'Presupuesto')}${p.numero && p.trabajo ? ' · ' + esc(p.numero) : ''}</b><small>${fecha(p.created_at)} · ${fmt0(totalPres(p))}${p.id === fc.presupuesto_id ? ' · vinculado' : ''}</small></span><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a></div>`).join('')
       : `<div class="doc-row vacio"><span class="doc-ic">${ic('recibo')}</span><span class="doc-t"><b>Sin presupuesto todavía</b><small>Cuando lo guardes desde Presupuestar aparece acá.</small></span><a class="btn sm pri" href="/?cliente=${id}">${ic('presup')}Hacer</a></div>`)
+    + fa.map(f => `<div class="doc-row fact"><span class="doc-ic">${ic('recibo')}</span><span class="doc-t"><b>Factura ${esc(f.letra)} ${String(f.pto_vta).padStart(5, '0')}-${String(f.numero).padStart(8, '0')}${f.ambiente !== 'produccion' ? ' <span class="chip warn">prueba</span>' : ''}</b><small>${fecha(f.fecha + 'T12:00:00')} · ${fmt0(f.total)}</small></span><a class="btn sm ghost" title="Ver factura" href="/factura?id=${f.id}">${ic('ojo')}</a>${f.pdf_path ? btnWa(f.pdf_path) : ''}</div>`).join('')
+    + (fxCfg.cuit ? `<button class="btn doc-add fx-btn" onclick="fxAbrir()">${ic('recibo')}Facturar</button>` : '')
     + fs.map(f => { const path = `${DOC_DIR(id)}/${f.name}`; return `<div class="doc-row"><span class="doc-ic">${icDoc(f.name)}</span><span class="doc-t"><b>${esc(nombreDoc(f.name))}</b><small>${f.created_at ? fecha(f.created_at) + ' · ' : ''}${pesoDoc(f.metadata?.size || 0)}</small></span>${btnVer(path)}${btnWa(path)}<button class="btn sm ghost" title="Borrar" onclick="borrarDoc('${esc(path)}')">${ic('borrar')}</button></div>`; }).join('')
     + (cs.length ? `<div class="doc-sub">Del chat de WhatsApp</div>` + cs.map(m => `<div class="doc-row"><span class="doc-ic">${icDoc(m.texto || m.media_path)}</span><span class="doc-t"><b>${esc(m.texto || 'Documento')}</b><small>${fecha(m.created_at)} · ${m.sentido === 'in' ? 'lo mandó el cliente' : 'enviado'}</small></span>${btnVer(m.media_path)}</div>`).join('') : '')
     + `<button class="btn doc-add" onclick="$('fDocIn').click()">${ic('clip')}Subir plano, lista de materiales o archivo</button>`;

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15171a">
+<link rel="icon" href="/assets/logo.png">
+<title>Factura</title>
+<script defer src="/assets/vendor/supabase-2.120.1.js"></script>
+<script defer src="/assets/vendor/qrcode-generator-1.4.4.js"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261217c">
+<script src="/assets/iconos.js?v=20261217c"></script>
+<style>
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{ font-family:'Poppins',system-ui,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; }
+.bar{ position:sticky; top:0; z-index:5; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:calc(10px + env(safe-area-inset-top)) 16px 10px; background:var(--panel); border-bottom:1px solid var(--line); }
+.bar b{ flex:1; font-weight:600; font-size:14px; min-width:140px; }
+.btn{ display:inline-flex; align-items:center; gap:7px; font:inherit; font-size:13px; font-weight:500; color:var(--txt); background:var(--card); border:1px solid var(--line2); border-radius:10px; padding:8px 13px; cursor:pointer; text-decoration:none; }
+.btn.pri{ background:var(--acc); border-color:var(--acc); color:var(--acc-ink); font-weight:600; }
+.btn .ic{ width:16px; height:16px; }
+.ic{ fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.msg{ padding:40px 16px; text-align:center; color:var(--mut); }
+.zona{ padding:18px 10px 40px; display:flex; justify-content:center; overflow-x:auto; }
+#estado{ font-size:12px; color:var(--mut); }
+/* ── Hoja A4 (siempre blanca, para imprimir y PDF) ── */
+.hoja{ width:794px; min-height:1123px; background:#fff; color:#111; font-family:Arial, Helvetica, sans-serif; font-size:12px; padding:34px 38px; position:relative; flex:0 0 auto; box-shadow:0 10px 40px rgba(0,0,0,.4); }
+.h-orig{ text-align:center; font-weight:700; letter-spacing:2px; font-size:12px; border:1px solid #111; padding:4px; }
+.h-cab{ display:grid; grid-template-columns:1fr 80px 1fr; border:1px solid #111; border-top:0; }
+.h-cab > div{ padding:12px 14px; }
+.h-emi .razon{ font-size:20px; font-weight:700; margin:6px 0 6px; }
+.h-emi img{ max-height:56px; max-width:180px; display:block; }
+.h-letra{ border-left:1px solid #111; border-right:1px solid #111; display:flex; flex-direction:column; align-items:center; padding:6px 0 !important; }
+.h-letra b{ font-size:40px; line-height:1; border:1px solid #111; width:58px; text-align:center; padding:4px 0; }
+.h-letra small{ font-size:9px; margin-top:4px; }
+.h-dat h2{ font-size:20px; font-weight:700; margin-bottom:6px; }
+.l1{ margin:2px 0; } .l1 span{ font-weight:700; }
+.h-rec{ border:1px solid #111; border-top:0; padding:10px 14px; display:grid; grid-template-columns:1.3fr 1fr; gap:4px 18px; }
+.h-per{ border:1px solid #111; border-top:0; padding:6px 14px; display:flex; gap:26px; font-size:11px; }
+table.det{ width:100%; border-collapse:collapse; margin-top:14px; }
+table.det th{ background:#e9e9e9; border:1px solid #111; font-size:11px; padding:6px; text-align:left; }
+table.det td{ border-left:1px solid #111; border-right:1px solid #111; padding:8px 6px; vertical-align:top; }
+table.det tr:last-child td{ border-bottom:1px solid #111; }
+.num{ text-align:right; white-space:nowrap; }
+.tot{ margin-top:14px; margin-left:auto; width:330px; border:1px solid #111; }
+.tot div{ display:flex; justify-content:space-between; padding:5px 10px; }
+.tot .grande{ font-size:15px; font-weight:700; border-top:1px solid #111; }
+.transp{ margin-top:12px; border:1px solid #111; padding:8px 10px; font-size:11px; }
+.transp b{ display:block; margin-bottom:3px; }
+.pie{ position:absolute; left:38px; right:38px; bottom:34px; display:flex; gap:16px; align-items:center; border-top:1px solid #111; padding-top:12px; }
+.pie .qr{ width:110px; height:110px; flex:0 0 110px; }
+.pie .qr svg, .pie .qr img{ width:110px; height:110px; }
+.pie .cae{ margin-left:auto; text-align:right; font-size:12px; }
+.pie .cae b{ font-size:13px; }
+.pie .arca{ font-size:11px; }
+.pie .arca b{ font-size:14px; display:block; font-style:italic; }
+.marca-agua{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.marca-agua span{ transform:rotate(-30deg); font-size:64px; font-weight:800; color:rgba(220,0,0,.13); letter-spacing:4px; text-align:center; line-height:1.1; }
+@media print{ .bar{ display:none; } body{ background:#fff; } .zona{ padding:0; } .hoja{ box-shadow:none; } @page{ size:A4; margin:0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="btn" href="/crm" id="bVolver"><i data-ic="atras"></i>Volver</a>
+  <b id="tit">Factura</b>
+  <span id="estado"></span>
+  <button class="btn" onclick="window.print()"><i data-ic="imprimir"></i>Imprimir</button>
+  <button class="btn pri" id="bPdf" onclick="descargar()"><i data-ic="pdf"></i>Descargar PDF</button>
+</div>
+<div id="msg" class="msg">Cargando…</div>
+<div class="zona"><div class="hoja" id="hoja" style="display:none"></div></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$ ' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fechaAR = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric' }) : '';
+const COND = { monotributo:'Responsable Monotributo', ri:'IVA Responsable Inscripto', exento:'IVA Sujeto Exento', cf:'Consumidor Final', no_categorizado:'Sujeto No Categorizado', exterior:'Cliente del Exterior', no_alcanzado:'IVA No Alcanzado' };
+const DOCN = { 80:'CUIT', 86:'CUIL', 96:'DNI', 99:'' };
+const CONCEPTO = { 1:'Productos', 2:'Servicios', 3:'Productos y Servicios' };
+const pad = (n, l) => String(n).padStart(l, '0');
+const fmtCuit = c => { c = String(c || '').replace(/\D/g, ''); return c.length === 11 ? `${c.slice(0,2)}-${c.slice(2,10)}-${c.slice(10)}` : c; };
+let sb, F, nombreArchivo = 'Factura.pdf';
+
+function cargarJS(src){ return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
+
+async function init(){
+  sb = supabase.createClient('https://jgnuriuppcejiwpgdpib.supabase.co', 'sb_publishable_VCYV5tMANEI7JUm-grFRzA_Qnd12EH_');
+  const { data: s } = await sb.auth.getSession(); if (!s.session){ location.replace('/crm'); return; }
+  const id = +new URLSearchParams(location.search).get('id');
+  const [{ data: f, error }, { data: cfg }] = await Promise.all([
+    sb.from('facturas').select('*').eq('id', id).maybeSingle(),
+    sb.from('config').select('data').eq('id', 1).maybeSingle(),
+  ]);
+  if (error || !f){ $('msg').textContent = error ? 'No se pudo cargar la factura: ' + error.message : 'No encontré esa factura.'; return; }
+  F = f; const neg = cfg?.data || {}, e = f.emisor || {};
+  if (f.cliente_id) $('bVolver').href = '/crm#embudo';
+  const nro = `${pad(f.pto_vta, 5)}-${pad(f.numero, 8)}`;
+  nombreArchivo = `Factura_${f.letra}_${nro}.pdf`;
+  $('tit').textContent = `Factura ${f.letra} ${nro}`; document.title = `Factura ${f.letra} ${nro}`;
+  const qr = qrcode(0, 'M'); qr.addData(f.qr); qr.make();
+  const transp = f.letra === 'B' ? `<div class="transp"><b>Régimen de Transparencia Fiscal al Consumidor (Ley 27.743)</b>IVA Contenido: ${money(f.iva)}</div>` : '';
+  const filas = f.letra === 'A'
+    ? `<div><span>Importe neto gravado</span><span>${money(f.neto)}</span></div><div><span>IVA ${Number(f.alicuota || 21).toString().replace('.', ',')}%</span><span>${money(f.iva)}</span></div>`
+    : `<div><span>Subtotal</span><span>${money(f.total)}</span></div>`;
+  $('hoja').innerHTML = `
+    ${f.ambiente !== 'produccion' ? '<div class="marca-agua"><span>PRUEBA<br>SIN VALIDEZ FISCAL</span></div>' : ''}
+    <div class="h-orig">ORIGINAL</div>
+    <div class="h-cab">
+      <div class="h-emi">${neg.logo ? `<img src="${esc(neg.logo)}" alt="">` : ''}<div class="razon">${esc(e.razon || neg.nombre || '')}</div>
+        <div class="l1"><span>Razón social:</span> ${esc(e.razon || '')}</div>
+        <div class="l1"><span>Domicilio comercial:</span> ${esc(e.domicilio || '')}</div>
+        <div class="l1"><span>Condición frente al IVA:</span> ${esc(COND[e.condicion] || '')}</div></div>
+      <div class="h-letra"><b>${esc(f.letra)}</b><small>COD. ${pad(f.tipo, 3)}</small></div>
+      <div class="h-dat"><h2>FACTURA</h2>
+        <div class="l1"><span>Punto de venta:</span> ${pad(f.pto_vta, 5)} &nbsp; <span>Comp. nro:</span> ${pad(f.numero, 8)}</div>
+        <div class="l1"><span>Fecha de emisión:</span> ${fechaAR(f.fecha)}</div>
+        <div class="l1"><span>CUIT:</span> ${fmtCuit(e.cuit)}</div>
+        <div class="l1"><span>Ingresos Brutos:</span> ${esc(e.iibb || fmtCuit(e.cuit))}</div>
+        <div class="l1"><span>Inicio de actividades:</span> ${fechaAR(e.inicio)}</div></div>
+    </div>
+    ${f.concepto && f.concepto !== 1 ? `<div class="h-per"><span><b>Período facturado desde:</b> ${fechaAR(f.fecha)}</span><span><b>Hasta:</b> ${fechaAR(f.fecha)}</span><span><b>Vto. para el pago:</b> ${fechaAR(f.fecha)}</span></div>` : ''}
+    <div class="h-rec">
+      <div class="l1"><span>${DOCN[f.doc_tipo] || 'Doc.'}:</span> ${f.doc_tipo === 99 ? '—' : esc(f.doc_tipo === 80 ? fmtCuit(f.doc_nro) : f.doc_nro)}</div>
+      <div class="l1"><span>Apellido y nombre / Razón social:</span> ${esc(f.receptor_nombre || '')}</div>
+      <div class="l1"><span>Condición frente al IVA:</span> ${esc(COND[f.receptor_cond] || 'Consumidor Final')}</div>
+      <div class="l1"><span>Domicilio:</span> ${esc(f.receptor_domicilio || '')}</div>
+      <div class="l1"><span>Condición de venta:</span> Contado</div>
+      <div class="l1"><span>Concepto:</span> ${CONCEPTO[f.concepto] || ''}</div>
+    </div>
+    <table class="det"><thead><tr><th>Descripción</th><th class="num" style="width:70px">Cantidad</th><th class="num" style="width:130px">Precio unit.</th><th class="num" style="width:130px">Subtotal</th></tr></thead>
+      <tbody><tr style="height:420px"><td>${esc(f.descripcion || 'Trabajo de herrería')}</td><td class="num">1,00</td><td class="num">${money(f.letra === 'A' ? f.neto : f.total)}</td><td class="num">${money(f.letra === 'A' ? f.neto : f.total)}</td></tr></tbody></table>
+    <div class="tot">${filas}<div class="grande"><span>Importe total</span><span>${money(f.total)}</span></div></div>
+    ${transp}
+    <div class="pie"><div class="qr">${qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true })}</div>
+      <div class="arca"><b>ARCA</b>Comprobante autorizado<br><span style="font-size:10px">Esta factura se puede verificar escaneando el código QR</span></div>
+      <div class="cae"><div><b>CAE N°:</b> ${esc(f.cae)}</div><div><b>Fecha de vto. de CAE:</b> ${fechaAR(f.cae_vto)}</div></div></div>`;
+  $('msg').style.display = 'none'; $('hoja').style.display = '';
+  if (!F.pdf_path && F.cliente_id) guardarEnFicha();
+  else if (F.pdf_path) $('estado').textContent = 'Guardada en la ficha del cliente ✔';
+}
+async function hacerPDF(){
+  await Promise.all([window.html2canvas || cargarJS('/assets/vendor/html2canvas-1.4.1.min.js'), window.jspdf || cargarJS('/assets/vendor/jspdf-2.5.1.umd.min.js')]);
+  const canvas = await html2canvas($('hoja'), { scale: 2, backgroundColor: '#ffffff', width: 794, height: 1123, logging: false });
+  const pdf = new window.jspdf.jsPDF({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+  return pdf;
+}
+async function guardarEnFicha(){
+  try {
+    $('estado').textContent = 'Guardando en la ficha del cliente…';
+    const pdf = await hacerPDF();
+    const path = `clientes/${F.cliente_id}/docs/${Date.now()}-${nombreArchivo}`;
+    const up = await sb.storage.from('fotos').upload(path, pdf.output('blob'), { contentType: 'application/pdf' });
+    if (up.error) throw up.error;
+    await sb.from('facturas').update({ pdf_path: path }).eq('id', F.id);
+    F.pdf_path = path; $('estado').textContent = 'Guardada en la ficha del cliente ✔';
+  } catch(e){ $('estado').textContent = 'No se pudo guardar el PDF en la ficha (' + (e.message || e) + ')'; }
+}
+async function descargar(){
+  const b = $('bPdf'); b.disabled = true;
+  try { (await hacerPDF()).save(nombreArchivo); } catch(e){ alert('No se pudo generar el PDF: ' + e.message); }
+  b.disabled = false;
+}
+document.addEventListener('DOMContentLoaded', () => { const w = () => window.supabase && window.qrcode ? init() : setTimeout(w, 50); w(); });
+</script>
+</body>
+</html>
