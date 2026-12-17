@@ -300,8 +300,8 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css?v=20261217a">
-<script src="/assets/iconos.js?v=20261217a"></script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261217b">
+<script src="/assets/iconos.js?v=20261217b"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro'){ document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').setAttribute('content', '#ffffff'); } else document.querySelector('meta[name=theme-color]').setAttribute('content', '#1d2024'); } catch(e) {}</script>
 </head>
 <body>
@@ -311,9 +311,9 @@ button{ font-family:'Poppins',sans-serif; }
   <div class="pm-box">
     <h3>¿Qué querés incluir en el PDF?</h3>
     <p id="pdfModalSub">El archivo se descarga en tu computadora</p>
-    <button class="btn-po" onclick="generarPDF('ambos')"><span class="po-icon">📄</span> Presupuesto + Lista de materiales</button>
-    <button class="btn-po" onclick="generarPDF('presupuesto')"><span class="po-icon">🧾</span> Solo Presupuesto</button>
-    <button class="btn-po" onclick="generarPDF('materiales')"><span class="po-icon">📦</span> Solo Lista de Materiales</button>
+    <button class="btn-po" onclick="generarPDF('ambos')"><span class="po-icon"><i data-ic="pdf"></i></span> Presupuesto + Lista de materiales</button>
+    <button class="btn-po" onclick="generarPDF('presupuesto')"><span class="po-icon"><i data-ic="recibo"></i></span> Solo Presupuesto</button>
+    <button class="btn-po" onclick="generarPDF('materiales')"><span class="po-icon"><i data-ic="caja"></i></span> Solo Lista de Materiales</button>
     <button class="btn-po-cancel" onclick="closeModal('printModal')">Cancelar</button>
   </div>
 </div>
@@ -323,7 +323,7 @@ button{ font-family:'Poppins',sans-serif; }
   <div class="pm-box sheet-box">
     <h3>Presupuestos guardados</h3>
     <p><b>Abrir</b> = seguir editando ese presupuesto. <b>Usar de base</b> = copia con los mismos materiales y precios, para un cliente nuevo.</p>
-    <input id="gmSearch" type="search" placeholder="🔎 Buscar por cliente, trabajo o N°..." oninput="renderGuardModal()">
+    <input id="gmSearch" type="search" placeholder="Buscar por cliente, trabajo o N°..." oninput="renderGuardModal()">
     <div id="gmList" style="margin-top:10px;max-height:55vh;overflow-y:auto"></div>
     <div class="row-btns"><button class="btn-sm" onclick="closeModal('guardModal')">Cerrar</button></div>
   </div>
@@ -335,8 +335,8 @@ button{ font-family:'Poppins',sans-serif; }
     <h3>Importar materiales de Google Sheet</h3>
     <p>Usá siempre la misma plantilla: columnas <b>Material | Cantidad | Precio unitario</b>. Si ponés una fila <b>"Mano de obra"</b>, se carga sola. Los <b>datos del presupuesto</b> (N°, cliente, teléfono, trabajo, fecha) también se completan solos.</p>
     <div class="tabs">
-      <button id="impTabLink" class="on" onclick="impTab('link')">🔗 Desde el link</button>
-      <button id="impTabPaste" onclick="impTab('paste')">📋 Pegar filas</button>
+      <button id="impTabLink" class="on" onclick="impTab('link')"><i data-ic="link"></i>Desde el link</button>
+      <button id="impTabPaste" onclick="impTab('paste')"><i data-ic="pegar"></i>Pegar filas</button>
     </div>
     <div id="impLink">
       <ol>
@@ -385,7 +385,7 @@ button{ font-family:'Poppins',sans-serif; }
     <div class="ai-sub" id="crmInfo" style="color:#9fb6cc;white-space:pre-wrap"></div>
     <div id="crmFotos" style="display:flex;gap:6px;overflow-x:auto;margin-top:6px"></div>
     <div class="row-btns">
-      <button class="btn-sm" onclick="marcarEnviado()">✔ Marcar presupuesto enviado</button>
+      <button class="btn-sm" onclick="marcarEnviado()"><i data-ic="check"></i>Marcar presupuesto enviado</button>
       <a class="btn-sm" id="crmLink" href="/crm" style="text-decoration:none;text-align:center">Ver ficha ↗</a>
     </div>
   </div>
@@ -404,7 +404,7 @@ button{ font-family:'Poppins',sans-serif; }
     <div id="aiPhotoInfo" class="ai-sub" style="display:none;margin-top:6px"></div>
     <div class="row-btns">
       <button class="btn-sm" onclick="openSheetModal()">Importar desde Google Sheet</button>
-      <button class="btn-sm" id="btnMiSheet" onclick="traerMiSheet()" style="display:none">🔄 Traer de mi Sheet</button>
+      <button class="btn-sm" id="btnMiSheet" onclick="traerMiSheet()" style="display:none"><i data-ic="refrescar"></i>Traer de mi Sheet</button>
     </div>
     <div id="aiResult" class="ai-result"></div>
   </div>
@@ -443,7 +443,7 @@ button{ font-family:'Poppins',sans-serif; }
   <div id="matRows"></div>
   <datalist id="catalogo"></datalist>
   <button class="btn-add" onclick="addMat(true)">+ Agregar material</button>
-  <button class="btn-add" id="btnActPrecios" style="display:none;border-style:solid;border-color:#2f4a39;color:#a8d5b5" onclick="actualizarPrecios()">🔄 Actualizar precios con la lista</button>
+  <button class="btn-add" id="btnActPrecios" style="display:none;border-style:solid" onclick="actualizarPrecios()"><i data-ic="refrescar"></i> Actualizar precios con la lista</button>
   <div class="mat-sum"><span id="matCount">0 materiales</span><span>Total: <b id="matTotalEd">$0</b></span></div>
 
   <h3>Precios</h3>
@@ -462,7 +462,7 @@ button{ font-family:'Poppins',sans-serif; }
 
   <h3>Boceto / Plano</h3>
   <div class="img-upload-area" onclick="document.getElementById('sketchInput').click()">
-    📐 Tocá para cargar la imagen del boceto
+    <i data-ic="plano"></i> Tocá para cargar la imagen del boceto
     <img id="sketchPreviewThumb" src="" alt="">
   </div>
   <input id="sketchInput" type="file" accept="image/*" style="display:none" onchange="loadSketch(event)">
@@ -502,7 +502,7 @@ button{ font-family:'Poppins',sans-serif; }
     <button class="btn-save" id="btnSave" onclick="savePresupuesto(false)">Guardar</button>
     <button class="btn-save alt" id="btnSaveNew" onclick="savePresupuesto(true)" style="display:none">Guardar como nuevo</button>
   </div>
-  <input id="savedSearch" type="search" placeholder="🔎 Buscar por cliente o trabajo..." oninput="filterSaved()" style="margin-top:6px">
+  <input id="savedSearch" type="search" placeholder="Buscar por cliente o trabajo..." oninput="filterSaved()" style="margin-top:6px">
   <div id="savedList"></div>
 
   <button class="btn-pdf" id="btnPDF" onclick="openPrintModal()"><i data-ic="presup"></i>Generar PDF</button>
@@ -1300,7 +1300,7 @@ async function aiPhotoChosen(ev){
   if (!f) return;
   aiPhotoData = await compressImage(f, 1600, 0.82);
   $('aiPhotoInfo').style.display='block';
-  $('aiPhotoInfo').innerHTML = '📷 Foto lista. Tocá <b>Procesar</b>. <a href="#" style="color:#e6a23c" onclick="aiPhotoData=null;this.parentNode.style.display=\'none\';return false">quitar</a>';
+  $('aiPhotoInfo').innerHTML = ic('foto') + ' Foto lista. Tocá <b>Procesar</b>. <a href="#" style="color:#e6a23c" onclick="aiPhotoData=null;this.parentNode.style.display=\'none\';return false">quitar</a>';
 }
 
 async function llamarIA(payload){

@@ -550,3 +550,25 @@ html, body, #app > main{ overflow-x:clip; }
 .doc-sub{ font-size:11.5px; color:var(--mut); margin:6px 2px 0; }
 .doc-add{ width:100%; border-style:dashed !important; margin-top:2px; }
 .doc-row a.btn{ text-decoration:none; }
+
+/* ── Íconos propios en lugar de emojis ── */
+.kpi > span .ic{ width:26px; height:26px; color:var(--acc); stroke-width:1.6; }
+.h-ic{ display:flex; align-items:center; gap:8px; }
+.h-ic .ic{ color:var(--acc); }
+.panel h3 .ic, h1 .ic{ color:var(--acc); vertical-align:-3px; margin-right:4px; }
+.doc-ic{ display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:9px; background:var(--card2); color:var(--acc); font-size:0; }
+.doc-ic .ic{ width:18px; height:18px; }
+.foto .ft{ display:inline-flex; align-items:center; gap:4px; }
+.foto .ft .ic{ width:13px; height:13px; }
+.msg .meta .ic{ width:12px; height:12px; vertical-align:-2px; }
+.cta-n{ display:inline-flex; align-items:center; gap:7px; }
+.cta-n .ic{ color:var(--acc); }
+.win::before{ content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:7px; vertical-align:0; }
+.win.closed::before{ background:var(--warn); }
+.po-icon .ic{ width:22px; height:22px; color:var(--acc); }
+#btnActPrecios .ic{ vertical-align:-3px; }
+#v-mas .kpis{ gap:10px; }
+#v-mas .kpi{ display:flex; flex-direction:column; gap:12px; padding:16px; min-height:0; }
+#v-mas .kpi > span{ display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:color-mix(in srgb, var(--acc) 14%, transparent); }
+#v-mas .kpi > span .ic{ width:22px; height:22px; }
+#v-mas .kpi b{ font-size:15.5px; font-weight:600; line-height:1.25; }

@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261217a">
-<script src="/assets/iconos.js?v=20261217a"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261217b">
+<script src="/assets/iconos.js?v=20261217b"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -394,12 +394,12 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <section class="view hidden" id="v-mas">
       <div class="view-h"><h2>Más</h2></div>
       <div class="kpis">
-        <a class="kpi" href="#clientes" style="text-decoration:none;color:inherit"><span>👥</span><b>Clientes</b></a>
-        <a class="kpi" href="#stats" style="text-decoration:none;color:inherit"><span>📊</span><b>Estadísticas</b></a>
-        <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span>💰</span><b>Finanzas</b></a>
-        <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span>🏷</span><b>Precios</b></a>
+        <a class="kpi" href="#clientes" style="text-decoration:none;color:inherit"><span><i data-ic="clientes"></i></span><b>Clientes</b></a>
+        <a class="kpi" href="#stats" style="text-decoration:none;color:inherit"><span><i data-ic="stats"></i></span><b>Estadísticas</b></a>
+        <a class="kpi soloAdmin" href="#finanzas" style="text-decoration:none;color:inherit"><span><i data-ic="finanzas"></i></span><b>Finanzas</b></a>
+        <a class="kpi" href="#precios" style="text-decoration:none;color:inherit"><span><i data-ic="precios"></i></span><b>Precios</b></a>
         <a class="kpi" href="#guardados" style="text-decoration:none;color:inherit"><span><i data-ic="ficha"></i></span><b>Presupuestos guardados</b></a>
-        <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span>⚙</span><b>Bot y ajustes</b></a>
+        <a class="kpi" href="#ajustes" style="text-decoration:none;color:inherit"><span><i data-ic="ajustes"></i></span><b>Bot y ajustes</b></a>
         <a class="kpi" href="#academia" style="text-decoration:none;color:inherit"><span><i data-ic="academia"></i></span><b>Academia y ayuda</b></a>
         <a class="kpi" id="kAvisos" href="#" onclick="pedirAvisos();return false" style="text-decoration:none;color:inherit"><span><i data-ic="bell"></i></span><b>Activar avisos</b></a>
         <a class="kpi" href="#" onclick="probarAviso();return false" style="text-decoration:none;color:inherit"><span><i data-ic="probar"></i></span><b>Probar aviso</b></a>
@@ -477,14 +477,14 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
           <button class="btn pri" onclick="nuevoMov('ingreso')"><i data-ic="mas1"></i>Ingreso</button>
           <button class="btn red" onclick="nuevoMov('egreso')">－ Gasto</button>
           <button class="btn" onclick="nuevoMov('transferencia')">⇄ Pasar entre cuentas</button>
-          <button class="btn" onclick="$('dictModal').classList.add('on');$('dcText').focus()">🎤 Dictar</button>
+          <button class="btn" onclick="$('dictModal').classList.add('on');$('dcText').focus()"><i data-ic="mic"></i>Dictar</button>
         </div>
       </div>
       <div class="acc-grid" id="accGrid"></div>
       <div class="kpis" id="fiKpis"></div>
       <div class="set-grid">
         <div class="panel"><h3>Gastos del mes por categoría</h3><div id="fiCats"></div></div>
-        <div class="panel"><h3>💸 Por cobrar (trabajos vendidos)</h3><div id="fiCobrar"></div></div>
+        <div class="panel"><h3 class="h-ic"><i data-ic="efectivo"></i>Por cobrar (trabajos vendidos)</h3><div id="fiCobrar"></div></div>
       </div>
       <div class="panel">
         <div class="view-h" style="margin-bottom:8px">
@@ -497,7 +497,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
         <table class="tbl mov"><thead><tr><th>Fecha</th><th>Detalle</th><th class="hm">Categoría</th><th class="hm">Cuenta</th><th class="n">Monto</th></tr></thead><tbody id="fiList"></tbody></table>
       </div>
       <div class="panel">
-        <h3>🏦 Cuentas</h3>
+        <h3 class="h-ic"><i data-ic="banco"></i>Cuentas</h3>
         <p class="mut" style="font-size:11px;margin-bottom:8px">Poné el saldo que tenía cada cuenta el día que empezás a usar esto. La tarjeta de crédito se maneja así: lo que comprás con tarjeta es un <b>gasto</b> desde "Tarjeta de crédito" (queda en negativo = lo que debés) y cuando pagás el resumen es un <b>pase entre cuentas</b> de Santander a Tarjeta.</p>
         <div id="cuentasEdit"></div>
         <div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -596,7 +596,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
               <div><label class="l">Avisar a los (días) de enviado</label><input id="sgDias" inputmode="numeric"></div>
               <div><label class="l">Máximo de seguimientos</label><input id="sgMax" inputmode="numeric"></div>
             </div>
-            <label class="toggle"><input type="checkbox" id="sgSolo24"> 🛡 No mandar plantillas ni seguimientos automáticos (fuera de las 24 h escribís desde WhatsApp con el botón Enviar)</label>
+            <label class="toggle"><input type="checkbox" id="sgSolo24"> No mandar plantillas ni seguimientos automáticos (fuera de las 24 h escribís desde WhatsApp con el botón Enviar)</label>
             <label class="toggle"><input type="checkbox" id="sgAuto"> Enviar solos, sin tocar nada (cuando WhatsApp esté conectado)</label>
             <button class="btn" style="width:100%;margin-top:8px" onclick="saveSeg()">Guardar</button>
           </div>
@@ -703,7 +703,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 
     <div class="sec">Agenda y taller</div>
     <div id="fAgenda" class="mut" style="font-size:12px"></div>
-    <div class="row" style="margin-top:6px"><button class="btn" onclick="nuevaVisita({ cliente_id: fc.id })">📅 Agendar visita</button><button class="btn" onclick="abrirOrden()">🛠 Orden de trabajo</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn" onclick="nuevaVisita({ cliente_id: fc.id })"><i data-ic="agenda"></i>Agendar visita</button><button class="btn" onclick="abrirOrden()"><i data-ic="orden"></i>Orden de trabajo</button></div>
 
     <div class="sec">Plata</div>
     <div class="money">
@@ -779,7 +779,7 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <h3 id="agTitle">Visita</h3>
     <label class="l">Cliente</label><select id="agCli" onchange="agCliChange()"></select>
     <div class="grid2">
-      <div><label class="l">Tipo</label><select id="agTipo"><option value="relevamiento">📏 Relevamiento (medir)</option><option value="visita">👀 Visita</option><option value="instalacion">🔧 Instalación</option><option value="otro">📌 Otro</option></select></div>
+      <div><label class="l">Tipo</label><select id="agTipo"><option value="relevamiento">Relevamiento (medir)</option><option value="visita">Visita</option><option value="instalacion">🔧 Instalación</option><option value="otro">📌 Otro</option></select></div>
       <div><label class="l">Duración</label><select id="agDur"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="120">2 h</option><option value="240">4 h</option><option value="480">Todo el día</option></select></div>
       <div><label class="l">Día</label><input id="agFecha" type="date"></div>
       <div><label class="l">Hora</label><input id="agHora" type="time" value="09:00"></div>
@@ -796,10 +796,10 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 </div>
 <div id="dictModal" class="mmodal" onclick="if(event.target===this)this.classList.remove('on')">
   <div class="mbox">
-    <h3>🎤 Dictar un movimiento</h3>
+    <h3 class="h-ic"><i data-ic="mic"></i>Dictar un movimiento</h3>
     <p class="mut" style="font-size:11px;margin-bottom:6px">Ej: "gasté 45 lucas en discos y electrodos con Mercado Pago" · "me pagó Juan Pérez 600 mil de seña al Santander" · "pagué la tarjeta 350 mil desde Santander"</p>
     <textarea id="dcText"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="dcMic" onclick="dictarMic()">🎤 Hablar</button><button class="btn pri" id="dcBtn" onclick="procesarDictado()">✨ Cargar</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="dcMic" onclick="dictarMic()"><i data-ic="mic"></i>Hablar</button><button class="btn pri" id="dcBtn" onclick="procesarDictado()">✨ Cargar</button></div>
   </div>
 </div>
 <div id="userModal" onclick="if(event.target===this)this.classList.remove('on')">
@@ -1049,7 +1049,7 @@ function estadoAvisos(){
   const puede = 'Notification' in window && 'PushManager' in window;
   const falta = !pushOn() || (puede && Notification.permission !== 'granted');
   $('btnAvisos').classList.toggle('hidden', !falta);
-  const k = $('kAvisos'); if (k) k.querySelector('b').textContent = falta ? 'Activar avisos' : 'Avisos activados ✔';
+  const k = $('kAvisos'); if (k) k.querySelector('b').textContent = falta ? 'Activar avisos' : 'Avisos activados';
 }
 async function apiPush(body){
   const { data: s } = await sb.auth.getSession();
@@ -1226,7 +1226,7 @@ function renderTrabajos(){
       <span class="chip ${estadoC(t.estado)}">${esc(estadoT(t.estado))}</span>${t.monto_presupuesto ? ` <span class="chip">${fmt0(t.monto_presupuesto)}</span>` : ''}
     </div>`).join('') : '') +
     (fc.nombre || fc.telefono ? `<button class="btn sm" style="margin:6px 0 12px" onclick="nuevoTrabajo()">${ic('mas1')}Otro trabajo para este cliente</button>` : `<div class="mut" style="font-size:12px;margin-bottom:8px">💡 Si es un cliente que ya tenés, elegilo en <b>Nombre</b> y se suma como otro trabajo suyo.</div>`) +
-    (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">💬 Ver chat</button>` : '');
+    (fc.padre_id ? ` <button class="btn sm" style="margin:6px 0 12px" onclick="closeFicha();location.hash='#chats/${fc.padre_id}'">${ic('chat')}Ver chat</button>` : '');
 }
 // En una ficha nueva (sin chat), elegir un cliente que ya existe convierte esta tarjeta en otro trabajo de ese cliente
 function fichaLibre(){ return fc && !fc.padre_id && !fc.ultimo_msg && !clientes.some(x => x.padre_id === fc.id); }
@@ -1281,7 +1281,7 @@ function calcGan(){
   $('fGan').textContent = cob ? fmt0(cob - cos) + (cob ? `  (${Math.round((cob-cos)/cob*100)}%)` : '') : '—';
 }
 function showKm(){
-  $('fKm').textContent = fc.km != null ? `🚗 ${Number(fc.km).toFixed(1).replace('.',',')} km desde el taller` : 'Sin calcular';
+  $('fKm').textContent = fc.km != null ? `${Number(fc.km).toFixed(1).replace('.',',')} km desde el taller` : 'Sin calcular';
   const q = fc.lat != null ? `${fc.lat},${fc.lng}` : fc.direccion;
   $('fMap').classList.toggle('hidden', !q);
   if (q) $('fMap').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
@@ -1339,7 +1339,7 @@ async function renderFotos(){
   await signUrls(fotos.map(f => f.path));
   $('fFotos').innerHTML = fotos.map((f, i) => `<div class="foto">
       <img src="${esc(signed.get(f.path) || '')}" onclick="lightbox('${esc(f.path)}')" alt="">
-      <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${{diseno:'🎨 Diseño', lugar:'📍 Lugar', antes:'⏮ Antes', despues:'✨ Después'}[f.tipo] || '📷 Otra'}</span>
+      <span class="ft chip ${f.tipo==='diseno'?'blue':''}" onclick="tipoFoto(${i})" style="cursor:pointer">${{diseno:ic('paleta')+'Diseño', lugar:ic('pin')+'Lugar', antes:ic('antes')+'Antes', despues:ic('despues')+'Después'}[f.tipo] || ic('foto')+'Otra'}</span>
       <button class="fx" onclick="quitarFoto(${i})" title="Quitar">${ic('x')}</button></div>`).join('')
     + `<div class="add-foto" onclick="$('fFotoIn').click()">${ic('foto')}<br>Agregar fotos</div>`;
 }
@@ -1476,13 +1476,13 @@ async function renderMsgs(){
     const sep = d !== lastDay ? `<div class="day">${d}</div>` : ''; lastDay = d;
     let body = esc(m.texto || '');
     if (m.tipo === 'image' && m.media_path) body = `<img src="${esc(signed.get(m.media_path) || '')}" onclick="lightbox('${esc(m.media_path)}')" alt="">` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
-    if (m.tipo === 'location') body = `📍 <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}">Ubicación compartida</a>` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
+    if (m.tipo === 'location') body = `${ic('pin')} <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}">Ubicación compartida</a>` + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
     if (m.tipo === 'audio') body = (m.media_path ? `<audio controls preload="none" src="${esc(signed.get(m.media_path) || '')}" style="max-width:260px;display:block"></audio>` : '🎤 Audio') + (m.texto ? '<div><i>' + esc(m.texto) + '</i></div>' : '');
     if (m.tipo === 'document'){ const n = esc(m.texto || 'Documento'); body = m.media_path ? `<a class="doc" target="_blank" rel="noopener" href="${esc(signed.get(m.media_path) || '#')}">📄 ${n}</a>` : `📄 ${n}`; }
     if (m.tipo === 'video') body = (m.media_path ? `<video controls preload="metadata" src="${esc(signed.get(m.media_path) || '')}" style="max-width:260px;max-height:260px;display:block;border-radius:6px"></video>` : '🎬 Video') + (m.texto ? '<div>' + esc(m.texto) + '</div>' : '');
     if (!body) body = '<i style="opacity:.6">[' + esc(m.tipo || 'mensaje') + ']</i>';
     const est = m.sentido === 'out' ? ({pendiente:'🕓', enviado:'✓', entregado:'✓✓', 'leído':'✓✓', error:'⚠'}[m.estado] || '') : '';
-    return sep + `<div class="msg ${m.sentido} ${m.autor==='bot'?'bot':''}">${body}<div class="meta">${m.autor==='bot'?'🤖 ':m.sentido==='out'&&m.autor?esc(m.autor)+' · ':''}${hora(m.created_at)} ${est}</div></div>`;
+    return sep + `<div class="msg ${m.sentido} ${m.autor==='bot'?'bot':''}">${body}<div class="meta">${m.autor==='bot'?ic('bot')+' ':m.sentido==='out'&&m.autor?esc(m.autor)+' · ':''}${hora(m.created_at)} ${est}</div></div>`;
   }).join('') || '<div class="empty">Sin mensajes todavía</div>';
   box.scrollTop = box.scrollHeight;
 }
@@ -1490,8 +1490,8 @@ function renderWin(c){
   const w = $('win'); if (!w) return;
   if (!c.ultimo_msg_cliente){ w.className='win'; w.textContent = 'Escribile normal. Si WhatsApp no lo deja salir desde acá (pasaron más de 24 h), te ofrece abrir WhatsApp con el mensaje listo.'; return; }
   const h = 24 - (Date.now() - new Date(c.ultimo_msg_cliente)) / 3600000;
-  if (h > 0){ const min = Math.floor(h*60); w.className='win'; w.textContent = `🟢 Podés escribir libremente: quedan ${Math.floor(min/60)} h ${min%60} min de la ventana de 24 h.`; }
-  else { w.className='win closed'; w.textContent = '🟠 Pasaron más de 24 h: al tocar Enviar se abre WhatsApp con el mensaje listo y lo mandás desde ahí (queda registrado acá).'; }
+  if (h > 0){ const min = Math.floor(h*60); w.className='win'; w.textContent = `Podés escribir libremente: quedan ${Math.floor(min/60)} h ${min%60} min de la ventana de 24 h.`; }
+  else { w.className='win closed'; w.textContent = 'Pasaron más de 24 h: al tocar Enviar se abre WhatsApp con el mensaje listo y lo mandás desde ahí (queda registrado acá).'; }
 }
 function usarPlantilla(){
   const p = plantillas.find(x => x.id === +$('cTpl').value); if (!p) return;
@@ -1536,7 +1536,7 @@ async function enviar(){
 // ── Presupuesto y archivos del cliente (planos, listas, PDF, lo que sea) ──
 const DOC_DIR = id => `clientes/${id}/docs`;
 const nombreDoc = n => String(n).replace(/^\d{10,}-/, '').replace(/_/g, ' ');
-const icDoc = n => /\.pdf$/i.test(n) ? '📄' : /\.(jpe?g|png|webp|heic)$/i.test(n) ? '🖼️' : /\.(xlsx?|csv)$/i.test(n) ? '📊' : /\.(dwg|skp|dxf)$/i.test(n) ? '📐' : /\.(docx?|txt)$/i.test(n) ? '📝' : '📎';
+const icDoc = n => ic(/\.pdf$/i.test(n) ? 'pdf' : /\.(jpe?g|png|webp|heic)$/i.test(n) ? 'imagen' : /\.(xlsx?|csv)$/i.test(n) ? 'planilla' : /\.(dwg|skp|dxf)$/i.test(n) ? 'plano' : /\.(docx?|txt)$/i.test(n) ? 'nota' : 'clip');
 const pesoDoc = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 async function renderDocs(){
   const box = $('fDocs'); if (!box || !fc) return;
@@ -1554,8 +1554,8 @@ async function renderDocs(){
   const btnWa = path => fc.telefono ? `<button class="btn sm ghost" title="Mandar por WhatsApp" onclick="mandarDoc('${esc(path)}')">${ic('whatsapp')}</button>` : '';
   const btnVer = path => `<button class="btn sm ghost" title="Ver o descargar" onclick="verDoc('${esc(path)}')">${ic('ojo')}</button>`;
   box.innerHTML =
-    (ps.length ? ps.map(p => `<div class="doc-row pres${p.id === fc.presupuesto_id ? ' on' : ''}"><span class="doc-ic">🧾</span><span class="doc-t"><b>${esc(p.trabajo || p.numero || 'Presupuesto')}${p.numero && p.trabajo ? ' · ' + esc(p.numero) : ''}</b><small>${fecha(p.created_at)} · ${fmt0(totalPres(p))}${p.id === fc.presupuesto_id ? ' · vinculado' : ''}</small></span><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a></div>`).join('')
-      : `<div class="doc-row vacio"><span class="doc-ic">🧾</span><span class="doc-t"><b>Sin presupuesto todavía</b><small>Cuando lo guardes desde Presupuestar aparece acá.</small></span><a class="btn sm pri" href="/?cliente=${id}">${ic('presup')}Hacer</a></div>`)
+    (ps.length ? ps.map(p => `<div class="doc-row pres${p.id === fc.presupuesto_id ? ' on' : ''}"><span class="doc-ic">${ic('recibo')}</span><span class="doc-t"><b>${esc(p.trabajo || p.numero || 'Presupuesto')}${p.numero && p.trabajo ? ' · ' + esc(p.numero) : ''}</b><small>${fecha(p.created_at)} · ${fmt0(totalPres(p))}${p.id === fc.presupuesto_id ? ' · vinculado' : ''}</small></span><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a></div>`).join('')
+      : `<div class="doc-row vacio"><span class="doc-ic">${ic('recibo')}</span><span class="doc-t"><b>Sin presupuesto todavía</b><small>Cuando lo guardes desde Presupuestar aparece acá.</small></span><a class="btn sm pri" href="/?cliente=${id}">${ic('presup')}Hacer</a></div>`)
     + fs.map(f => { const path = `${DOC_DIR(id)}/${f.name}`; return `<div class="doc-row"><span class="doc-ic">${icDoc(f.name)}</span><span class="doc-t"><b>${esc(nombreDoc(f.name))}</b><small>${f.created_at ? fecha(f.created_at) + ' · ' : ''}${pesoDoc(f.metadata?.size || 0)}</small></span>${btnVer(path)}${btnWa(path)}<button class="btn sm ghost" title="Borrar" onclick="borrarDoc('${esc(path)}')">${ic('borrar')}</button></div>`; }).join('')
     + (cs.length ? `<div class="doc-sub">Del chat de WhatsApp</div>` + cs.map(m => `<div class="doc-row"><span class="doc-ic">${icDoc(m.texto || m.media_path)}</span><span class="doc-t"><b>${esc(m.texto || 'Documento')}</b><small>${fecha(m.created_at)} · ${m.sentido === 'in' ? 'lo mandó el cliente' : 'enviado'}</small></span>${btnVer(m.media_path)}</div>`).join('') : '')
     + `<button class="btn doc-add" onclick="$('fDocIn').click()">${ic('clip')}Subir plano, lista de materiales o archivo</button>`;
@@ -1701,7 +1701,7 @@ function renderSeguimiento(){
     + list.map(c => `<div class="row" style="margin-bottom:6px;flex-wrap:wrap;font-size:12px">
       <span style="flex:2;min-width:150px;cursor:pointer" onclick="openFicha(${c.id})"><b style="font-weight:600">${esc(c.nombre || c.telefono || '')}</b> · ${esc(c.tipo_trabajo || '')} ${c.monto_presupuesto ? '· ' + fmt0(c.monto_presupuesto) : ''}<br><span class="mut">Enviado hace ${hace(c.enviado_at || c.updated_at)}${c.seguimientos ? ` · ya se le escribió ${c.seguimientos} vez` : ''}</span></span>
       <button class="btn sm pri" style="flex:0" onclick="seguir(${c.id})">${ic('enviar')}Enviar</button>
-      <button class="btn sm" style="flex:0" onclick="posponer(${c.id})">⏰ +${diasSeg()} días</button>
+      <button class="btn sm" style="flex:0" onclick="posponer(${c.id})">${ic('reloj')}+${diasSeg()} días</button>
       <button class="btn sm red" style="flex:0" onclick="moverEstado(${c.id}, 'perdido')">Perdido</button></div>`).join('');
 }
 function textoSeguimiento(c){
@@ -1728,7 +1728,7 @@ async function posponer(id){
 }
 
 // ═══════════════ AGENDA ═══════════════
-const TIPO_AG = { relevamiento:'📏 Relevamiento', visita:'👀 Visita', instalacion:'🔧 Instalación', otro:'📌 Otro' };
+const TIPO_AG = { relevamiento:'Relevamiento', visita:'Visita', instalacion:'Instalación', otro:'Otro' };
 const diaKey = d => d.toLocaleDateString('sv-SE');
 function diaTitulo(d){
   const hoy = diaKey(new Date()), man = diaKey(new Date(Date.now() + 86400000));
@@ -1748,11 +1748,11 @@ function agItem(e){
   return `<div class="card" style="cursor:default;${e.hecho ? 'opacity:.55' : ''}">
     <div class="n"><span>${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)}</span><label class="toggle" style="margin:0;font-size:11px"><input type="checkbox" ${e.hecho ? 'checked' : ''} onchange="marcarHecho(${e.id}, this.checked)"> Hecho</label></div>
     <div class="d" style="-webkit-line-clamp:4"><b style="font-weight:600;color:#ddd;cursor:pointer" onclick="openFicha(${c.id})">${esc(c.nombre || 'Sin cliente')}</b>${c.tipo_trabajo ? ' · ' + esc(c.tipo_trabajo) : ''}${c.medidas ? ' · ' + esc(c.medidas) : ''}
-      ${dir ? `<br>📍 <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lat != null && !e.direccion ? c.lat + ',' + c.lng : dir)}">${esc(dir)}</a>${c.km != null ? ` · ${Math.round(c.km)} km` : ''}` : ''}
-      ${e.asignado_a ? `<br>👷 ${esc(e.asignado_a)}` : ''}${e.notas ? `<br>📝 ${esc(e.notas)}` : ''}</div>
+      ${dir ? `<br>${ic('pin')} <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lat != null && !e.direccion ? c.lat + ',' + c.lng : dir)}">${esc(dir)}</a>${c.km != null ? ` · ${Math.round(c.km)} km` : ''}` : ''}
+      ${e.asignado_a ? `<br>${ic('casco')} ${esc(e.asignado_a)}` : ''}${e.notas ? `<br>${ic('nota')} ${esc(e.notas)}` : ''}</div>
     <div class="m"><button class="btn sm" onclick="editVisita(${e.id})">Editar</button>${c.telefono ? `<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(c.telefono).replace(/\D/g,''))}" style="text-decoration:none">WhatsApp</a>` : ''}
-      <a class="btn sm" target="_blank" rel="noopener" href="${gcalLink(e)}" style="text-decoration:none">📆 Google Calendar</a>
-      ${e.tipo === 'relevamiento' && c.id ? `<button class="btn sm" onclick="location.href='/orden?cliente=${c.id}'">🛠 Orden</button>` : ''}</div></div>`;
+      <a class="btn sm" target="_blank" rel="noopener" href="${gcalLink(e)}" style="text-decoration:none">${ic('calcal')}Google Calendar</a>
+      ${e.tipo === 'relevamiento' && c.id ? `<button class="btn sm" onclick="location.href='/orden?cliente=${c.id}'">${ic('orden')}Orden</button>` : ''}</div></div>`;
 }
 function renderAgenda(){
   const ver = $('agVer').value, hoy0 = new Date(); hoy0.setHours(0,0,0,0);
@@ -1766,7 +1766,7 @@ function renderAgenda(){
 }
 function renderFichaAgenda(){
   const list = agenda.filter(e => e.cliente_id === fc.id).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
-  $('fAgenda').innerHTML = list.map(e => `<div style="margin-bottom:4px">${e.hecho ? '✅' : '🗓'} ${new Date(e.inicio).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)} <a href="#" onclick="editVisita(${e.id});return false">editar</a></div>`).join('') || 'Sin visitas agendadas';
+  $('fAgenda').innerHTML = list.map(e => `<div style="margin-bottom:4px">${e.hecho ? ic('check') : ic('agenda')} ${new Date(e.inicio).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'})} ${hora(e.inicio)} · ${esc(TIPO_AG[e.tipo] || e.tipo)} <a href="#" onclick="editVisita(${e.id});return false">editar</a></div>`).join('') || 'Sin visitas agendadas';
 }
 let agEdit = null;
 const BOT_SKIP = { 'bot apagado': 'El bot general está apagado (Bot y ajustes)', 'cliente sin bot': 'El bot está pausado para este cliente o ya no está en "Nuevo"/"Juntando datos"',
@@ -2061,8 +2061,8 @@ function dictarMic(){
   dRec = new SR(); dRec.lang = 'es-AR'; dRec.interimResults = true; dRec.continuous = true;
   const base = $('dcText').value ? $('dcText').value.trim() + ' ' : '';
   dRec.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript + ' '; $('dcText').value = base + t; };
-  dRec.onend = () => { dRec = null; $('dcMic').textContent = '🎤 Hablar'; };
-  dRec.start(); $('dcMic').textContent = '⏹ Parar';
+  dRec.onend = () => { dRec = null; $('dcMic').innerHTML = ic('mic') + 'Hablar'; };
+  dRec.start(); $('dcMic').innerHTML = ic('stop') + 'Parar';
 }
 async function apiAI(payload){
   const r = await fetch('/api/ai', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-app-pin': (localStorage.getItem('forvik_pin') || '').trim() }, body: JSON.stringify(payload) });
@@ -2084,7 +2084,7 @@ async function procesarDictado(){
     if (/^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '')) $('mvFecha').value = j.fecha;
     toast('Revisá y tocá Guardar', 3000);
   } catch(e){ toast('No se pudo: ' + e.message, 4000); }
-  $('dcBtn').disabled = false; $('dcBtn').textContent = '✨ Cargar';
+  $('dcBtn').disabled = false; $('dcBtn').innerHTML = ic('chispa') + 'Cargar';
 }
 
 // ═══════════════ ESTADÍSTICAS ═══════════════
@@ -2265,7 +2265,7 @@ function renderAjustes(){
   $('botTrabajos').value = b.trabajos || ''; $('botPedir').value = (b.pedir || []).join('\n'); $('botCompleto').value = b.completo_cuando || '';
   $('botExplicar').value = b.explicar || ''; $('botFinal').value = b.mensaje_final || ''; $('botReglas').value = (b.reglas || []).join('\n');
   const t = ajustes.taller || {};
-  $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `📍 Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
+  $('tallerDir').value = t.direccion || ''; $('tallerPos').textContent = t.lat != null ? `Ubicado (${t.lat.toFixed(4)}, ${t.lng.toFixed(4)})` : 'Sin ubicar todavía';
   const pg = ajustes.pagos || {}; $('pgAlias').value = pg.alias_mp || ''; $('pgTitular').value = pg.titular || ''; $('pgCbu').value = pg.cbu || ''; $('pgBanco').value = pg.banco || ''; $('pgPct').value = pg.sena_pct ?? 50; $('pgModo').value = pg.modo || 'materiales'; $('pgPctBox').classList.toggle('hidden', $('pgModo').value !== 'porcentaje'); $('pgTexto').value = textoPago(pg);
   const sg = ajustes.seguimiento || {}; $('sgDias').value = sg.dias ?? 3; $('sgMax').value = sg.max ?? 3; $('sgAuto').checked = !!sg.automatico; $('sgSolo24').checked = sg.solo24 === true;
   renderTpls(); renderCanales();
@@ -2332,7 +2332,7 @@ async function addTpl(){
 }
 async function delTpl(id){ if (!confirm('¿Borrar plantilla?')) return; await sb.from('plantillas').delete().eq('id', id); plantillas = plantillas.filter(p => p.id !== id); renderTpls(); }
 function renderCanales(){
-  $('canList').innerHTML = canales.map(c => `<div class="row" style="margin-bottom:6px"><span>📱 <b style="font-weight:600">${esc(c.nombre)}</b> <span class="mut">${esc(c.telefono || 'sin conectar')}</span></span></div>`).join('');
+  $('canList').innerHTML = canales.map(c => `<div class="row" style="margin-bottom:6px"><span>${ic('whatsapp')} <b style="font-weight:600">${esc(c.nombre)}</b> <span class="mut">${esc(c.telefono || 'sin conectar')}</span></span></div>`).join('');
 }
 async function addCanal(){
   const nombre = $('canNombre').value.trim(); if (!nombre) return;
@@ -2534,7 +2534,7 @@ function renderFinanzas(){
   const disp = sal.filter(x => x.c.tipo !== 'tarjeta').reduce((t, x) => t + x.s, 0);
   const deuda = sal.filter(x => x.c.tipo === 'tarjeta').reduce((t, x) => t + Math.min(0, x.s), 0);
   $('accGrid').innerHTML = sal.map(({ c, s }) => `<div class="acc ${selC == c.id ? 'on' : ''}" onclick="$('fiCuenta').value='${selC == c.id ? '' : c.id}';renderFinanzas()">
-      <span>${{banco:'🏦',billetera:'📱',efectivo:'💵',tarjeta:'💳'}[c.tipo] || '🏦'} ${esc(c.nombre)}</span><b class="${s < 0 ? 'neg' : ''}">${fmt0(s)}</b></div>`).join('')
+      <span class="cta-n">${ic({banco:'banco',billetera:'billetera',efectivo:'efectivo',tarjeta:'tarjeta'}[c.tipo] || 'banco')} ${esc(c.nombre)}</span><b class="${s < 0 ? 'neg' : ''}">${fmt0(s)}</b></div>`).join('')
     + `<div class="acc tot"><span>Disponible en total</span><b class="pos">${fmt0(disp)}</b>${deuda ? `<span class="neg">Tarjeta: ${fmt0(deuda)}</span>` : ''}</div>`;
   // resumen del mes
   const delMes = movs.filter(m => mesDe(m.fecha) === mes);
@@ -2561,7 +2561,7 @@ function renderFinanzas(){
       <b class="neg" style="flex:0;white-space:nowrap">${fmt0(x.falta)}</b>
       <button class="btn sm pri" style="flex:0" onclick="nuevoMov('ingreso', { cliente_id:${x.c.id}, monto:${Math.round(x.falta)}, categoria:'${x.cob ? 'Cobro de trabajo – saldo' : 'Cobro de trabajo – total'}' })">Cobrar</button></div>`).join('')
     + `<div class="mut" style="font-size:11px;margin-top:6px">Total por cobrar: <b class="neg">${fmt0(pend.reduce((t, x) => t + x.falta, 0))}</b></div>`
-    : '<div class="mut" style="font-size:12px">No hay saldos pendientes 👌</div>';
+    : '<div class="mut" style="font-size:12px">No hay saldos pendientes</div>';
   // lista
   const q = norm($('fiQ').value), cat = $('fiCat').value;
   const list = delMes.filter(m => (!selC || m.cuenta_id == selC || m.cuenta_destino_id == selC)
@@ -2571,7 +2571,7 @@ function renderFinanzas(){
     const cli = clientes.find(c => c.id === m.cliente_id);
     const signo = m.tipo === 'ingreso' ? '+' : m.tipo === 'egreso' ? '−' : '⇄';
     return `<tr onclick="editMov(${m.id})"><td>${fecha(m.fecha + 'T12:00:00')}</td>
-      <td>${esc(m.descripcion || (m.tipo === 'transferencia' ? 'Pase entre cuentas' : ''))}${cli ? `<br><span class="mut" style="font-size:11px">👤 ${esc(cli.nombre || '')}</span>` : ''}${m.comprobante_path ? ' 📎' : ''}</td>
+      <td>${esc(m.descripcion || (m.tipo === 'transferencia' ? 'Pase entre cuentas' : ''))}${cli ? `<br><span class="mut" style="font-size:11px">${ic('usuario')} ${esc(cli.nombre || '')}</span>` : ''}${m.comprobante_path ? ' 📎' : ''}</td>
       <td class="hm"><span class="chip ${esPersonal(m.categoria) ? 'warn' : ''}">${esc(m.tipo === 'transferencia' ? 'Pase' : m.categoria || '—')}</span></td>
       <td class="hm">${esc(nomCuenta(m.cuenta_id))}${m.tipo === 'transferencia' ? ' → ' + esc(nomCuenta(m.cuenta_destino_id)) : ''}</td>
       <td class="monto ${m.tipo === 'ingreso' ? 'pos' : m.tipo === 'egreso' ? 'neg' : ''}">${signo} ${fmt0(m.monto)}</td></tr>`;

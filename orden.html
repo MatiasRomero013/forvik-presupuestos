@@ -72,15 +72,16 @@ tr.done td input[type=text]{ text-decoration:line-through; color:#888; }
   @page{ size:A4; margin:12mm; }
 }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261217a">
+<link rel="stylesheet" href="/assets/tema.css?v=20261217b">
+<script src="/assets/iconos.js?v=20261217b"></script>
 </head>
 <body>
 <div class="top">
   <a class="btn" href="/crm#embudo">← CRM</a>
-  <h1>🛠 Orden de trabajo <span class="mut" id="tCli" style="font-weight:300"></span></h1>
-  <select id="estado" style="width:auto" onchange="cambiarEstado()"><option value="pendiente">⏳ Pendiente</option><option value="en_proceso">🔥 En proceso</option><option value="terminada">✅ Terminada</option></select>
-  <button class="btn" onclick="window.print()">🖨 Imprimir / PDF</button>
-  <button class="btn pri" id="bSave" onclick="guardar()">💾 Guardar</button>
+  <h1><i data-ic="orden"></i> Orden de trabajo <span class="mut" id="tCli" style="font-weight:300"></span></h1>
+  <select id="estado" style="width:auto" onchange="cambiarEstado()"><option value="pendiente">Pendiente</option><option value="en_proceso">En proceso</option><option value="terminada">Terminada</option></select>
+  <button class="btn" onclick="window.print()"><i data-ic="imprimir"></i>Imprimir / PDF</button>
+  <button class="btn pri" id="bSave" onclick="guardar()"><i data-ic="guardar"></i>Guardar</button>
 </div>
 <div class="wrap" id="wrap"><div class="panel mut">Cargando...</div></div>
 <div id="toast"></div>
@@ -133,51 +134,51 @@ function render(){
   $('wrap').innerHTML = `
   <div class="print-head"><img src="/assets/logo.png"><div><b>FORVIK</b><div>Orden de trabajo · ${esc(cli.nombre || '')} · ${new Date().toLocaleDateString('es-AR')}</div></div></div>
   <div class="grid">
-    <div class="panel"><h3>👤 Cliente</h3>
+    <div class="panel"><h3><i data-ic="usuario"></i>Cliente</h3>
       <div><b style="font-weight:600">${esc(cli.nombre || '')}</b> ${cli.telefono ? '· ' + esc(cli.telefono) : ''}</div>
       <div class="mut">${esc(trabajo)}</div>
-      ${cli.direccion ? `<div>📍 ${esc(cli.direccion)}${cli.km != null ? ` · ${Math.round(cli.km)} km` : ''}</div>` : ''}
+      ${cli.direccion ? `<div>${ic('pin')} ${esc(cli.direccion)}${cli.km != null ? ` · ${Math.round(cli.km)} km` : ''}</div>` : ''}
       ${(pres?.caract || []).length ? `<div style="margin-top:6px;font-size:12px">${pres.caract.map(c => '• ' + esc(c)).join('<br>')}</div>` : ''}
     </div>
-    <div class="panel"><h3>📏 Relevamiento</h3>
+    <div class="panel"><h3><i data-ic="regla"></i>Relevamiento</h3>
       <label class="l">Medidas tomadas en la visita</label><textarea id="medidas" oninput="dirt()" placeholder="Ej: vano 3,52 m de ancho x 2,05 m de alto, piso con desnivel 2 cm, columna izquierda de hormigón">${esc(orden.medidas || '')}</textarea>
       <label class="l">Notas para el taller</label><textarea id="notas" oninput="dirt()" style="min-height:50px">${esc(orden.notas || '')}</textarea>
     </div>
   </div>
 
-  <div class="panel"><h3>🛒 Lista de compras <span class="sp"></span>
+  <div class="panel"><h3><i data-ic="carrito"></i>Lista de compras <span class="sp"></span>
       <button class="btn sm noprint" onclick="desdePresupuesto()">↺ Rehacer desde el presupuesto</button>
-      <button class="btn sm noprint" onclick="pedirWhatsApp()">📲 Pedir por WhatsApp</button></h3>
+      <button class="btn sm noprint" onclick="pedirWhatsApp()"><i data-ic="whatsapp"></i>Pedir por WhatsApp</button></h3>
     <table class="tcomp"><thead><tr><th>✓</th><th>Material</th><th>Proveedor</th><th style="width:90px">Cant.</th><th></th></tr></thead><tbody id="tCompras"></tbody></table>
     <button class="btn sm noprint" style="margin-top:6px" onclick="addCompra()">＋ Agregar</button>
   </div>
 
-  <div class="panel"><h3>✂ Lista de cortes <span class="sp"></span>
+  <div class="panel"><h3><i data-ic="tijera"></i>Lista de cortes <span class="sp"></span>
       <span class="noprint mut" style="font-size:11px">Barra de</span><input class="noprint" id="barra" inputmode="numeric" value="${orden.largo_barra_mm || 6000}" style="width:80px;padding:4px 6px" onchange="orden.largo_barra_mm = parseNum(this.value) || 6000; dirt(); renderPlan()"><span class="noprint mut" style="font-size:11px">mm</span>
-      <button class="btn sm pri noprint" id="bIA" onclick="cortesIA()">✨ Calcular cortes con IA</button></h3>
+      <button class="btn sm pri noprint" id="bIA" onclick="cortesIA()"><i data-ic="chispa"></i>Calcular cortes con IA</button></h3>
     <table><thead><tr><th>Perfil / caño</th><th style="width:100px">Largo (mm)</th><th style="width:70px">Cant.</th><th>Para qué</th><th></th></tr></thead><tbody id="tCortes"></tbody></table>
     <datalist id="perfiles"></datalist>
     <button class="btn sm noprint" style="margin-top:6px" onclick="addCorte()">＋ Agregar corte</button>
     <div id="iaObs" class="mut" style="font-size:11px;margin-top:6px"></div>
   </div>
 
-  <div class="panel"><h3>📐 Cómo cortar las barras (aprovechamiento)</h3><div id="plan"></div></div>
+  <div class="panel"><h3><i data-ic="plano"></i>Cómo cortar las barras (aprovechamiento)</h3><div id="plan"></div></div>
 
-  <div class="panel"><h3>📷 Fotos del trabajo <span class="sp"></span>
-      <label class="btn sm noprint">⏮ Foto antes<input type="file" accept="image/*" multiple hidden onchange="subir(event,'antes')"></label>
-      <label class="btn sm noprint">✨ Foto después<input type="file" accept="image/*" multiple hidden onchange="subir(event,'despues')"></label></h3>
+  <div class="panel"><h3><i data-ic="foto"></i>Fotos del trabajo <span class="sp"></span>
+      <label class="btn sm noprint"><i data-ic="antes"></i>Foto antes<input type="file" accept="image/*" multiple hidden onchange="subir(event,'antes')"></label>
+      <label class="btn sm noprint"><i data-ic="despues"></i>Foto después<input type="file" accept="image/*" multiple hidden onchange="subir(event,'despues')"></label></h3>
     <div class="fotos" id="fotos"></div>
   </div>`;
   renderCompras(); renderCortes(); renderPlan(); renderFotos();
 }
 
-function dirt(){ dirty = true; $('bSave').textContent = '💾 Guardar *'; clearTimeout(dirt._h); dirt._h = setTimeout(guardar, 2500); }
+function dirt(){ dirty = true; $('bSave').innerHTML = ic('guardar') + 'Guardar *'; clearTimeout(dirt._h); dirt._h = setTimeout(guardar, 2500); }
 async function guardar(){
   if (!orden) return;
   if ($('medidas')){ orden.medidas = $('medidas').value; orden.notas = $('notas').value; }
   const { error } = await sb.from('ordenes').update({ medidas: orden.medidas, notas: orden.notas, compras: orden.compras, cortes: orden.cortes, largo_barra_mm: orden.largo_barra_mm, estado: orden.estado, updated_at: new Date().toISOString() }).eq('id', orden.id);
   if (error){ toast('Error: ' + error.message); return; }
-  dirty = false; $('bSave').textContent = '💾 Guardado ✔'; setTimeout(() => { if (!dirty) $('bSave').textContent = '💾 Guardar'; }, 1500);
+  dirty = false; $('bSave').innerHTML = ic('check') + 'Guardado'; setTimeout(() => { if (!dirty) $('bSave').innerHTML = ic('guardar') + 'Guardar'; }, 1500);
 }
 async function cambiarEstado(){
   orden.estado = $('estado').value; await guardar();
@@ -269,7 +270,7 @@ async function cortesIA(){
     $('iaObs').textContent = j.observaciones ? '⚠ ' + j.observaciones : '';
     dirt(); renderCompras(); renderCortes(); renderPlan(); toast('Cortes calculados. Revisalos antes de cortar ✂', 4000);
   } catch(e){ toast('No se pudo: ' + e.message, 4000); }
-  finally { $('bIA').disabled = false; $('bIA').textContent = '✨ Calcular cortes con IA'; }
+  finally { $('bIA').disabled = false; $('bIA').innerHTML = ic('chispa') + 'Calcular cortes con IA'; }
 }
 
 // ── Fotos antes / después (se guardan en la ficha del cliente) ──
