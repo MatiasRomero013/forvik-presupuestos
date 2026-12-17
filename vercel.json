@@ -88,5 +88,11 @@
     "api/facturas.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/precios-alumetal",
+      "destination": "/api/precios-proveedor"
+    }
+  ]
 }
