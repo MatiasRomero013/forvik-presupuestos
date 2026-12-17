@@ -3,7 +3,7 @@
 // - /assets (estilos, íconos, librerías, fuentes): se usan de la copia guardada (tienen versión en el nombre)
 // - las páginas: se piden a internet y, si tarda más de 3 s o no hay señal, se muestra la última copia guardada
 // - los datos (Supabase) y /api nunca se guardan acá
-const CACHE = 'forvik-v7';
+const CACHE = 'forvik-v8';
 const PRECARGA = ['/crm', '/', '/assets/vendor/supabase-2.120.1.js', '/assets/logo.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECARGA)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil((async () => {

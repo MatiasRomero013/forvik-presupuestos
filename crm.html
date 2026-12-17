@@ -257,8 +257,8 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
 .resp{ display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2b3b52; color:#cfe0ff; font-size:10px; font-weight:700; letter-spacing:.3px; }
 .n-r{ display:inline-flex; gap:4px; align-items:center; }
 </style>
-<link rel="stylesheet" href="/assets/tema.css?v=20261216b">
-<script src="/assets/iconos.js?v=20261216b"></script>
+<link rel="stylesheet" href="/assets/tema.css?v=20261217a">
+<script src="/assets/iconos.js?v=20261217a"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro') document.documentElement.dataset.tema = 'claro'; if (localStorage.getItem('sideMin')) document.documentElement.classList.add('side-min'); } catch(e) {}</script>
 </head>
 <body>
@@ -696,6 +696,10 @@ table.tbl{ width:100%; border-collapse:collapse; background:var(--panel); border
     <div class="sec">Fotos (tocá la etiqueta para cambiar: lugar · diseño · antes · después)</div>
     <div class="fotos" id="fFotos"></div>
     <input type="file" id="fFotoIn" accept="image/*" multiple class="hidden" onchange="subirFotos(event)">
+
+    <div class="sec">Presupuesto y archivos</div>
+    <div id="fDocs" class="docs"></div>
+    <input type="file" id="fDocIn" multiple class="hidden" onchange="subirDocs(this.files); this.value=''">
 
     <div class="sec">Agenda y taller</div>
     <div id="fAgenda" class="mut" style="font-size:12px"></div>
@@ -1207,7 +1211,7 @@ function openFicha(id){
   $('fWa').href = tel ? 'https://wa.me/' + tel : '#'; $('fWa').classList.toggle('hidden', !tel);
   $('fMeta').textContent = `Alta: ${fecha(fc.created_at)}` + (fc.presupuesto_id ? ` · Presupuesto #${fc.presupuesto_id}` : '') + (fc.cerrado_at ? ` · Cerrado: ${fecha(fc.cerrado_at)}` : '');
   $('fRespRow').classList.toggle('hidden', !hayResp || !equipo.length); $('fResp').innerHTML = respOptions(fc.responsable);
-  showKm(); calcGan(); renderFotos(); renderFichaAgenda(); renderTrabajos();
+  showKm(); calcGan(); renderFotos(); renderDocs(); renderFichaAgenda(); renderTrabajos();
   dirty = false; $('fSave').textContent = 'Guardar';
   $('ficha').classList.add('on'); $('fichaBg').classList.add('on');
 }
@@ -1528,6 +1532,68 @@ async function enviar(){
   if (ok === null) t.value = texto;
 }
 
+
+// ── Presupuesto y archivos del cliente (planos, listas, PDF, lo que sea) ──
+const DOC_DIR = id => `clientes/${id}/docs`;
+const nombreDoc = n => String(n).replace(/^\d{10,}-/, '').replace(/_/g, ' ');
+const icDoc = n => /\.pdf$/i.test(n) ? '📄' : /\.(jpe?g|png|webp|heic)$/i.test(n) ? '🖼️' : /\.(xlsx?|csv)$/i.test(n) ? '📊' : /\.(dwg|skp|dxf)$/i.test(n) ? '📐' : /\.(docx?|txt)$/i.test(n) ? '📝' : '📎';
+const pesoDoc = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+async function renderDocs(){
+  const box = $('fDocs'); if (!box || !fc) return;
+  if (!fc.id){ box.innerHTML = '<div class="mut" style="font-size:12px">Guardá el cliente para poder subir archivos.</div>'; return; }
+  const id = fc.id; box.innerHTML = '<div class="mut" style="font-size:12px">Cargando…</div>';
+  const nombre = (fc.nombre || '').trim().replace(/[,()*%]/g, ' ');
+  const filtro = `id.eq.${Number(fc.presupuesto_id) || 0}` + (nombre.length > 2 ? `,data->>cliente.ilike.${nombre}` : '');
+  const [pres, arch, chat] = await Promise.all([
+    sb.from('presupuestos').select('id, created_at, cliente:data->>cliente, trabajo:data->>nombreTrabajo, numero:data->>numero, mats:data->mats, mano:data->>manoObra').or(filtro).order('created_at', { ascending:false }).limit(10),
+    sb.storage.from('fotos').list(DOC_DIR(id), { limit: 100, sortBy: { column: 'created_at', order: 'desc' } }),
+    sb.from('mensajes').select('id, texto, media_path, sentido, created_at').eq('cliente_id', fc.padre_id || id).eq('tipo', 'document').not('media_path', 'is', null).order('created_at', { ascending:false }).limit(20),
+  ]);
+  if (!fc || fc.id !== id) return;
+  const ps = pres.data || [], fs = (arch.data || []).filter(f => f.name && !f.name.startsWith('.') && f.id), cs = chat.data || [];
+  const btnWa = path => fc.telefono ? `<button class="btn sm ghost" title="Mandar por WhatsApp" onclick="mandarDoc('${esc(path)}')">${ic('whatsapp')}</button>` : '';
+  const btnVer = path => `<button class="btn sm ghost" title="Ver o descargar" onclick="verDoc('${esc(path)}')">${ic('ojo')}</button>`;
+  box.innerHTML =
+    (ps.length ? ps.map(p => `<div class="doc-row pres${p.id === fc.presupuesto_id ? ' on' : ''}"><span class="doc-ic">🧾</span><span class="doc-t"><b>${esc(p.trabajo || p.numero || 'Presupuesto')}${p.numero && p.trabajo ? ' · ' + esc(p.numero) : ''}</b><small>${fecha(p.created_at)} · ${fmt0(totalPres(p))}${p.id === fc.presupuesto_id ? ' · vinculado' : ''}</small></span><a class="btn sm" href="/?abrir=${p.id}">${ic('editar')}Abrir</a></div>`).join('')
+      : `<div class="doc-row vacio"><span class="doc-ic">🧾</span><span class="doc-t"><b>Sin presupuesto todavía</b><small>Cuando lo guardes desde Presupuestar aparece acá.</small></span><a class="btn sm pri" href="/?cliente=${id}">${ic('presup')}Hacer</a></div>`)
+    + fs.map(f => { const path = `${DOC_DIR(id)}/${f.name}`; return `<div class="doc-row"><span class="doc-ic">${icDoc(f.name)}</span><span class="doc-t"><b>${esc(nombreDoc(f.name))}</b><small>${f.created_at ? fecha(f.created_at) + ' · ' : ''}${pesoDoc(f.metadata?.size || 0)}</small></span>${btnVer(path)}${btnWa(path)}<button class="btn sm ghost" title="Borrar" onclick="borrarDoc('${esc(path)}')">${ic('borrar')}</button></div>`; }).join('')
+    + (cs.length ? `<div class="doc-sub">Del chat de WhatsApp</div>` + cs.map(m => `<div class="doc-row"><span class="doc-ic">${icDoc(m.texto || m.media_path)}</span><span class="doc-t"><b>${esc(m.texto || 'Documento')}</b><small>${fecha(m.created_at)} · ${m.sentido === 'in' ? 'lo mandó el cliente' : 'enviado'}</small></span>${btnVer(m.media_path)}</div>`).join('') : '')
+    + `<button class="btn doc-add" onclick="$('fDocIn').click()">${ic('clip')}Subir plano, lista de materiales o archivo</button>`;
+}
+async function verDoc(path){
+  const w = window.open('', '_blank');
+  const { data, error } = await sb.storage.from('fotos').createSignedUrl(path, 3600);
+  if (error || !data?.signedUrl){ if (w) w.close(); toast('No se pudo abrir: ' + (error?.message || '')); return; }
+  if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+}
+async function subirDocs(files){
+  files = [...(files || [])]; if (!files.length || !fc?.id) return;
+  const id = fc.id; let ok = 0;
+  for (const f of files){
+    if (f.size > 100e6){ toast(`"${f.name}" pesa más de 100 MB`, 5000); continue; }
+    toast(`Subiendo ${f.name}…`, 20000);
+    const limpio = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-90) || 'archivo';
+    const { error } = await sb.storage.from('fotos').upload(`${DOC_DIR(id)}/${Date.now()}-${limpio}`, f, { contentType: f.type || 'application/octet-stream' });
+    if (error) toast('No se pudo subir ' + f.name + ': ' + error.message, 7000); else ok++;
+  }
+  if (ok) toast(ok === 1 ? 'Archivo guardado ✔' : `${ok} archivos guardados ✔`);
+  if (fc?.id === id) renderDocs();
+}
+async function borrarDoc(path){
+  if (!confirm('¿Borrar "' + nombreDoc(path.split('/').pop()) + '"?')) return;
+  const { error } = await sb.storage.from('fotos').remove([path]);
+  if (error){ toast('No se pudo borrar: ' + error.message); return; } renderDocs();
+}
+async function mandarDoc(path){
+  const c = fc; if (!c?.telefono) return;
+  const cid = c.padre_id || c.id, cc = clientes.find(x => x.id === cid);
+  if (ventanaCerrada(cc)){ toast('Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp no deja mandar archivos desde el sistema.', 7000); return; }
+  const nombre = nombreDoc(path.split('/').pop());
+  if (!confirm(`¿Mandar "${nombre}" por WhatsApp a ${c.nombre || c.telefono}?`)) return;
+  const tipo = /\.(jpe?g|png|webp)$/i.test(path) ? 'image' : 'document';
+  const ok = await sendMsg(cid, tipo === 'document' ? nombre : null, null, false, { tipo, media_path: path });
+  if (ok) toast('Enviado por WhatsApp ✔'); renderDocs();
+}
 // ── Adjuntar archivos al chat (foto, video, audio, PDF, planos…) ──
 const MAX_WA = { image: 5, video: 16, audio: 16, document: 100 };   // MB que acepta WhatsApp
 function tipoWA(f){ const t = f.type || ''; return /^image\/(jpeg|png|webp)/.test(t) ? 'image' : /^video\/(mp4|3gpp)/.test(t) ? 'video' : /^audio\//.test(t) ? 'audio' : 'document'; }

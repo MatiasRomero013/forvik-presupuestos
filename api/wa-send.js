@@ -31,7 +31,9 @@ module.exports = async (req, res) => {
     // Si nunca vimos un mensaje del cliente (charla que venía del celular), lo intentamos: WhatsApp lo rechaza si la ventana está cerrada
     if (cli.ultimo_msg_cliente && !abierta) return fail(res, msg, solo24 ? 'No se envió: pasaron más de 24 h desde el último mensaje del cliente. Esperá a que vuelva a escribir.' : 'Pasaron más de 24 h desde el último mensaje del cliente: hay que usar una plantilla aprobada');
     if (['image', 'video', 'audio', 'document'].includes(msg.tipo) && msg.media_path) {
-      if (!String(msg.media_path).startsWith(`chat/${cli.id}/`) && !String(msg.media_path).startsWith(`chat/${cli.padre_id}/`)) return fail(res, msg, 'Archivo no válido');
+      const mp = String(msg.media_path), hijos = (await L.dbGet(`clientes?select=id&padre_id=eq.${cli.id}`).catch(() => [])).map(h => h.id);
+      const permitidos = [cli.id, ...hijos].flatMap(i => [`chat/${i}/`, `clientes/${i}/docs/`]);
+      if (mp.includes('..') || !permitidos.some(p => mp.startsWith(p))) return fail(res, msg, 'Archivo no válido');
       const link = await L.linkTemporal(msg.media_path);
       if (!link) return fail(res, msg, 'No se pudo preparar el archivo para WhatsApp');
       env = await L.enviarWA({ from: canal.telefono, to: cli.telefono, externalId: msg.id, media: { tipo: msg.tipo, link, nombre: msg.tipo === 'document' ? msg.texto : null, caption: msg.tipo !== 'document' ? msg.texto : null } });

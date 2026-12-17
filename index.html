@@ -300,8 +300,8 @@ button{ font-family:'Poppins',sans-serif; }
 .cli-sug div:hover, .cli-sug div.act{ background:#2f3a2f; }
 .cli-sug small{ color:#8d8d8d; display:block; font-size:12px; margin-top:2px; }
 </style>
-<link rel="stylesheet" href="/assets/tema-editor.css?v=20261216b">
-<script src="/assets/iconos.js?v=20261216b"></script>
+<link rel="stylesheet" href="/assets/tema-editor.css?v=20261217a">
+<script src="/assets/iconos.js?v=20261217a"></script>
 <script>try { if (localStorage.getItem('tema') === 'claro'){ document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').setAttribute('content', '#ffffff'); } else document.querySelector('meta[name=theme-color]').setAttribute('content', '#1d2024'); } catch(e) {}</script>
 </head>
 <body>
@@ -899,6 +899,15 @@ function openPrintModal(){
   $('printModal').classList.add('on');
 }
 
+async function guardarPDFenCliente(pdf, name){
+  try {
+    if (!clienteCRM?.id) return;
+    if (!currentId){ await savePresupuesto(false); if (!currentId) return; }
+    const limpio = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(0, 60) || 'Presupuesto';
+    const path = `clientes/${clienteCRM.id}/docs/Presupuesto_${limpio}_N${currentId}.pdf`;
+    await sb().storage.from('fotos').upload(path, pdf.output('blob'), { contentType: 'application/pdf', upsert: true });
+  } catch(e){ console.warn('No se guardó el PDF en la ficha', e); }
+}
 async function generarPDF(modo){
   closeModal('printModal');
   const btn = $('btnPDF'); btn.textContent='Generando...'; btn.disabled=true;
@@ -924,7 +933,8 @@ async function generarPDF(modo){
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
     }
     const name = ($('eNombreTrabajo').value || $('eCliente').value || 'Presupuesto').replace(/[\\/:*?"<>|]+/g,'').trim();
-    const filename = 'Forvik - ' + name + '.pdf';
+    const filename = ((configFull && configFull.nombre) || 'Presupuesto').replace(/[\\/:*?"<>|]+/g,'').trim() + ' - ' + name + '.pdf';
+    guardarPDFenCliente(pdf, name);   // queda guardado en la ficha del cliente (Presupuesto y archivos)
     toast(clienteCRM ? 'PDF listo ✔ — cuando lo mandes, tocá “Marcar presupuesto enviado”' : 'PDF listo ✔', clienteCRM ? 5000 : 2600);
     if (IS_MOBILE && navigator.canShare){
       const file = new File([pdf.output('blob')], filename, { type:'application/pdf' });
