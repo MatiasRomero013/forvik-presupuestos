@@ -99,7 +99,8 @@ async function historial(cli) {
       if (role === 'user' && imgIds.includes(m.id)) {
         const buf = await L.bajarArchivo(m.media_path);
         const mt = !buf ? null : buf[0] === 0x89 ? 'image/png' : buf[0] === 0xFF ? 'image/jpeg' : buf.slice(8, 12).toString() === 'WEBP' ? 'image/webp' : buf.slice(0, 3).toString() === 'GIF' ? 'image/gif' : null;
-        if (mt) parts.push({ type: 'image', source: { type: 'base64', media_type: mt, data: buf.toString('base64') } });
+        if (mt && buf.length <= 3.6e6) parts.push({ type: 'image', source: { type: 'base64', media_type: mt, data: buf.toString('base64') } });
+        else if (buf) parts.push({ type: 'text', text: '[Mandó una foto que no se pudo ver: si hace falta, pedile otra]' });
       }
     } else if (m.tipo === 'location') parts.push({ type: 'text', text: `[Compartió su ubicación${m.texto ? ': ' + m.texto : ''}]` });
     else if (m.tipo === 'audio') parts.push({ type: 'text', text: m.texto ? `[Audio] ${m.texto}` : '[Mandó un audio que no se pudo escuchar: pedile que lo escriba]' });
@@ -144,6 +145,28 @@ async function aplicar(cli, tool, input, canal) {
   return 'herramienta desconocida';
 }
 
+// Llamada a la IA que no se rinde: reintenta si está saturada, y si una foto da problema la saca y sigue
+const sinFotos = msgs => msgs.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(c => c.type === 'image' ? { type: 'text', text: '[foto del cliente]' } : c) } : m);
+async function llamarIA(body, hasta = Date.now() + 60000) {
+  let b = body, ultimoError = 'error IA';
+  for (let i = 0; i < 3; i++) {
+    const queda = hasta - Date.now(); if (queda < 6000) { ultimoError = 'se acabó el tiempo'; break; }
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), Math.min(40000, queda));
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctl.signal,
+        headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(b) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) return { ok: true, j };
+      ultimoError = j?.error?.message || ('error IA ' + r.status);
+      if (r.status === 400 && /image|imagen|media/i.test(ultimoError)) { b = { ...b, messages: sinFotos(b.messages) }; continue; }
+      if ([408, 429, 500, 502, 503, 529].includes(r.status)) { await L.sleep(2500 * (i + 1)); continue; }
+      break;
+    } catch (e) { ultimoError = e.name === 'AbortError' ? 'la IA tardó demasiado' : String(e.message || e); await L.sleep(1500); }
+    finally { clearTimeout(to); }
+  }
+  return { ok: false, error: ultimoError };
+}
+
 async function correrBot(clienteId, canal) {
   const cfg = await L.ajuste('bot');
   try { const n = await L.dbOne('config?id=eq.1&select=data'); cfg._negocio = n?.data || {}; delete cfg._negocio.logo; } catch {}
@@ -155,16 +178,13 @@ async function correrBot(clienteId, canal) {
   const primera = !turns.some(t => t.role === 'assistant');
   const contar = () => { const f = { lugar: 0, diseno: 0, otro: 0 }; (cli.fotos || []).forEach(x => { f[x.tipo] = (f[x.tipo] || 0) + 1; }); return f; };
 
-  let messages = turns, texto = '', previo = '';
+  let messages = turns, texto = '', previo = '', errorIA = null;
+  const hasta = Date.now() + 65000;   // la función tiene 120 s en total: el bot nunca se queda sin tiempo para contestar
   for (let vuelta = 0; vuelta < 5; vuelta++) {
     const f = contar();
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 700, system: sistema(cfg, cli, f, primera), tools: TOOLS, messages })
-    });
-    const j = await r.json();
-    if (!r.ok) return { error: j?.error?.message || 'error IA' };
+    const rr = await llamarIA({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 700, system: sistema(cfg, cli, f, primera), tools: TOOLS, messages }, hasta);
+    if (!rr.ok) { errorIA = rr.error; break; }             // no cortar en seco: abajo se manda un mensaje de respaldo
+    const j = rr.j;
     const usos = (j.content || []).filter(c => c.type === 'tool_use');
     const t = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
     if (t) texto = t;
@@ -183,13 +203,8 @@ async function correrBot(clienteId, canal) {
     const msgs2 = ult.role === 'user'
       ? [...messages.slice(0, -1), { role: 'user', content: [...(typeof ult.content === 'string' ? [{ type: 'text', text: ult.content }] : ult.content), extra] }]
       : [...messages, { role: 'user', content: [extra] }];
-    try {
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
-        headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 500, system: sistema(cfg, cli, contar(), primera), tools: TOOLS, tool_choice: { type: 'none' }, messages: msgs2 }) });
-      const j = await r.json();
-      if (r.ok) texto = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
-    } catch {}
+    const rr = await llamarIA({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 500, system: sistema(cfg, cli, contar(), primera), tools: TOOLS, tool_choice: { type: 'none' }, messages: errorIA ? sinFotos(msgs2) : msgs2 }, hasta + 15000);
+    if (rr.ok) texto = (rr.j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
   }
   // Último recurso: armar el mensaje con lo que falta (o cerrar si ya está todo)
   if (!texto && !cli._cierre) {
@@ -216,7 +231,11 @@ async function correrBot(clienteId, canal) {
       visita: ['📍 Pide visita', nom + (cli.direccion ? ' · ' + cli.direccion : '')], humano: ['🙋 Quiere hablar con vos', nom] }[cli._cierre.tipo];
     if (t) await P.avisar(t[0], t[1], `/crm#chats/${cli.id}`, 'cierre-' + cli.id, cli.responsable);
   }
-  return { ok: env.ok, texto, cierre: cli._cierre?.tipo };
+  if (errorIA) {
+    const P = require('./_push');
+    await P.avisar('⚠ El bot tuvo un problema', `${cli.nombre || cli.telefono}: le mandó un mensaje de respaldo. Revisá el chat.`, `/crm#chats/${cli.id}`, 'boterr-' + cli.id, cli.responsable).catch(() => {});
+  }
+  return { ok: env.ok, texto, cierre: cli._cierre?.tipo, ...(errorIA ? { errorIA, respaldo: true } : {}) };
 }
 
 // Guarda el resultado del último intento del bot (se ve en Bot y ajustes) para saber por qué no respondió
